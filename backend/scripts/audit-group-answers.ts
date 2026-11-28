@@ -12,12 +12,14 @@ import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
 import { subjectRepository } from "../src/repositories/subject.repository";
-import { normalizeAnswer } from "../src/utils/exam-answers";
 import { parseArgs } from "./lib/cli-args";
 
 const args = parseArgs();
 const WIN_TESSERACT = "C:\\Program Files\\Tesseract-OCR\\tesseract.exe";
 const tesseract = args.get("tesseract") ?? (existsSync(WIN_TESSERACT) ? WIN_TESSERACT : "tesseract");
+
+// "ACD", "a c d", "C A" -> "A C D"
+const normalizeAnswer = (a: string) => [...new Set(a.toUpperCase().replace(/[^A-Z]/g, ""))].sort().join(" ");
 
 const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
 // Jaccard trên tập từ: đủ để phân biệt "cùng câu" với "khác câu", không cần chính xác từng chữ
