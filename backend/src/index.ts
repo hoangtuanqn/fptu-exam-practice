@@ -11,7 +11,6 @@ import { startReminderCron } from "./jobs/reminder.cron";
 import { startMarketingCron } from "./jobs/marketing.cron";
 import { startSessionCleanup } from "./jobs/session-cleanup.cron";
 import { startCreditExpiry } from "./jobs/credit-expiry.cron";
-import { startSimilarityCron } from "./jobs/similarity.cron";
 import { startMaterialWorker } from "./jobs/material.worker";
 import { startMaterialCleanupCron } from "./jobs/material-cleanup.cron";
 import { examUploadQueue } from "./jobs/exam-upload.queue";
@@ -37,7 +36,6 @@ server.listen(env.PORT, () => {
   startCreditExpiry();
   startReminderCron();
   startMarketingCron(); // chiến dịch nào chưa được admin bật thì không gửi gì
-  startSimilarityCron(); // lỗi DB (chưa sẵn sàng) được bắt trong từng lượt chạy, API vẫn lên
   startMaterialCleanupCron();
   startMaterialWorker().catch((err) => console.error("Không khởi động được hàng đợi phân tích slide:", err.message));
   // Nạp tài liệu hướng dẫn của chatbot (chỉ tạo embedding cho mục mới/đã sửa nên các lần khởi động sau gần như không tốn gì)
