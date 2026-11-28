@@ -53,7 +53,8 @@ async function main() {
     const text = args.has("ocr") ? ms.map((m) => ocr(m.question.imagePath)) : [];
     ms.forEach((m, i) => {
       const sim = text.length ? `  chữ giống câu đầu: ${(similarity(text[0]!, text[i]!) * 100).toFixed(0)}%` : "";
-      console.log(`  ${normalizeAnswer(m.question.answer).padEnd(8)} "${m.question.exam.title}" câu ${m.question.number}${sim}`);
+      console.log(`  ${normalizeAnswer(m.question.answer).padEnd(8)} "${m.question.exam.title}" câu ${m.question.number}${sim}
+           ${path.join(storageDir, m.question.imagePath)}`);
     });
   }
 }
