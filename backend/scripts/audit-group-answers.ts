@@ -4,7 +4,7 @@
  *
  *   npm run audit:group-answers -- --subject=PRO192
  *   npm run audit:group-answers -- --subject=PRO192 --ocr     đọc chữ từng ảnh bằng tesseract, in độ giống của chữ
- * Tuỳ chọn: --limit=30 (số nhóm in ra)  --tesseract="đường dẫn tesseract.exe" (mặc định: lệnh tesseract, rồi thư mục cài mặc định của Windows)
+ * Tuỳ chọn: --sample=5 (thay vì nhóm lệch, in 5 nhóm ngẫu nhiên bất kỳ để tự kiểm tra việc gom nhóm)  --limit=30 (số nhóm in ra)  --tesseract="đường dẫn tesseract.exe" (mặc định: lệnh tesseract, rồi thư mục cài mặc định của Windows)
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -48,7 +48,9 @@ async function main() {
   const conflicts = [...byGroup].filter(([, ms]) => new Set(ms.map((m) => normalizeAnswer(m.question.answer))).size > 1);
   console.log(`${subject.code}: ${byGroup.size} nhóm, ${conflicts.length} nhóm lệch đáp án`);
 
-  for (const [groupId, ms] of conflicts.sort((a, b) => b[1].length - a[1].length).slice(0, limit)) {
+  const sample = args.number("sample");
+  const shown = sample ? [...byGroup].sort(() => Math.random() - 0.5).slice(0, sample) : conflicts.sort((a, b) => b[1].length - a[1].length).slice(0, limit);
+  for (const [groupId, ms] of shown) {
     console.log(`\nnhóm #${groupId} (${ms.length} câu)`);
     const text = args.has("ocr") ? ms.map((m) => ocr(m.question.imagePath)) : [];
     ms.forEach((m, i) => {
