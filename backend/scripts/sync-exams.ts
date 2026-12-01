@@ -11,6 +11,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
+import { bundleQuestion, questionFromBundle } from "./lib/exam-bundle";
 
 type Bundle = { exams: any[] };
 
@@ -37,7 +38,7 @@ async function exportExams(dir: string, excludeFile?: string) {
     }
   }
   // createdById trỏ tới người dùng của máy này nên không mang theo; imageHash (Bytes) đi dạng base64
-  const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map(({ id, imageHash, ...q }) => ({ ...q, imageHash: imageHash ? Buffer.from(imageHash).toString("base64") : null })) }));
+  const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map(bundleQuestion) }));
   await fs.writeFile(path.join(out, "exams.json"), JSON.stringify({ exams } satisfies Bundle));
   console.log(`Chép ${copied} tệp vào ${out}${path.sep}files.${missing.length ? ` Thiếu ${missing.length} tệp trong storage (vẫn xuất đề): ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "..." : ""}` : ""}`);
 }
@@ -65,7 +66,7 @@ async function importExams(dir: string, dry: boolean) {
         postedAt: e.postedAt ? new Date(e.postedAt) : null,
         createdAt: new Date(e.createdAt),
         refreshedAt: e.refreshedAt ? new Date(e.refreshedAt) : null,
-        questions: { create: questions.map((q: any) => ({ ...q, examId: undefined, imageHash: q.imageHash ? Buffer.from(q.imageHash, "base64") : null })) },
+        questions: { create: questions.map(questionFromBundle) },
         attachments: { create: attachments.map((a: any) => ({ ...a, id: undefined, examId: undefined, createdAt: new Date(a.createdAt) })) },
       },
     });
