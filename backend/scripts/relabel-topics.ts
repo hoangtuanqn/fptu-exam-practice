@@ -8,6 +8,7 @@
 import { prisma } from "../src/configs/prisma";
 import { subjectCodeFromTitle } from "../src/utils/subject-code";
 import { buildTopicItems } from "../src/utils/topic-items";
+import { bankWrite } from "../src/services/question-bank-write.service";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
@@ -54,7 +55,7 @@ async function main() {
     changedExams++;
     for (const [label, numbers] of moves) {
       changedQuestions += numbers.length;
-      if (apply) await prisma.examQuestion.updateMany({ where: { examId: exam.id, number: { in: numbers } }, data: { topic: label } });
+      if (apply) await prisma.$transaction((tx) => bankWrite.setTopic(tx, { examId: exam.id, numbers, topic: label }));
     }
   }
 

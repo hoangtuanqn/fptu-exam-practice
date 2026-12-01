@@ -104,9 +104,10 @@ export const examRepository = {
     }),
 
   // Đề đang dùng đáp án tạm mà AI chưa từng chạy: chuyển sang chờ AI (xóa đáp án A giả)
+  // Câu dùng chung đã có đáp án trong kho thì không xoá: AI chỉ điền chỗ trống
   markPending: (examId: string) =>
     prisma.$transaction([
-      prisma.examQuestion.updateMany({ where: { examId }, data: { answer: "" } }),
+      prisma.examQuestion.updateMany({ where: { examId, OR: [{ bankQuestionId: null }, { bankQuestion: { answer: "" } }] }, data: { answer: "" } }),
       prisma.exam.update({ where: { id: examId }, data: { answerSource: "PENDING" } }),
     ]),
 
@@ -288,20 +289,13 @@ export const examRepository = {
   // Đề dở dang được điền bằng tay với đủ 1..N: bỏ các câu thừa của lượt lấy đề cũ
   dropQuestionsAfter: (db: Db, examId: string, total: number) => db.examQuestion.deleteMany({ where: { examId, number: { gt: total } } }),
 
-  // Cập nhật đáp án cả đề (sau khi AI giải lại): chạy trong một transaction
+  // Phần của đề sau khi AI giải (đáp án từng câu ghi qua question-bank-write.service): cờ tài liệu tham khảo, nguồn đáp án, báo cáo.
   // `references`: số câu mà AI cho là tài liệu tham khảo (trang công thức...). Mỗi lần giải đặt lại cờ cho cả đề.
-  updateAnswers: (examId: string, answers: string[], source: AnswerSource, report: string | null, references: number[] = []) =>
-    prisma.$transaction(async (tx) => {
-      if (answers.length) {
-        // Một câu UPDATE ... CASE cho cả đề thay vì mỗi câu một lượt ghi (giữ khoá ngắn hơn)
-        const cases = answers.map((a, i) => Prisma.sql`WHEN ${i + 1} THEN ${a}`);
-        await tx.$executeRaw`UPDATE exam_questions SET answer = CASE number ${Prisma.join(cases, " ")} END WHERE exam_id = ${examId} AND number <= ${answers.length}`;
-      }
-      await tx.examQuestion.updateMany({ where: { examId, number: { notIn: references } }, data: { isReference: false } });
-      if (references.length) await tx.examQuestion.updateMany({ where: { examId, number: { in: references } }, data: { isReference: true } });
-      await tx.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
-      await tx.questionExplanation.deleteMany({ where: { examId } }); // đáp án đổi thì lời giải thích cũ không còn đúng
-    }),
+  async finishSolve(db: Db, examId: string, source: AnswerSource, report: string | null, references: number[]) {
+    await db.examQuestion.updateMany({ where: { examId, number: { notIn: references } }, data: { isReference: false } });
+    if (references.length) await db.examQuestion.updateMany({ where: { examId, number: { in: references } }, data: { isReference: true } });
+    await db.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
+  },
 };
 
 // Hai lượt nhập cùng một thread chạy gần nhau: lượt đến sau chạm unique `thread_id`

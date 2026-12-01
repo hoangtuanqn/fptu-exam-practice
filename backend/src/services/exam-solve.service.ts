@@ -11,6 +11,7 @@ import { examRepository } from "../repositories/exam.repository";
 import { solveExam } from "./ai/exam-solver.service";
 import { topicLabelerService } from "./ai/topic-labeler.service";
 import { aiSettingService } from "./ai-setting.service";
+import { bankWrite } from "./question-bank-write.service";
 
 /**
  * Hàng đợi nhờ AI giải đáp án, chạy NỀN và tách khỏi việc lấy đề: lấy đề xong là người dùng làm bài được ngay
@@ -43,7 +44,7 @@ async function run(examId: string) {
   const wasPending = exam.answerSource === "PENDING";
   if (!isAiSolvable(exam)) {
     // Cổng cuối trước khi tốn tiền AI (mọi đường vào đều qua đây)
-    if (wasPending) await examRepository.updateAnswers(examId, exam.questions.map(() => ""), "FAILED", `${AI_REPORT_FAILED_PREFIX}${AI_NOT_SOLVABLE_MESSAGE}`);
+    if (wasPending) await bankWrite.saveSolved(examId, exam.questions.map(() => ""), "FAILED", `${AI_REPORT_FAILED_PREFIX}${AI_NOT_SOLVABLE_MESSAGE}`);
     void realtimeHub.publishExam(examId);
     return;
   }
@@ -58,7 +59,8 @@ async function run(examId: string) {
       questions: exam.questions.map((q) => ({ number: q.number, name: q.name, file: path.join(storageDir, q.imagePath) })),
     });
 
-    await examRepository.updateAnswers(examId, solved.answers, "AI", solved.report, solved.notQuestions);
+    const saved = await bankWrite.saveSolved(examId, solved.answers, "AI", solved.report, solved.notQuestions);
+    for (const other of saved.examIds) if (other !== examId) void realtimeHub.publishExam(other); // đề khác dùng chung câu vừa có đáp án
     await fs.writeFile(path.join(dir, "ans.txt"), `${solved.answers.join("\n")}\n`, "utf-8");
     await fs.writeFile(path.join(dir, "ai-report.md"), `${solved.report}\n`, "utf-8");
     lastError.delete(examId);
@@ -90,7 +92,7 @@ async function run(examId: string) {
 `, "utf-8").catch(() => undefined);
     // Không có đáp án giả: đề chờ AI mà lỗi thì chuyển FAILED (chỉ xem đề). Giải lại một đề đã có đáp án thì giữ đáp án cũ.
     if (wasPending) {
-      await examRepository.updateAnswers(examId, exam.questions.map(() => ""), "FAILED", `${AI_REPORT_FAILED_PREFIX}${message}`);
+      await bankWrite.saveSolved(examId, exam.questions.map(() => ""), "FAILED", `${AI_REPORT_FAILED_PREFIX}${message}`);
     }
     void realtimeHub.publishExam(examId); // báo lỗi cho người đang mở đề ngay lập tức
   }

@@ -9,6 +9,8 @@ const load = async () => ({
   reports: (await import("../src/services/answer-report.service")).answerReportService,
   write: (await import("../src/services/question-bank-write.service")).bankWrite,
   bank: (await import("../src/services/question-bank.service")).questionBankService,
+  exams: (await import("../src/repositories/exam.repository")).examRepository,
+  labeler: (await import("../src/services/ai/topic-labeler.service")).topicLabelerService,
 });
 type Mods = Awaited<ReturnType<typeof load>>;
 
@@ -135,6 +137,66 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     await explain(one.id, 1);
     await change(one.id, 1, "B");
     assert.deepEqual([await answerOf(one.questions[0]!.id), await explanations()], ["B", 0]);
+  });
+
+  // ----- AI giải đề
+  const solve = (examId: string, answers: string[], source: "AI" | "FAILED" = "AI", references: number[] = []) => m.write.saveSolved(examId, answers, source, "r", references);
+
+  it("blanks only the answers no other exam provides when an exam goes to AI", async () => {
+    const one = await exam(["A", "A", "A"], "DEFAULT");
+    const [a, b, c] = one.questions;
+    await link([[a!, identity]], { answer: "B", answerSource: "MANUAL" });
+    await link([[b!, identity]], { answer: "", answerSource: "DEFAULT" });
+    await m.exams.markPending(one.id);
+    assert.deepEqual([await answerOf(a!.id), await answerOf(b!.id), await answerOf(c!.id)], ["A", "", ""]);
+  });
+
+  it("takes the AI answer for its own questions and for questions nobody has answered", async () => {
+    const one = await exam(["A", "", "A"], "PENDING");
+    const two = await exam([""], "DEFAULT");
+    const [a, b, c] = one.questions;
+    const own = await link([[a!, identity]], { answer: "A", answerSource: "AI" });
+    const empty = await link([[b!, identity], [two.questions[0]!, swapped]], { answer: "", answerSource: "DEFAULT" });
+    await explain(one.id, 3);
+    const r = await solve(one.id, ["C", "B", "A"]);
+    assert.deepEqual([await answerOf(a!.id), await answerOf(b!.id), await answerOf(two.questions[0]!.id), await answerOf(c!.id)], ["C", "B", "A", "A"]);
+    assert.deepEqual([(await bankOf(own)).answer, (await bankOf(empty)).answer, (await bankOf(empty)).answerSource], ["C", "B", "AI"]);
+    assert.deepEqual([r.proposals, await explanations()], [0, 1]); // câu 3 không đổi đáp án nên giữ lời giải
+    assert.equal((await m.prisma.exam.findUniqueOrThrow({ where: { id: one.id } })).answerSource, "AI");
+  });
+
+  it("keeps a shared or manual answer and only proposes a change", async () => {
+    const one = await exam(["A", "A"], "DEFAULT");
+    const two = await exam(["B", "C"], "MANUAL");
+    const shared = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "B", answerSource: "MANUAL" });
+    const agreed = await link([[one.questions[1]!, identity], [two.questions[1]!, identity]], { answer: "C", answerSource: "AI" });
+    await m.exams.markPending(one.id);
+    const r = await solve(one.id, ["C", "C"]);
+    assert.deepEqual([await answerOf(one.questions[0]!.id), await answerOf(two.questions[0]!.id), await answerOf(one.questions[1]!.id)], ["B", "B", "C"]);
+    assert.deepEqual([(await bankOf(shared)).answer, (await bankOf(shared)).status, (await bankOf(agreed)).status, r.proposals], ["B", "NEEDS_REVIEW", "OK", 1]);
+  });
+
+  it("keeps shared answers when solving fails", async () => {
+    const one = await exam(["", "A"], "PENDING");
+    await link([[one.questions[0]!, identity]], { answer: "B", answerSource: "MANUAL" });
+    await solve(one.id, ["", ""], "FAILED");
+    const rows = await m.prisma.examQuestion.findMany({ where: { examId: one.id }, orderBy: { number: "asc" } });
+    assert.deepEqual(rows.map((q) => q.answer), ["B", ""]); // câu 1 lấy lại đáp án kho, câu 2 trống như trước
+  });
+
+  it("unlinks a question the AI calls a reference page", async () => {
+    const one = await exam(["A"], "PENDING");
+    await link([[one.questions[0]!, identity]]);
+    await solve(one.id, [""], "AI", [1]);
+    const row = await m.prisma.examQuestion.findUniqueOrThrow({ where: { id: one.questions[0]!.id } });
+    assert.deepEqual([row.bankQuestionId, row.isReference], [null, true]);
+  });
+
+  it("copies the topic a shared question already has instead of asking AI", async () => {
+    const one = await exam(["A"]);
+    await link([[one.questions[0]!, identity]], { topic: "Ch2" });
+    await m.labeler.labelExam(one.id);
+    assert.equal((await m.prisma.examQuestion.findUniqueOrThrow({ where: { id: one.questions[0]!.id } })).topic, "Ch2");
   });
 
   it("gives a topic to every exam of the question", async () => {

@@ -54,6 +54,7 @@ export const questionBankRepository = {
   rowsByNumbers: (db: Db, examId: string, numbers: number[]) => db.examQuestion.findMany({ where: { examId, number: { in: numbers } }, select: ROW }),
   bankRows: (db: Db, bankQuestionIds: number[]) => db.examQuestion.findMany({ where: { bankQuestionId: { in: bankQuestionIds } }, select: ROW, orderBy: { id: "asc" } }),
   linkedRows: (db: Db, examId: string, numbers?: number[]) => db.examQuestion.findMany({ where: { examId, bankQuestionId: { not: null }, ...(numbers && { number: { in: numbers } }) }, select: { id: true } }),
+  examRows: (db: Db, examId: string) => db.examQuestion.findMany({ where: { examId }, select: ROW, orderBy: { number: "asc" } }),
   updateRows: (db: Db, ids: number[], data: { answer?: string; topic?: string }) => db.examQuestion.updateMany({ where: { id: { in: ids } }, data }),
   setBankTopic: (db: Db, ids: number[], topic: string) => db.bankQuestion.updateMany({ where: { id: { in: ids } }, data: { topic } }),
   deleteExplanations: async (db: Db, rows: { examId: string; number: number }[]) => {
