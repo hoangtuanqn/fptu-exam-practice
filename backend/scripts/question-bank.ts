@@ -7,6 +7,7 @@
  *   npm run bank -- cutover --dry-run
  *   npm run bank -- cutover --report=cutover.jsonl
  *   npm run bank -- cutover-verify --report=cutover.jsonl
+ *   npm run bank -- release [--dry-run]     gỡ khỏi kho các đề không đạt luật (xem src/constants/question-bank.ts)
  *
  * apply chỉ ghi các bảng kho và cột exam_questions.bank_question_id; chạy lại được, không đổi đề, ảnh hay lịch sử làm bài.
  * cutover chuyển đề sang ảnh và đáp án của kho, đổi chữ cái trong lịch sử; sao lưu DB và dừng máy chủ trước khi chạy.
@@ -19,7 +20,7 @@ import { questionBankService } from "../src/services/question-bank.service";
 import { questionBankCutoverService, type AttemptRecord } from "../src/services/question-bank-cutover.service";
 import { parseArgs } from "./lib/cli-args";
 
-const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp>";
+const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
 const readJson = async (file: string) => JSON.parse((await fs.readFile(file, "utf8")).replace(/^﻿/, ""));
 
 async function main() {
@@ -59,6 +60,13 @@ async function main() {
     console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${r.exams} đề, ${r.rows} câu chuyển sang kho, ${r.pictures} ảnh kho, ${r.explanationsDeleted} lời giải bị bỏ`);
     console.log(`Lịch sử đổi chữ cái: ${h.attempts} lượt làm, ${h.sessions} phiên đang làm, ${h.votes} bình chọn, ${h.comments} bình luận tự động, ${h.reports} báo cáo chờ duyệt`);
     console.log(`Câu kho bỏ qua vì không còn ảnh dùng được: ${r.skipped.length}${r.skipped.length ? ` (${r.skipped.slice(0, 20).map((s) => s.bankQuestionId).join(", ")})` : ""}`);
+    if (r.skipped.length) process.exitCode = 1;
+  } else if (mode === "release") {
+    const r = await questionBankCutoverService.release({ dryRun: args.has("dry-run") });
+    const h = r.history;
+    console.log(`${r.dryRun ? "[chạy thử, chưa ghi] " : ""}${r.exams} đề ngoài luật, ${r.rows} câu gỡ khỏi kho, ${r.removedBankQuestions} câu kho không còn dùng đã xoá, ${r.explanationsDeleted} lời giải bị bỏ`);
+    console.log(`Lịch sử đổi lại chữ cái: ${h.attempts} lượt làm, ${h.sessions} phiên đang làm, ${h.votes} bình chọn, ${h.comments} bình luận tự động, ${h.reports} báo cáo chờ duyệt`);
+    console.log(`Câu giữ liên kết vì ảnh cũ không còn đúng: ${r.skipped.length}${r.skipped.length ? ` (${r.skipped.slice(0, 20).map((s) => s.examQuestionId).join(", ")})` : ""}`);
     if (r.skipped.length) process.exitCode = 1;
   } else if (mode === "cutover-verify") {
     const file = args.get("report");

@@ -41,7 +41,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
         sourceUrl: "",
         subjectCode,
         answerSource,
-        totalQuestions: questions.length,
+        totalQuestions: 20, // đủ cỡ đề được vào kho
         questions: {
           create: questions.map((q, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: q.imagePath ?? `exams/${threadId}/images/Q${i + 1}.webp`, sourceImage: "", answer: q.answer ?? "A", isReference: q.isReference ?? false, topic: q.topic ?? null })),
         },
@@ -72,6 +72,19 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     await exam("", "AI", [{}]);
     const q = e.questions[0]!;
     assert.deepEqual(await m.bank.exportRows(), [{ questionId: q.id, threadId: e.threadId, subject: "TST101", number: 1, imagePath: q.imagePath, examCreatedAt: e.createdAt.toISOString() }]);
+  });
+
+  it("takes only FE exams of 20 questions or more, never English subjects", async () => {
+    const kept = await exam("JPD123", "AI", [{}]);
+    const left = [await exam("ENT503", "AI", [{}]), await exam("enw492c", "AI", [{}])];
+    const small = await exam("TST101", "AI", [{}]);
+    const practical = await exam("TST101", "AI", [{}]);
+    await m.prisma.exam.update({ where: { id: small.id }, data: { totalQuestions: 19 } });
+    await m.prisma.exam.update({ where: { id: practical.id }, data: { kind: "PE" } });
+    assert.deepEqual((await m.bank.exportRows()).map((r) => r.threadId), [kept.threadId]);
+    const q = left[0]!.questions[0]!;
+    const report = await m.bank.apply({ version: 1, groups: [{ key: "k1", subject: "ENT503", canonical: q.id, stem: "s", options: [], choose: 0, members: [{ questionId: q.id, imagePath: q.imagePath, imageMd5: md5(q.imagePath), order: [], reason: "single" }] }] } as never, {} as never, { dryRun: false });
+    assert.deepEqual([report.created, report.skipped.map((s) => s.why)], [0, ["missing-question"]]);
   });
 
   // ----- apply + verify

@@ -25,7 +25,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
   const user = async (role = "USER") => (await m.prisma.user.create({ data: { email: `u${++n}@example.invalid`, fullName: `u${n}`, password: "x", role: role as "USER" } })).id;
   const exam = async (answers: string[], source = "AI", subjectCode = "TST101") =>
     m.prisma.exam.create({
-      data: { threadId: `w${++n}`, title: `${subjectCode} w${n}`, sourceUrl: "", subjectCode, answerSource: source, totalQuestions: answers.length, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/w${n}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
+      data: { threadId: `w${++n}`, title: `${subjectCode} w${n}`, sourceUrl: "", subjectCode, answerSource: source, totalQuestions: 20, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/w${n}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
       include: { questions: { orderBy: { number: "asc" } } },
     });
   type Q = { id: number; imagePath: string; answer: string };
