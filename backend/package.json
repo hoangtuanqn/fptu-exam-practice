@@ -19,6 +19,7 @@
     "import:flashcards": "tsx scripts/import-flashcards.ts",
     "import:syllabus": "tsx scripts/import-syllabus.ts",
     "sync:exams": "tsx scripts/sync-exams.ts",
+    "bank": "tsx scripts/question-bank.ts",
     "push:exams": "bash scripts/push-exams.sh",
     "convert:page-exams": "tsx scripts/convert-page-exams-to-files.ts",
     "relabel:topics": "tsx scripts/relabel-topics.ts",
