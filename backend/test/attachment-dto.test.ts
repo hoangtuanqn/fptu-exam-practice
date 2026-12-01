@@ -19,7 +19,7 @@ describe("toAttachmentDto (GET exam + exam:attachments)", () => {
       kind: "archive",
       url: toAttachmentDto(EXAM, row).url,
     });
-    assert.match(toAttachmentDto(EXAM, row).url, new RegExp(`/api/v1/exams/${EXAM}/attachments/7\\?v=[0-9a-f]{8}$`));
+    assert.match(toAttachmentDto(EXAM, row).url, new RegExp(`/api/v1/exams/${EXAM}/attachments/7\\?v=[0-9a-f]{8}&e=\\d+&s=[0-9a-f]{32}$`));
     // phiên bản đổi khi thay tệp (đường dẫn trên đĩa đổi) hoặc đổi tên, giữ nguyên khi không đổi gì
     assert.notEqual(toAttachmentDto(EXAM, { ...row, filePath: "exams/123/files/ab-PE_SU26.zip" }).url, toAttachmentDto(EXAM, row).url);
     assert.notEqual(toAttachmentDto(EXAM, { ...row, name: "x.zip" }).url, toAttachmentDto(EXAM, row).url);

@@ -4,6 +4,7 @@ import { examCommentController } from "../controllers/exam-comment.controllers";
 import { practiceSessionController } from "../controllers/practice-session.controllers";
 import { authenticate, identify, requireVerifiedMember } from "../middlewares/auth.middlewares";
 import { drainBeforeError } from "../middlewares/drain.middlewares";
+import { attachmentAccess } from "../middlewares/examFiles.middlewares";
 import { commentFileLimiter, examCommentLimiter, examLikeLimiter, examMentionLimiter, examVoteLimiter } from "../middlewares/rateLimit.middlewares";
 import { uploadCommentFiles } from "../middlewares/upload.middlewares";
 import { validate } from "../middlewares/validate.middlewares";
@@ -38,8 +39,8 @@ examRouter.post("/claim", authenticate, examController.claim);
 examRouter.get("/:id/answers", identify, validate(uuidParam, "params"), examController.answers);
 examRouter.post("/:id/opened", identify, validate(uuidParam, "params"), examController.opened);
 examRouter.post("/:id/retry-solve", identify, validate(uuidParam, "params"), examController.retrySolve);
-// Tệp đính kèm: mở bằng link thường (không gửi được token) nên công khai như ảnh đề ở /api/v1/files
-examRouter.get("/:examId/attachments/:attachmentId", validate(attachmentParam, "params"), validate(attachmentQuery, "query"), examController.attachment);
+// Tệp đính kèm: mở bằng link thường (không gửi được token) nên link do app phát mang chữ ký có hạn; không có chữ ký thì phải có đề trong kho
+examRouter.get("/:examId/attachments/:attachmentId", validate(attachmentParam, "params"), validate(attachmentQuery, "query"), attachmentAccess, examController.attachment);
 examRouter.get("/:id", identify, validate(uuidParam, "params"), examController.get);
 examRouter.post("/:id/attempts", authenticate, validate(uuidParam, "params"), validate(submitAttemptBody), examController.submitAttempt);
 // Mỗi lần bấm làm bài tạo một lượt mới (khách cũng có), lưu tiến độ để tải lại trang làm tiếp được

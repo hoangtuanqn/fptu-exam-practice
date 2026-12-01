@@ -6,6 +6,9 @@ import { actorOf } from "../utils/actor";
 import { examRelPath, isValidExamFileSignature } from "../utils/exam-path";
 import { resolveInside } from "../utils/exam-zip";
 import { identify } from "./auth.middlewares";
+import { getValidated } from "./validate.middlewares";
+import type { AttachmentParam } from "../rules/requests/exam.request";
+import { attachmentSubject } from "../utils/file-url";
 import { makeLimiter } from "./rateLimit.middlewares";
 
 // Ảnh đề (và mọi tệp dưới exams/<threadId>/) KHÔNG còn công khai: phải kèm danh tính (token hoặc ID khách) và đề phải nằm trong kho của người xem.
@@ -37,6 +40,13 @@ const serve: RequestHandler = async (req, res) => {
   await new Promise<void>((resolve, reject) =>
     res.sendFile(abs, { dotfiles: "deny" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy tệp")) : resolve())),
   );
+};
+
+/** Tệp đính kèm: qua được bằng chữ ký của liên kết app đã phát, hoặc danh tính có đề trong kho. Dùng sau validate(attachmentParam). */
+export const attachmentAccess: RequestHandler = (req, res, next) => {
+  const { examId, attachmentId } = getValidated<AttachmentParam>(res, "params");
+  if (isValidExamFileSignature(attachmentSubject(examId, attachmentId), req.query.e, req.query.s, env.JWT_SECRET)) return next();
+  return identify(req, res, (err?: unknown) => (err ? next(err) : examService.assertAccess(actorOf(req), examId).then(() => next(), next)));
 };
 
 /** Gắn trước express.static ở /api/v1/files: đường dẫn ngoài exams/ (ví dụ ảnh đại diện) đi tiếp xuống static như cũ. */

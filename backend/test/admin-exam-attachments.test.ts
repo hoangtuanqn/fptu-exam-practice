@@ -85,7 +85,7 @@ describe("admin exam attachments (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? 
     const a = d.attachments[0]!;
     assert.deepEqual(Object.keys(a).sort(), ["id", "kind", "mime", "name", "sizeBytes", "url"]);
     assert.equal(a.kind, "pdf");
-    assert.match(a.url, new RegExp(`/api/v1/exams/${examId}/attachments/${a.id}\\?v=[0-9a-f]{8}$`));
+    assert.match(a.url, new RegExp(`/api/v1/exams/${examId}/attachments/${a.id}\\?v=[0-9a-f]{8}&e=\\d+&s=[0-9a-f]{32}$`));
   });
 
   it("renames: sanitizes, keeps mime (follows the file on disk), changes the url version, 409 on a case-insensitive clash, 404 for another exam", async () => {
