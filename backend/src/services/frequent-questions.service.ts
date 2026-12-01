@@ -1,9 +1,8 @@
 import { prisma } from "../configs/prisma";
-import { env, storageDir } from "../configs/env";
+import { storageDir } from "../configs/env";
 import { FREQUENT_CACHE_MS, FREQUENT_FREE_LIMIT, FREQUENT_MATCH_BITS, FREQUENT_MAX_ITEMS, FREQUENT_MAX_NEW_HASHES } from "../constants/frequent";
 import { PRO_BENEFITS } from "../constants/plan";
-import { signExamFile } from "../utils/exam-path";
-import { fileUrlOf } from "../utils/file-url";
+import { questionImageUrl, signedQuestionImageUrl } from "../utils/file-url";
 import { isProUser } from "../utils/pro";
 import { hammingWithin, hashImagesInBatches, toWords } from "../utils/question-hash";
 
@@ -15,7 +14,7 @@ export interface FrequentItem {
   examId: string;
   examTitle: string;
   number: number;
-  imageUrl: string;
+  imagePath: string; // đổi thành imageUrl có chữ ký lúc trả về
   answer: string[];
   topic: string | null;
   conflict: boolean; // các đề ghi đáp án khác nhau cho cùng một câu: đáng kiểm tra lại
@@ -79,7 +78,7 @@ async function compute(code: string): Promise<Computed> {
       examId: rep.examId,
       examTitle: exam.title,
       number: rep.number,
-      imageUrl: fileUrlOf(rep.imagePath),
+      imagePath: rep.imagePath,
       answer: rep.answer.split(/\s+/).filter(Boolean),
       topic: members.find((m) => m.topic)?.topic ?? null,
       conflict: new Set(members.map((m) => norm(m.answer))).size > 1,
@@ -115,7 +114,7 @@ export const frequentQuestionsService = {
       locked: !pro && data.items.length > shown.length,
       hidden: data.items.length - shown.length,
       // Ảnh lấy từ đề mới nhất của môn (thường không nằm trong kho của người xem): kèm chữ ký ngắn hạn cho đúng ảnh đó
-      items: shown.map((i) => ({ ...i, imageUrl: `${i.imageUrl}?${signExamFile(i.imageUrl.slice(fileUrlOf("").length), exp, env.JWT_SECRET)}` })),
+      items: shown.map(({ imagePath, ...i }) => ({ ...i, imageUrl: signedQuestionImageUrl(i.examId, { number: i.number, imagePath }, exp) })),
     };
   },
 };

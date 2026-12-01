@@ -4,7 +4,7 @@ import { PRO_BENEFITS } from "../constants/plan";
 import { frequencyStatsRepository } from "../repositories/frequency-stats.repository";
 import { subjectRepository, type SubjectRef } from "../repositories/subject.repository";
 import { AppError } from "../rules/error";
-import { fileUrlOf } from "../utils/file-url";
+import { questionImageUrl } from "../utils/file-url";
 import { assertHalfLife } from "../utils/frequency-stats";
 import { isProUser } from "../utils/pro";
 
@@ -77,7 +77,7 @@ export const frequencyStatsService = {
           confidence: g.confidence,
           chapter: g.chapter,
           lastSeenAt: g.lastSeenAt,
-          question: { id: q.id, examId: q.examId, examTitle: q.exam.title, threadId: q.exam.threadId, number: q.number, imageUrl: fileUrlOf(q.imagePath) },
+          question: { id: q.id, examId: q.examId, examTitle: q.exam.title, threadId: q.exam.threadId, number: q.number, imageUrl: questionImageUrl(q.examId, q) },
         },
       ];
     });

@@ -3,7 +3,7 @@ import { prisma } from "../configs/prisma";
 import { REVIEW_FREE_LIMIT, REVIEW_SESSION_SIZE } from "../constants/review";
 import { AppError } from "../rules/error";
 import { ownedWhere } from "../repositories/user-exam.repository";
-import { fileUrlOf } from "../utils/file-url";
+import { questionImageUrl } from "../utils/file-url";
 import { toMeta, toSkipTake, type PaginationQuery } from "../utils/pagination";
 import { subjectCodeFromTitle } from "../utils/subject-code";
 import { afterCorrect, afterWrong, doubtfulStart, sameAnswers } from "../utils/review-schedule";
@@ -131,7 +131,7 @@ export const reviewService = {
           examId: r.examId,
           examTitle: r.exam.title,
           number: r.questionNumber,
-          imageUrl: fileUrlOf(q.imagePath),
+          imageUrl: questionImageUrl(r.examId, { number: r.questionNumber, imagePath: q.imagePath }),
           correct: answersOf(q.answer),
           box: r.box,
           wrongCount: r.wrongCount,
@@ -183,7 +183,7 @@ export const reviewService = {
         examId: r.examId,
         examTitle: r.exam.title,
         number: r.questionNumber,
-        imageUrl: q ? fileUrlOf(q.imagePath) : null,
+        imageUrl: q ? questionImageUrl(r.examId, { number: r.questionNumber, imagePath: q.imagePath }) : null,
         box: r.box,
         wrongCount: r.wrongCount,
         doubtful: r.doubtful,

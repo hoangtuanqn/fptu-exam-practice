@@ -3,7 +3,7 @@ import { FSRS_DUE_DEFAULT_LIMIT, FSRS_DUE_MAX_LIMIT, FSRS_RATING_SECONDS } from 
 import { fsrsCardRepository } from "../repositories/fsrs-card.repository";
 import { AppError } from "../rules/error";
 import { isMember, type Actor } from "../utils/actor";
-import { fileUrlOf } from "../utils/file-url";
+import { questionImageUrl } from "../utils/file-url";
 import { emptyStoredCard, ratingFromResult, scheduleReview, type Grade } from "../utils/fsrs";
 import { badgeService } from "./badge.service";
 import { examService } from "./exam.service";
@@ -70,7 +70,7 @@ export const fsrsReviewService = {
         examTitle: c.question.exam.title,
         number: c.question.number,
         topic: c.question.topic,
-        imageUrl: fileUrlOf(c.question.imagePath),
+        imageUrl: questionImageUrl(c.question.examId, c.question),
         due: c.due,
         state: c.state,
         reps: c.reps,

@@ -47,6 +47,9 @@ export const examRepository = {
   findQuestionAnswer: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { answer: true } }),
 
+  findQuestionImage: (examId: string, number: number) =>
+    prisma.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { imagePath: true } }),
+
   // Đáp án và ảnh của một câu (dùng để nhờ AI giải thích)
   findQuestionForExplain: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({

@@ -14,10 +14,8 @@ import { isMember, type Actor, type Owner } from "../utils/actor";
 import { failedMessage, toAnswersPayload } from "../utils/exam-answers";
 import { storageDir } from "../configs/env";
 import { resolveInside } from "../utils/exam-zip";
-import { fileUrlOf, toAttachmentDto } from "../utils/file-url";
+import { questionImageUrl, toAttachmentDto } from "../utils/file-url";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
-
-const imageUrlOf = fileUrlOf;
 
 export const examService = {
   // Người dùng bấm "Thử lại" trên đề FAILED (có thời gian chờ giữa hai lần để không đốt token)
@@ -101,7 +99,7 @@ export const examService = {
       answerError: failedMessage(exam.answerSource),
       questions: exam.questions.map((q) => ({
         number: q.number,
-        imageUrl: imageUrlOf(q.imagePath),
+        imageUrl: questionImageUrl(exam.id, q),
         correct: q.answer.split(/\s+/).filter(Boolean),
         isReference: q.isReference,
         topic: q.topic, // chủ đề theo syllabus môn (null nếu chưa gắn)

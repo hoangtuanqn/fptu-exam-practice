@@ -9,9 +9,7 @@ import { EXAM_KINDS } from "../utils/exam-kind";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
 import { AppError } from "../rules/error";
 import { EXAM_NOT_FOUND } from "../constants/exam";
-import { env } from "../configs/env";
-import { signExamFile } from "../utils/exam-path";
-import { fileUrlOf } from "../utils/file-url";
+import { signedQuestionImageUrl } from "../utils/file-url";
 import { subjectCodeFromTitle, subjectOfExam } from "../utils/subject-code";
 import { termOf, termRank } from "../utils/term";
 import { crawlerSettingService } from "./crawler-setting.service";
@@ -198,7 +196,7 @@ export const catalogService = {
       totalQuestions: meta?.totalQuestions ?? exam.questions,
       answerStatus: meta?.answerSource ?? "DEFAULT",
       answerError: null,
-      questions: first.map((q) => ({ number: q.number, imageUrl: `${fileUrlOf(q.imagePath)}?${signExamFile(q.imagePath, exp, env.JWT_SECRET, userId)}`, correct: q.answer.split(/\s+/).filter(Boolean), isReference: q.isReference, topic: q.topic })),
+      questions: first.map((q) => ({ number: q.number, imageUrl: signedQuestionImageUrl(examId, q, exp, userId), correct: q.answer.split(/\s+/).filter(Boolean), isReference: q.isReference, topic: q.topic })),
       attachments: [],
       trial: { locked: Math.max(0, exam.questions - first.length), attempts }, // attempts: số lượt làm thật của đề, để giao diện hiện khi đủ lớn
     };
