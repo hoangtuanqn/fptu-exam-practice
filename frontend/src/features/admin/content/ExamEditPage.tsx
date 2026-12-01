@@ -113,7 +113,24 @@ export default function ExamEditPage() {
   }
 
   async function save() {
-    if (!(await confirm({ title: `Lưu ${changes.length} câu đã sửa?`, message: "Đáp án mới áp dụng ngay cho mọi người dùng. Lời giải thích AI cũ của các câu đổi đáp án sẽ bị xoá, và đề chuyển sang nguồn \"Chỉnh tay\".", confirmLabel: "Lưu" }))) return;
+    // Câu dùng chung nhiều đề: đáp án sửa ở đây đổi ở mọi đề đó
+    const shared = changes.flatMap((c) => {
+      const count = original.get(c.number)?.examCount ?? 0;
+      return c.answer !== undefined && count > 1 ? [`Đáp án câu ${c.number} sẽ áp dụng cho ${count} đề`] : [];
+    });
+    const message = (
+      <>
+        <p>Đáp án mới áp dụng ngay cho mọi người dùng. Lời giải thích AI cũ của các câu đổi đáp án sẽ bị xoá, và đề chuyển sang nguồn "Chỉnh tay".</p>
+        {shared.length > 0 && (
+          <ul className="mt-2 list-disc pl-5 font-medium text-on-surface">
+            {shared.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+    if (!(await confirm({ title: `Lưu ${changes.length} câu đã sửa?`, message, confirmLabel: "Lưu" }))) return;
     setSaving(true);
     try {
       await adminApi.saveExamQuestions(examId, changes);
@@ -122,6 +139,22 @@ export default function ExamEditPage() {
       reload();
     } catch (err) {
       toast.error(errorMessage(err, "Không lưu được"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Duyệt đáp án đang hiện của câu chờ duyệt: gửi lại đúng đáp án đó, máy chủ ghi cho mọi đề dùng câu
+  async function approve(q: ExamQuestionAdmin) {
+    const count = q.examCount ?? 1;
+    if (!(await confirm({ title: `Duyệt đáp án câu ${q.number}?`, message: `Đáp án ${q.answer} sẽ áp dụng cho ${count} đề, và đề này chuyển sang nguồn "Chỉnh tay".`, confirmLabel: "Duyệt" }))) return;
+    setSaving(true);
+    try {
+      await adminApi.saveExamQuestions(examId, [{ number: q.number, answer: normalize(q.answer) }]);
+      toast.success(`Đã duyệt đáp án câu ${q.number}`);
+      reload();
+    } catch (err) {
+      toast.error(errorMessage(err, "Không duyệt được"));
     } finally {
       setSaving(false);
     }
@@ -279,6 +312,7 @@ export default function ExamEditPage() {
                 onReference={(r) => patch(q.number, { isReference: r })}
                 onReset={() => reset(q.number)}
                 onZoom={() => setZoom(q)}
+                onApprove={() => void approve(q)}
               />
             );
           })}
