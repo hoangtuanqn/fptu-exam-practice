@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { storageDir } from "../configs/env";
 import { prisma } from "../configs/prisma";
+import { isBankExam } from "../constants/question-bank";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
 import type { AiAnswers, BankGroup, GroupsFile } from "../rules/requests/question-bank.request";
@@ -242,6 +243,7 @@ export const questionBankService = {
     const unlinked = eligible.filter((q) => q.bankQuestionId === null).map((q) => q.id);
     const changed = new Set(stale.filter((s) => s.why === "picture").map((s) => s.id));
     const problems = [
+      ...linked.filter((q) => !isBankExam(q.exam)).map((q) => `exam question ${q.id}: exam is outside the bank rule (run bank release)`),
       ...linked.filter((q) => q.exam.subjectCode?.toUpperCase() !== q.bankQuestion!.subjectCode).map((q) => `exam question ${q.id}: subject differs from bank question ${q.bankQuestionId}`),
       ...linked.filter((q) => changed.has(q.id)).map((q) => `exam question ${q.id}: picture changed since it was linked`),
       ...linked.filter((q) => logOf.get(q.id)?.bankQuestionId !== q.bankQuestionId).map((q) => `exam question ${q.id}: linked without a merge log row`),

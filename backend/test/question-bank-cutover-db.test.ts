@@ -34,7 +34,7 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
   const exam = async (answers: string[]) => {
     const threadId = `c${++n}`;
     const made = await m.prisma.exam.create({
-      data: { threadId, title: `TST101 ${threadId}`, sourceUrl: "", subjectCode: "TST101", answerSource: "AI", totalQuestions: answers.length, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/${threadId}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
+      data: { threadId, title: `TST101 ${threadId}`, sourceUrl: "", subjectCode: "TST101", answerSource: "AI", totalQuestions: 20, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/${threadId}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
       include: { questions: { orderBy: { number: "asc" } } },
     });
     for (const q of made.questions) draw(q.imagePath);
@@ -163,6 +163,51 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
     assert.deepEqual([rest.exams, rest.rows], [1, 2]);
     assert.deepEqual((await snapshot(two.id)).attempt, ["A/A/correct", "A/B/wrong"]);
     assert.deepEqual(await m.cut.cutoverVerify(records), []);
+  });
+
+  const outside = (examId: string) => m.prisma.exam.update({ where: { id: examId }, data: { totalQuestions: 10 } });
+  const links = (examId: string) => m.prisma.examQuestion.count({ where: { examId, bankQuestionId: { not: null } } });
+
+  it("gives an exam outside the rule its own pictures, answers and history letters back", async () => {
+    const { one, two } = await twoExams();
+    await history(two.id);
+    const original = await snapshot(two.id);
+    await cutover();
+    await explain(two.id, 1);
+    await explain(one.id, 1);
+    await outside(two.id);
+    assert.equal((await m.bank.verify()).problems.length, 2);
+
+    const dry = await m.cut.release({ dryRun: true });
+    assert.deepEqual([dry.exams, dry.rows, await links(two.id)], [1, 2, 2]);
+
+    const report = await m.cut.release({ dryRun: false });
+    assert.deepEqual([report.exams, report.rows, report.explanationsDeleted, report.removedBankQuestions, report.skipped], [1, 2, 1, 0, []]);
+    const restored = await snapshot(two.id);
+    assert.deepEqual({ ...restored, topics: [] }, { ...original, topics: [] });
+    assert.deepEqual([await links(two.id), await links(one.id)], [0, 2]);
+    assert.equal(await m.prisma.bankMergeLog.count(), 2);
+    assert.deepEqual(await explained(), [`${one.id}:1`]);
+    assert.deepEqual((await m.bank.verify()).problems, []);
+    assert.equal((await m.cut.release({ dryRun: false })).rows, 0);
+  });
+
+  it("removes bank questions no exam uses after a release, and only unlinks rows not cut over yet", async () => {
+    const { one, two } = await twoExams();
+    await outside(one.id);
+    await outside(two.id);
+    const report = await m.cut.release({ dryRun: false });
+    assert.deepEqual([report.rows, report.removedBankQuestions, await m.prisma.bankQuestion.count()], [4, 2, 0]);
+    assert.deepEqual((await snapshot(two.id)).answers, ["B", "A"]);
+  });
+
+  it("keeps a row linked when its old picture is gone", async () => {
+    const { two } = await twoExams();
+    await cutover();
+    await outside(two.id);
+    fs.rmSync(at(two.questions[0]!.imagePath));
+    const report = await m.cut.release({ dryRun: false });
+    assert.deepEqual([report.rows, report.skipped, await links(two.id)], [1, [{ examQuestionId: two.questions[0]!.id, why: "picture" }], 1]);
   });
 
   it("writes nothing on a dry run", async () => {

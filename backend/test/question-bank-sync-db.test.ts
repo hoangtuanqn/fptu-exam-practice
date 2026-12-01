@@ -44,7 +44,7 @@ describe("question bank in exam sync (two throwaway MySQL databases)", { skip: D
 
   const exam = async (side: Side, threadId: string, answers: string[]) => {
     const made = await side.prisma.exam.create({
-      data: { threadId, title: `TST101 ${threadId}`, sourceUrl: "", subjectCode: "TST101", answerSource: "AI", totalQuestions: answers.length, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/${threadId}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
+      data: { threadId, title: `TST101 ${threadId}`, sourceUrl: "", subjectCode: "TST101", answerSource: "AI", totalQuestions: 20, questions: { create: answers.map((answer, i) => ({ number: i + 1, name: `Q${i + 1}`, imagePath: `exams/${threadId}/images/Q${i + 1}.webp`, sourceImage: "", answer })) } },
       include: { questions: { orderBy: { number: "asc" } } },
     });
     for (const q of made.questions) draw(side, q.imagePath);

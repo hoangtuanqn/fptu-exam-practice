@@ -6,7 +6,7 @@ const inQuestions = (examId: string, numbers: number[]) => ({ examId, questionNu
 
 export const questionBankCutoverRepository = {
   unappliedLogs: (db: Db) => db.bankMergeLog.findMany({ where: { appliedAt: null }, select: { examQuestionId: true, bankQuestionId: true, letterMap: true, oldImagePath: true, imageMd5: true } }),
-  linkedRows: (db: Db) => db.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, orderBy: { id: "asc" }, select: { id: true, examId: true, imagePath: true, bankQuestionId: true } }),
+  linkedRows: (db: Db) => db.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, orderBy: { id: "asc" }, select: { id: true, examId: true, imagePath: true, bankQuestionId: true, exam: { select: { subjectCode: true, kind: true, totalQuestions: true } } } }),
   rows: (db: Db, ids: number[]) => db.examQuestion.findMany({ where: { id: { in: ids } }, orderBy: { id: "asc" }, select: { id: true, examId: true, number: true, answer: true, topic: true, bankQuestionId: true } }),
   banks: (db: Db, ids: number[]) => db.bankQuestion.findMany({ where: { id: { in: ids } }, select: { id: true, subjectCode: true, imagePath: true, imageHash: true, answer: true, status: true, topic: true, options: true } }),
   updateRow: (db: Db, id: number, data: Prisma.ExamQuestionUpdateInput) => db.examQuestion.update({ where: { id }, data, select: { id: true } }),

@@ -1,9 +1,21 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../configs/prisma";
+import { BANK_EXCLUDED_SUBJECT_PREFIXES, BANK_MIN_QUESTIONS } from "../constants/question-bank";
 import type { Db } from "./wallet.repository";
 
-// Câu được vào kho: câu hỏi thật (không phải tài liệu tham khảo) của đề đã có mã môn
-export const BANK_ELIGIBLE = { isReference: false, exam: { AND: [{ subjectCode: { not: null } }, { subjectCode: { not: "" } }] } };
+// Câu được vào kho: câu hỏi thật (không phải tài liệu tham khảo) của đề đạt luật trong constants/question-bank (isBankExam viết thành truy vấn)
+export const BANK_ELIGIBLE = {
+  isReference: false,
+  exam: {
+    AND: [
+      { subjectCode: { not: null } },
+      { subjectCode: { not: "" } },
+      { OR: [{ kind: null }, { kind: "FE" as const }] },
+      { totalQuestions: { gte: BANK_MIN_QUESTIONS } },
+      ...BANK_EXCLUDED_SUBJECT_PREFIXES.map((prefix) => ({ NOT: { subjectCode: { startsWith: prefix } } })),
+    ],
+  },
+};
 
 const ROW = { id: true, examId: true, number: true, answer: true, bankQuestionId: true } as const;
 
@@ -61,7 +73,9 @@ export const questionBankRepository = {
     rows.length ? (await db.questionExplanation.deleteMany({ where: { OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) } })).count : 0,
 
   // ----- kiểm tra
-  linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, imagePath: true, bankQuestionId: true, exam: { select: { subjectCode: true } }, bankQuestion: { select: { subjectCode: true, imagePath: true } } } }),
+  linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, imagePath: true, bankQuestionId: true, exam: { select: { subjectCode: true, kind: true, totalQuestions: true } }, bankQuestion: { select: { subjectCode: true, imagePath: true } } } }),
+  /** Xoá những câu kho trong danh sách không còn đề nào dùng (nhật ký nối đi theo). */
+  removeUnused: (db: Db, ids: number[]) => db.bankQuestion.deleteMany({ where: { id: { in: ids }, questions: { none: {} } } }),
   countUnusedBank: () => prisma.bankQuestion.count({ where: { questions: { none: {} } } }),
   allLogs: () => prisma.bankMergeLog.findMany({ select: { examQuestionId: true, bankQuestionId: true, oldImagePath: true, imageMd5: true, appliedAt: true } }),
 };

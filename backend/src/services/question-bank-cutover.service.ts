@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { storageDir } from "../configs/env";
 import { prisma } from "../configs/prisma";
+import { isBankExam } from "../constants/question-bank";
 import { questionBankCutoverRepository as repo } from "../repositories/question-bank-cutover.repository";
 import { questionBankRepository } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
@@ -148,7 +149,73 @@ async function applyExam(db: Db, examId: string, ids: number[], pictures: Map<nu
   return { rows: rows.length, explanationsDeleted, history };
 }
 
+export interface ReleaseReport extends ReturnType<typeof emptyCounts> {
+  dryRun: boolean;
+  exams: number;
+  removedBankQuestions: number;
+  skipped: { examQuestionId: number; why: "picture" }[]; // ảnh cũ không còn đúng: dòng giữ liên kết
+}
+
+const invert = (map: LetterMap): LetterMap => Object.fromEntries(Object.entries(map).map(([from, to]) => [to, from]));
+
+/** Trả các dòng của một đề về ảnh, đáp án và chữ cái trong lịch sử của chính đề đó rồi gỡ khỏi kho. */
+async function releaseExam(db: Db, examId: string, ids: number[], dryRun: boolean) {
+  const logs = new Map((await questionBankRepository.logs(db, ids)).map((l) => [l.examQuestionId, l]));
+  const rows = await repo.rows(db, ids);
+  const banks = new Map((await repo.banks(db, [...new Set(rows.flatMap((r) => r.bankQuestionId ?? []))])).map((b) => [b.id, b]));
+  const maps = new Map<number, LetterMap>();
+  const options = new Map<number, string[]>();
+  const skipped: ReleaseReport["skipped"] = [];
+  const released: { row: (typeof rows)[number]; restore: { imagePath: string; answer: string } | null; stale: boolean }[] = [];
+  for (const row of rows) {
+    const log = logs.get(row.id);
+    if (!log?.appliedAt) {
+      released.push({ row, restore: null, stale: false }); // chưa chuyển đổi: dòng vẫn đang dùng ảnh của mình
+      continue;
+    }
+    const picture = await fileMd5(log.oldImagePath);
+    if (!picture || (log.imageMd5 && picture !== log.imageMd5)) {
+      skipped.push({ examQuestionId: row.id, why: "picture" });
+      continue;
+    }
+    const map = JSON.parse(log.letterMap) as LetterMap;
+    const moved = reorders(map);
+    if (moved) {
+      maps.set(row.number, invert(map));
+      options.set(row.number, banks.get(row.bankQuestionId!)!.options as string[]);
+    }
+    released.push({ row, restore: { imagePath: log.oldImagePath, answer: moved ? translateAnswer(row.answer, invert(map)) : row.answer }, stale: moved });
+  }
+  const history = await rewriteHistory(db, examId, maps, options, { dryRun });
+  const stale = released.filter((r) => r.stale).map((r) => r.row);
+  if (dryRun) return { rows: released.length, explanationsDeleted: await repo.countExplanations(db, stale), history, skipped, bankIds: [] as number[] };
+
+  const explanationsDeleted = await questionBankRepository.deleteExplanations(db, stale);
+  for (const { row, restore } of released) if (restore) await repo.updateRow(db, row.id, restore);
+  await questionBankRepository.unlink(db, released.map((r) => r.row.id));
+  return { rows: released.length, explanationsDeleted, history, skipped, bankIds: released.map((r) => r.row.bankQuestionId!) };
+}
+
 export const questionBankCutoverService = {
+  /** Gỡ khỏi kho mọi đề không còn đạt luật của kho (chạy lại được). Chạy khi máy chủ đang dừng. */
+  async release({ dryRun }: { dryRun: boolean }): Promise<ReleaseReport> {
+    const outside = (await repo.linkedRows(prisma)).filter((r) => !isBankExam(r.exam));
+    const report: ReleaseReport = { dryRun, exams: 0, removedBankQuestions: 0, skipped: [], ...emptyCounts() };
+    const bankIds = new Set<number>();
+    for (const [examId, rows] of groupBy(outside, (r) => r.examId)) {
+      const run = (db: Db) => releaseExam(db, examId, rows.map((r) => r.id), dryRun);
+      const done = dryRun ? await run(prisma) : await prisma.$transaction(run, { timeout: TX_TIMEOUT_MS });
+      report.exams++;
+      report.rows += done.rows;
+      report.explanationsDeleted += done.explanationsDeleted;
+      report.skipped.push(...done.skipped);
+      for (const key of Object.keys(done.history) as (keyof CutoverReport["history"])[]) report.history[key] += done.history[key];
+      for (const id of done.bankIds) bankIds.add(id);
+    }
+    if (bankIds.size) report.removedBankQuestions = (await questionBankRepository.removeUnused(prisma, [...bankIds])).count;
+    return report;
+  },
+
   async cutover(opts: Options): Promise<CutoverReport> {
     const { problems } = await questionBankService.verify();
     if (problems.length) throw new Error(`bank verify found ${problems.length} problems, fix them first (${problems[0]})`);
