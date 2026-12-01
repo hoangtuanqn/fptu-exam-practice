@@ -70,8 +70,8 @@ describe("saved questions (MySQL)", { skip: DB_TESTS_ENABLED ? false : DB_SKIP_R
     const { items, meta } = await m.saved.list(me, page);
     assert.equal(meta.total, 2);
     assert.deepEqual(items.map((i) => [i.examId, i.number]), [[defaultExam, 1], [aiExam, 2]]);
-    assert.deepEqual(items[0]!.correct, []); // đề DEFAULT: không có "A" giả
-    assert.deepEqual(items[1]!.correct, ["A", "C"]);
+    // Không gửi chữ cái; đề DEFAULT coi như chưa có đáp án (không có "A" giả)
+    assert.deepEqual(items.map((i) => [i.correct, i.graded, i.multiple]), [[[], false, false], [[], true, true]]);
     assert.equal(items[1]!.subjectCode, "TST101");
     assert.equal((await m.saved.list(me, { ...page, subject: "OTH101" })).meta.total, 0);
     assert.equal((await m.saved.list(other, page)).meta.total, 1);

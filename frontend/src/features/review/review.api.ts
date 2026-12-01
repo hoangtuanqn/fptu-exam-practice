@@ -16,7 +16,8 @@ export interface ReviewQuestion {
   examTitle: string;
   number: number;
   imageUrl: string;
-  correct: string[];
+  correct: string[]; // luôn rỗng: máy chủ trả đáp án sau khi bạn trả lời
+  multiple?: boolean;
   box: number;
   wrongCount: number;
   doubtful: boolean;

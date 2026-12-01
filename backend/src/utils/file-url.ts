@@ -7,6 +7,22 @@ import { signExamFile } from "./exam-path";
 // API_URL để trống (dev, cùng origin qua proxy của Vite) thì trả đường dẫn tương đối; khi web và API khác domain thì trả URL đầy đủ.
 export const fileUrlOf = (imagePath: string) => `${env.API_URL}/api/v1/files/${imagePath}`;
 
+/** Thứ được ký trong liên kết ảnh câu hỏi: đúng một câu của đúng một đề. */
+export const questionImageSubject = (examId: string, number: number) => `question:${examId}:${number}`;
+
+// Ảnh câu hỏi trả cho người dùng: đi qua đường có kiểm quyền, không lộ đường dẫn trong kho (đường /files/exams, /files/bank chỉ còn cho admin).
+// ?v= đổi khi thay ảnh để trình duyệt không dùng bản cũ trong cache; route bỏ qua tham số này
+export const questionImageUrl = (examId: string, q: { number: number; imagePath: string }) =>
+  `${env.API_URL}/api/v1/exams/${examId}/questions/${q.number}/image?v=${createHash("sha1").update(q.imagePath).digest("hex").slice(0, 8)}`;
+
+/** Link mở được mà không cần có đề trong kho, tới hạn `exp`. `bind` (ID người xem) buộc link vào đúng một người. */
+export const signedQuestionImageUrl = (examId: string, q: { number: number; imagePath: string }, exp: number, bind?: string) =>
+  `${questionImageUrl(examId, q)}&${signExamFile(questionImageSubject(examId, q.number), exp, env.JWT_SECRET, bind)}`;
+
+/** Liên kết xem đáp án một câu không cần có đề trong kho (trang "Câu hay ra"): chỉ phần chữ ký, tới hạn `exp`. */
+export const answerSubject = (examId: string, number: number) => `answer:${examId}:${number}`;
+export const signedAnswerQuery = (examId: string, number: number, exp: number) => signExamFile(answerSubject(examId, number), exp, env.JWT_SECRET);
+
 // Tệp đính kèm (pdf, zip...) không phục vụ tĩnh mà qua endpoint riêng để đặt Content-Type/Content-Disposition an toàn
 export const attachmentUrlOf = (examId: string, attachmentId: number) => `${env.API_URL}/api/v1/exams/${examId}/attachments/${attachmentId}`;
 

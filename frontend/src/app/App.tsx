@@ -54,7 +54,6 @@ const routePages = {
   ExamStorePage: () => import("@/features/exam-store/ExamStorePage"),
   ReviewPage: () => import("@/features/review/ReviewPage"),
   SavedPage: () => import("@/features/saved/SavedPage"),
-  ExamViewPage: () => import("@/features/exam-view/ExamViewPage"),
   ExamPreviewPage: () => import("@/features/exam-preview/ExamPreviewPage"),
   ExamTrialPage: () => import("@/features/exam-store/ExamTrialPage"),
   SubjectPage: () => import("@/features/landing/SubjectPage"),
@@ -94,7 +93,6 @@ const TransactionsPage = lazy(routePages.TransactionsPage);
 const ExamStorePage = lazy(routePages.ExamStorePage);
 const ReviewPage = lazy(routePages.ReviewPage);
 const SavedPage = lazy(routePages.SavedPage);
-const ExamViewPage = lazy(routePages.ExamViewPage);
 const ExamPreviewPage = lazy(routePages.ExamPreviewPage);
 const ExamTrialPage = lazy(routePages.ExamTrialPage);
 const SubjectPage = lazy(routePages.SubjectPage);
@@ -152,6 +150,19 @@ function CatalogRedirect() {
   return <Navigate to={`/account/exams?tab=subject${subject ? `&subject=${encodeURIComponent(subject)}` : ""}`} replace />;
 }
 
+// Trang "Xem đề" đã gỡ: liên kết cũ đưa sang trang xem trước, ?q=34 vẫn mở đúng câu
+function OldViewRedirect() {
+  const { examId } = useParams();
+  const params = new URLSearchParams(useLocation().search);
+  const question = params.get("q");
+  if (question) {
+    params.set("target", question);
+    params.delete("q");
+  }
+  const query = params.toString();
+  return <Navigate to={`/exam/${examId}/preview${query ? `?${query}` : ""}`} replace />;
+}
+
 export default function App() {
   const { pathname } = useLocation();
   // Tải sẵn code các trang khi rảnh: bấm sang tab mới thì hiện ngay, không có khoảng trống chờ
@@ -178,8 +189,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<PracticeRoute />} />
         <Route path="/exam/:examId" element={<PracticeRoute />} />
-        {/* Xem đề chỉ đọc: công khai như trang làm đề (người xem cần có đề trong kho) */}
-        <Route path="/exam/:examId/view" element={<ExamViewPage />} />
+        <Route path="/exam/:examId/view" element={<OldViewRedirect />} />
         <Route element={<RequireAuth />}>
           <Route path="/attempts/:id/review" element={<AttemptReviewPage />} />
         </Route>

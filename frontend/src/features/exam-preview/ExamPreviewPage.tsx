@@ -79,7 +79,12 @@ export default function ExamPreviewPage() {
 
 function Preview({ exam }: { exam: ImportedExam }) {
   const toast = useToast();
-  useEffect(() => void examApi.markOpened(exam.id), [exam.id]);
+  const marked = useRef(""); // mỗi đề báo "đã xem" một lần, kể cả khi effect chạy lặp
+  useEffect(() => {
+    if (marked.current === exam.id) return;
+    marked.current = exam.id;
+    void examApi.markOpened(exam.id);
+  }, [exam.id]);
   const [questions, setQuestions] = useState<Question[]>(exam.questions ?? []);
   const [total, setTotal] = useState(exam.totalQuestions ?? 0);
   const [failed, setFailed] = useState(false);
@@ -224,11 +229,6 @@ function Preview({ exam }: { exam: ImportedExam }) {
       {tiles.length > 0 && (
         <section className="mb-6">
           <ul className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 lg:grid-cols-4">{tiles}</ul>
-          {items > 0 && kind !== "PE" && exam.answerStatus !== "DEFAULT" && (
-            <Link to={`/exam/${exam.id}/view`} className={buttonClass({ variant: "text", className: "mt-3" })}>
-              Xem từng câu kèm đáp án
-            </Link>
-          )}
         </section>
       )}
       {questions.length === 0 && attachments.length === 0 && !fetching && (
@@ -246,8 +246,8 @@ function Preview({ exam }: { exam: ImportedExam }) {
 
 const pageLabel = (q: Question) => `Ảnh ${q.number}`;
 
-// Tên tệp ảnh của trang (phần cuối đường dẫn, bỏ query)
-const fileName = (q: Question) => decodeURIComponent(q.imageUrl.split("?")[0]!.split("/").pop() ?? `Q${q.number}`);
+// Tên tệp ảnh của trang trong file zip (đuôi theo loại ảnh tải về, xem downloadAll.ts)
+const fileName = (q: Question) => `Q${q.number}`;
 
 // Tệp đính kèm không phải ảnh (zip, pdf, video...): một hàng ở đầu trang, trước các ảnh: biểu tượng tròn, tên đậm, dung lượng, nút tải ở cuối hàng. Bấm cả hàng là tải về
 function ArchiveRow({ a }: { a: ExamAttachment }) {

@@ -1,3 +1,5 @@
+import { examApi } from "@/features/exam/exam.api";
+import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 import { openImageHandler } from "@/shared/api/protectedImage";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { useEffect } from "react";
@@ -110,7 +112,7 @@ function Item({ rank, item, totalExams }: { rank: number; item: FrequentItem; to
         <Badge tone="warning">
           <Flame size={13} /> Ra ở {item.count}/{totalExams} đề
         </Badge>
-        <Badge tone="success">Đáp án: {item.answer.join(", ")}</Badge>
+        <RevealAnswer load={() => examApi.revealAnswer(item.examId, item.number, item.answerQuery).then((r) => r.correct)} />
         {item.topic && (
           <span className="md-body-small inline-flex min-w-0 items-center gap-1 text-on-surface-variant">
             <Tag size={13} className="shrink-0" /> <span className="break-words">{item.topic}</span>

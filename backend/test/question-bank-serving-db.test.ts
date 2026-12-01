@@ -72,7 +72,9 @@ describe("question bank pictures (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? 
   });
 
   it("serves a bank picture only to someone who has an exam that uses it", async () => {
-    assert.equal(await get(SHARED, OWNER), 200);
+    const question = (guest: string) => fetch(`${base}/api/v1/exams/${ids.a}/questions/1/image`, { headers: { "X-Guest-Id": guest } }).then((r) => r.status);
+    assert.deepEqual([await question(OWNER), await question(STRANGER)], [200, 404]);
+    assert.equal(await get(SHARED, OWNER), 404); // đường theo tên tệp chỉ còn cho admin
     for (const [who, rel] of [[STRANGER, SHARED], [undefined, SHARED], [OWNER, UNUSED], [STRANGER, `exams/a/../../${SHARED}`], [undefined, "BANK/TST101/1-abcdef01.webp"], [undefined, "%62ank/TST101/1-abcdef01.webp"]] as const) {
       const status = await get(rel, who);
       assert.ok(status === 404 || status === 401, `${who} ${rel} -> ${status}`);

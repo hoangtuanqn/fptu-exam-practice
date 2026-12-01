@@ -9,7 +9,8 @@ export interface SavedQuestion {
   subjectCode: string | null;
   number: number;
   imageUrl: string | null;
-  correct?: string[]; // rỗng khi đề chưa có đáp án thật
+  graded?: boolean; // câu có đáp án: bấm mới tải
+  correct?: string[]; // luôn rỗng (máy chủ cũ còn gửi kèm)
   topic?: string | null;
   savedAt: string;
 }

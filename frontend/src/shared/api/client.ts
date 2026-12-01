@@ -122,6 +122,21 @@ interface Envelope<T> {
   code?: string;
 }
 
+// Nhiều nơi cùng xin một dữ liệu một lúc (hai thành phần trên trang, hoặc React chạy effect hai lần khi dev) thì chỉ gửi một request
+const reading = new Map<string, Promise<Envelope<unknown>>>();
+
+function read<T>(path: string, query?: Query): Promise<Envelope<T>> {
+  const key = `${tokenStore.get()} ${path} ${JSON.stringify(query ?? {})}`; // đổi tài khoản thì không dùng chung
+  let hit = reading.get(key) as Promise<Envelope<T>> | undefined;
+  if (!hit) {
+    hit = send<T>("GET", path, undefined, query);
+    reading.set(key, hit);
+    const done = () => reading.get(key) === hit && reading.delete(key);
+    hit.then(done, done); // xong là bỏ: không phải cache, lần xin sau lấy dữ liệu mới
+  }
+  return hit;
+}
+
 async function send<T>(method: string, path: string, body?: unknown, query?: Query, keepalive = false, retried = false, signal?: AbortSignal): Promise<Envelope<T>> {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
@@ -143,6 +158,8 @@ async function send<T>(method: string, path: string, body?: unknown, query?: Que
     });
   } catch {
     throw new ApiError("Không kết nối được máy chủ", 0);
+  } finally {
+    if (method !== "GET") reading.clear(); // ghi xong: lần đọc sau không được nhận kết quả của request gửi trước đó
   }
 
   if (res.status === 204) return { status: true, message: "" }; // thành công, không có nội dung (vd DELETE)
@@ -177,14 +194,15 @@ export function toApiError(res: Response, json: { message?: string; errors?: Rec
 }
 
 export const http = {
-  get: async <T>(path: string, query?: Query, signal?: AbortSignal) => (await send<T>("GET", path, undefined, query, false, false, signal)).data as T,
+  // Lần gọi huỷ được (có signal) đi riêng: huỷ của nơi này không được làm hỏng kết quả của nơi khác
+  get: async <T>(path: string, query?: Query, signal?: AbortSignal) => (await (signal ? send<T>("GET", path, undefined, query, false, false, signal) : read<T>(path, query))).data as T,
   post: async <T>(path: string, body?: unknown) => (await send<T>("POST", path, body ?? {})).data as T,
   put: async <T>(path: string, body: unknown, keepalive = false) => (await send<T>("PUT", path, body, undefined, keepalive)).data as T,
   delete: async (path: string) => void (await send<unknown>("DELETE", path)),
   patch: async <T>(path: string, body: unknown) => (await send<T>("PATCH", path, body)).data as T,
   // Danh sách có phân trang: backend trả { data: [...], meta }
   async list<T>(path: string, query?: Query): Promise<Paged<T>> {
-    const json = await send<T[]>("GET", path, undefined, query);
+    const json = await read<T[]>(path, query);
     return { items: json.data ?? [], meta: json.meta! };
   },
 };
@@ -206,6 +224,8 @@ export async function sendForm<T>(method: string, path: string, form: FormData, 
     });
   } catch {
     throw new ApiError("Không kết nối được máy chủ", 0);
+  } finally {
+    reading.clear();
   }
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json?.status) {

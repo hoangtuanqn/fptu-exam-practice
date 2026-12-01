@@ -9,9 +9,8 @@ import { EXAM_KINDS } from "../utils/exam-kind";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
 import { AppError } from "../rules/error";
 import { EXAM_NOT_FOUND } from "../constants/exam";
-import { env } from "../configs/env";
-import { signExamFile } from "../utils/exam-path";
-import { fileUrlOf } from "../utils/file-url";
+import { answerShape } from "../utils/exam-answers";
+import { signedQuestionImageUrl } from "../utils/file-url";
 import { subjectCodeFromTitle, subjectOfExam } from "../utils/subject-code";
 import { termOf, termRank } from "../utils/term";
 import { crawlerSettingService } from "./crawler-setting.service";
@@ -108,6 +107,10 @@ export interface LibraryOverview {
   byKind: Record<ExamKind, number>; // số đề theo loại (đề có mã môn)
 }
 
+// Vài câu đầu của đề cho người chưa mở khoá làm thử (luôn chừa ít nhất một câu khoá)
+const trialQuestions = (examId: string, total: number) =>
+  prisma.examQuestion.findMany({ where: { examId, isReference: false }, orderBy: { number: "asc" }, take: Math.min(TRIAL_QUESTIONS, Math.max(1, total - 1)), select: { number: true, imagePath: true, answer: true, topic: true, isReference: true } });
+
 export const catalogService = {
   /** Đề có tên khớp từ khoá (mọi môn, chỉ đề dùng được), cho ô tìm kiếm chung. Lấy từ đệm, không truy vấn lại. */
   async searchExams(q: string, limit: number) {
@@ -179,7 +182,7 @@ export const catalogService = {
   },
 
   /**
-   * Đề chưa mở khoá cho người xem thử, cùng dạng với chi tiết đề nhưng chỉ có TRIAL_QUESTIONS câu hỏi đầu (có đáp án của các câu đó);
+   * Đề chưa mở khoá cho người xem thử, cùng dạng với chi tiết đề nhưng chỉ có TRIAL_QUESTIONS câu hỏi đầu (đáp án xin riêng từng câu);
    * `trial.locked` là số câu còn khoá. totalQuestions vẫn là tổng thật để giao diện biết đề này làm được trên web hay chỉ xem trước.
    */
   async trialDetail(examId: string, userId: string) {
@@ -187,7 +190,7 @@ export const catalogService = {
     if (!exam) throw AppError.notFound(EXAM_NOT_FOUND);
     const [meta, first, attempts] = await Promise.all([
       prisma.exam.findUnique({ where: { id: examId }, select: { answerSource: true, totalQuestions: true } }),
-      prisma.examQuestion.findMany({ where: { examId, isReference: false }, orderBy: { number: "asc" }, take: Math.min(TRIAL_QUESTIONS, Math.max(1, exam.questions - 1)), select: { number: true, imagePath: true, answer: true, topic: true, isReference: true } }),
+      trialQuestions(examId, exam.questions),
       prisma.examAttempt.count({ where: { examId } }),
     ]);
     const exp = Date.now() + TRIAL_IMAGE_TTL_MS;
@@ -198,10 +201,16 @@ export const catalogService = {
       totalQuestions: meta?.totalQuestions ?? exam.questions,
       answerStatus: meta?.answerSource ?? "DEFAULT",
       answerError: null,
-      questions: first.map((q) => ({ number: q.number, imageUrl: `${fileUrlOf(q.imagePath)}?${signExamFile(q.imagePath, exp, env.JWT_SECRET, userId)}`, correct: q.answer.split(/\s+/).filter(Boolean), isReference: q.isReference, topic: q.topic })),
+      questions: first.map((q) => ({ number: q.number, imageUrl: signedQuestionImageUrl(examId, q, exp, userId), ...answerShape(q.answer), isReference: q.isReference, topic: q.topic })),
       attachments: [],
       trial: { locked: Math.max(0, exam.questions - first.length), attempts }, // attempts: số lượt làm thật của đề, để giao diện hiện khi đủ lớn
     };
+  },
+
+  /** Số các câu xem thử của đề (rỗng = đề không có trong Kho đề). */
+  async trialNumbers(examId: string) {
+    const exam = (await usableExams()).find((e) => e.id === examId);
+    return exam ? (await trialQuestions(examId, exam.questions)).map((q) => q.number) : [];
   },
 
   /** Các môn người dùng đã lấy đề (mới nhất trước), để bấm nhanh. */

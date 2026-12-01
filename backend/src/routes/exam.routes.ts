@@ -4,12 +4,12 @@ import { examCommentController } from "../controllers/exam-comment.controllers";
 import { practiceSessionController } from "../controllers/practice-session.controllers";
 import { authenticate, identify, requireVerifiedMember } from "../middlewares/auth.middlewares";
 import { drainBeforeError } from "../middlewares/drain.middlewares";
-import { attachmentAccess } from "../middlewares/examFiles.middlewares";
-import { commentFileLimiter, examCommentLimiter, examLikeLimiter, examMentionLimiter, examVoteLimiter } from "../middlewares/rateLimit.middlewares";
+import { attachmentAccess, examImageLimiter, questionImage } from "../middlewares/examFiles.middlewares";
+import { answerRevealLimiter, commentFileLimiter, examCommentLimiter, examLikeLimiter, examMentionLimiter, examVoteLimiter, gradeLimiter } from "../middlewares/rateLimit.middlewares";
 import { uploadCommentFiles } from "../middlewares/upload.middlewares";
 import { validate } from "../middlewares/validate.middlewares";
 import { uuidParam } from "../rules/requests/admin.request";
-import { submitAttemptBody } from "../rules/requests/attempt.request";
+import { gradeBody, submitAttemptBody } from "../rules/requests/attempt.request";
 import { attachmentParam, attachmentQuery, listExamsQuery } from "../rules/requests/exam.request";
 import { createSessionBody } from "../rules/requests/session.request";
 import {
@@ -42,7 +42,12 @@ examRouter.post("/:id/retry-solve", identify, validate(uuidParam, "params"), exa
 // Tệp đính kèm: mở bằng link thường (không gửi được token) nên link do app phát mang chữ ký có hạn; không có chữ ký thì phải có đề trong kho
 examRouter.get("/:examId/attachments/:attachmentId", validate(attachmentParam, "params"), validate(attachmentQuery, "query"), attachmentAccess, examController.attachment);
 examRouter.get("/:id", identify, validate(uuidParam, "params"), examController.get);
-examRouter.post("/:id/attempts", authenticate, validate(uuidParam, "params"), validate(submitAttemptBody), examController.submitAttempt);
+// Ảnh câu hỏi: đường duy nhất người dùng lấy được ảnh đề (giới hạn lượt, chèn mã người xem)
+examRouter.get("/:id/questions/:number/image", identify, examImageLimiter, validate(questionParam, "params"), questionImage);
+examRouter.post("/:id/attempts", authenticate, gradeLimiter, validate(uuidParam, "params"), validate(submitAttemptBody), examController.submitAttempt);
+// Đáp án chỉ ra từng câu một; chấm bài chỉ trả đúng/sai
+examRouter.get("/:id/questions/:number/answer", identify, answerRevealLimiter, validate(questionParam, "params"), examController.revealAnswer);
+examRouter.post("/:id/grade", identify, gradeLimiter, validate(uuidParam, "params"), validate(gradeBody), examController.grade);
 // Mỗi lần bấm làm bài tạo một lượt mới (khách cũng có), lưu tiến độ để tải lại trang làm tiếp được
 examRouter.post("/:id/sessions", identify, validate(uuidParam, "params"), validate(createSessionBody), practiceSessionController.create);
 // Bình luận theo câu: khách xem được bình luận đã duyệt; gửi, bình chọn, thích, báo cáo cần tài khoản đã xác minh email (lọc tự động, nghi ngờ thì chờ duyệt)

@@ -35,7 +35,7 @@ export default function ReviewPracticePage() {
 
   const items = queue.data ?? [];
   const q = items[index];
-  const multiple = !!q && q.correct.length > 1;
+  const multiple = !!q && (q.multiple ?? q.correct.length > 1);
 
   const submit = (chosen: string[]) => {
     if (!q || checking || result || chosen.length === 0) return;

@@ -5,10 +5,15 @@ export interface Question {
   number: number; // số câu (1, 2, 3...)
   imageUrl: string; // blob URL của ảnh
   answerPending?: boolean; // AI chưa phân tích xong: chưa biết câu chọn một hay nhiều, nên tạm cho chọn nhiều
-  correct: string[]; // đáp án đúng từ ans.txt, ví dụ ["A"] hoặc ["A","B","C"]; rỗng = không có đáp án
+  correct: string[]; // đáp án đúng, ví dụ ["A"] hoặc ["A","B","C"]. Đề hệ thống: rỗng cho tới khi người học xem câu đó (xem useAnswerKey); đề mở từ thư mục: từ ans.txt
+  graded?: boolean; // đề hệ thống: câu có đáp án (chấm được) dù chữ cái chưa tải về
+  multiple?: boolean; // đề hệ thống: câu chọn nhiều đáp án
+  outcome?: Outcome; // kết quả máy chủ chấm cho lựa chọn hiện tại
   topic?: string | null; // chủ đề theo syllabus môn học (null/không có = chưa gắn)
   isReference?: boolean; // tài liệu tham khảo (trang công thức...), không phải câu hỏi: không làm, không chấm, nằm trong mục "Tài liệu"
 }
+
+export type Outcome = "correct" | "wrong" | "skipped" | "ungraded";
 
 // practice: trả lời xong câu nào hiện kết quả câu đó; exam: nộp bài mới chấm điểm
 export type Mode = "practice" | "exam";

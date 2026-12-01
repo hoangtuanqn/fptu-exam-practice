@@ -19,6 +19,12 @@ export const submitAttemptBody = z.object({
   violations: violations.optional(),
 });
 
+// Chấm thử không lưu lịch sử (khách, xem lại lượt đang làm)
+export const gradeBody = submitAttemptBody.pick({ answers: true, only: true });
+export const attemptQuestionParam = z.object({ id: uuidSchema, number: z.coerce.number().int().min(1).max(9999) });
+export type GradeBody = z.infer<typeof gradeBody>;
+export type AttemptQuestionParam = z.infer<typeof attemptQuestionParam>;
+
 export const listAttemptsQuery = paginationQuery.extend({
   examId: uuidSchema.optional(),
 });

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Check, Minus, X } from "lucide-react";
 import type { AttemptQuestion, Outcome } from "@/features/history/types";
 import { Empty } from "@/shared/ui/Feedback";
+import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 
 const STYLE: Record<Outcome, { box: string; icon: typeof Check; label: string }> = {
   correct: { box: "border-emerald-200 bg-emerald-50/60", icon: Check, label: "Đúng" },
@@ -20,7 +21,7 @@ const TEXT: Record<Outcome, string> = {
 const show = (list: string[]) => (list.length ? list.join(", ") : "—");
 
 // Lưới các câu: số câu, đáp án đã chọn, đáp án đúng, kết quả
-export function QuestionResultGrid({ items, hrefFor }: { items: AttemptQuestion[]; hrefFor?: (n: number) => string }) {
+export function QuestionResultGrid({ items, hrefFor, loadAnswer }: { items: AttemptQuestion[]; hrefFor?: (n: number) => string; loadAnswer?: (n: number) => Promise<string[]> }) {
   if (items.length === 0) return <Empty title="Không có câu nào trong mục này" />;
 
   return (
@@ -46,9 +47,18 @@ export function QuestionResultGrid({ items, hrefFor }: { items: AttemptQuestion[
                 <dt className="text-slate-500">Bạn chọn</dt>
                 <dd className="font-medium text-slate-800">{show(q.chosen)}</dd>
               </div>
-              <div className="flex justify-between gap-3">
+              <div className="flex min-h-10 items-center justify-between gap-3">
                 <dt className="text-slate-500">Đáp án đúng</dt>
-                <dd className="font-medium text-slate-800">{show(q.correct)}</dd>
+                <dd className="font-medium text-slate-800">
+                  {/* Trả lời đúng thì đáp án đúng chính là câu đã chọn; còn lại bấm mới tải */}
+                  {q.correct.length > 0 || q.outcome === "ungraded" || !loadAnswer ? (
+                    show(q.correct)
+                  ) : q.outcome === "correct" ? (
+                    show(q.chosen)
+                  ) : (
+                    <RevealAnswer load={() => loadAnswer(q.number)} label="Xem" prefix="" />
+                  )}
+                </dd>
               </div>
             </dl>
           </li>

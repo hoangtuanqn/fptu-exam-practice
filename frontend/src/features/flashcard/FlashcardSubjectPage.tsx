@@ -42,7 +42,7 @@ function Viewer({ code, data }: { code: string; data: FlashcardResult }) {
   useEffect(() => {
     if (started.current || data.total === 0) return;
     started.current = true;
-    const cards: Question[] = data.items.map((it) => ({ number: it.number, imageUrl: it.imageUrl, correct: it.answer }));
+    const cards: Question[] = data.items.map((it) => ({ number: it.number, imageUrl: it.imageUrl, correct: it.answer, multiple: it.multiple, graded: it.multiple === undefined ? undefined : true }));
     quiz.openExam(cards, `Flashcard ${code}`, null, "practice", "MANUAL", cards.length);
     quiz.setTrialLocked(data.locked ? 1 : 0);
   });
@@ -114,7 +114,7 @@ function Viewer({ code, data }: { code: string; data: FlashcardResult }) {
           </main>
         </div>
       ) : (
-        <QuizWorkspace quiz={quiz} zoomOpen={zoomOpen} onZoomChange={setZoomOpen} onSubmit={() => undefined} readOnly jump flashcard={flashcard} />
+        <QuizWorkspace quiz={quiz} zoomOpen={zoomOpen} onZoomChange={setZoomOpen} onSubmit={() => undefined} readOnly jump flashcard={flashcard} loadAnswer={(n) => flashcardApi.answer(code, n)} />
       )}
     </>
   );

@@ -6,7 +6,7 @@ export interface FrequentItem {
   examTitle: string;
   number: number;
   imageUrl: string;
-  answer: string[];
+  answerQuery?: string; // chữ ký để xin đáp án câu này
   topic: string | null;
   conflict: boolean; // các đề ghi đáp án khác nhau
 }

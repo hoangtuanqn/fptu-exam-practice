@@ -14,6 +14,9 @@ import { reviewService } from "./review.service";
 import { studyService } from "./study.service";
 import { topicsOfAttempt } from "./topic-stats.service";
 
+// Lịch sử lưu đủ đáp án lúc chấm; gửi ra ngoài thì bỏ chữ cái, xem câu nào xin câu đó (reveal)
+const withoutAnswers = (items: GradedQuestion[]) => items.map((i) => ({ ...i, correct: [] as string[] }));
+
 export const attemptService = {
   // Nhận đáp án người dùng chọn, chấm theo đáp án trong DB rồi lưu lịch sử
   async submit(actor: Actor, examId: string, body: SubmitAttemptBody, perks: { unlimitedReview?: boolean; topicReport?: boolean } = {}) {
@@ -57,7 +60,7 @@ export const attemptService = {
     }
     // Kết quả theo chủ đề của bài vừa nộp (việc phụ: lỗi thì bỏ qua)
     const topics = await topicsOfAttempt(examId, grade.items, !!perks.topicReport).catch(() => ({ topics: [], hidden: 0 }));
-    return { ...attempt, review, topics: topics.topics, topicsHidden: topics.hidden };
+    return { ...attempt, details: withoutAnswers(grade.items), review, topics: topics.topics, topicsHidden: topics.hidden };
   },
 
   async listMine(userId: string, query: ListAttemptsQuery) {
@@ -71,6 +74,14 @@ export const attemptService = {
   async getMine(userId: string, id: string) {
     const attempt = await examAttemptRepository.findOfUser(id, userId);
     if (!attempt) throw AppError.notFound("Không tìm thấy bài làm");
-    return { ...attempt, details: attempt.details as unknown as GradedQuestion[], violations: attempt.violations as Violation[] };
+    return { ...attempt, details: withoutAnswers(attempt.details as unknown as GradedQuestion[]), violations: attempt.violations as Violation[] };
+  },
+
+  /** Đáp án đúng (lúc chấm) của một câu trong bài của chính người đó. */
+  async reveal(userId: string, id: string, number: number) {
+    const attempt = await examAttemptRepository.findOfUser(id, userId);
+    const item = (attempt?.details as unknown as GradedQuestion[] | undefined)?.find((i) => i.number === number);
+    if (!item) throw AppError.notFound("Không tìm thấy bài làm");
+    return { number, correct: item.correct };
   },
 };

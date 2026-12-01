@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { flashcardController } from "../controllers/flashcard.controllers";
 import { authenticate } from "../middlewares/auth.middlewares";
-import { makeLimiter } from "../middlewares/rateLimit.middlewares";
+import { answerRevealLimiter, makeLimiter } from "../middlewares/rateLimit.middlewares";
 import { validate } from "../middlewares/validate.middlewares";
-import { flashcardImageParam } from "../rules/requests/flashcard.request";
+import { flashcardCardParam, flashcardImageParam } from "../rules/requests/flashcard.request";
 import { subjectCodeParam } from "../rules/requests/subject.request";
 
 // Flashcard theo môn: danh sách môn công khai, xem thẻ phải đăng nhập (thành viên thường xem trước, Pro xem đủ)
@@ -15,5 +15,6 @@ flashcardRouter.get("/images/:code/:file", makeLimiter({ limit: 1500, message: "
 flashcardRouter.use(makeLimiter({ limit: 120 }));
 flashcardRouter.get("/subjects", flashcardController.subjects);
 flashcardRouter.get("/subjects/:code", authenticate, validate(subjectCodeParam, "params"), flashcardController.subject);
+flashcardRouter.get("/subjects/:code/cards/:number/answer", authenticate, answerRevealLimiter, validate(flashcardCardParam, "params"), flashcardController.answer);
 
 export default flashcardRouter;

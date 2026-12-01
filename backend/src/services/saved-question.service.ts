@@ -3,13 +3,13 @@ import { SAVED_QUESTIONS_MAX } from "../constants/saved-question";
 import { savedQuestionRepository } from "../repositories/saved-question.repository";
 import { userExamRepository } from "../repositories/user-exam.repository";
 import { AppError } from "../rules/error";
-import { fileUrlOf } from "../utils/file-url";
+import { answerShape } from "../utils/exam-answers";
+import { questionImageUrl } from "../utils/file-url";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
 
 // Câu người dùng tự lưu để xem lại (kho cá nhân, khác Sổ câu sai: không lịch ôn, không giới hạn theo gói)
 
 const USABLE = new Set<string>(USABLE_ANSWER_SOURCES);
-const answersOf = (answer: string) => answer.split(/\s+/).filter(Boolean);
 
 export const savedQuestionService = {
   /** Lưu một câu của đề trong kho của người dùng; lưu lại câu đã lưu không lỗi. `max` truyền vào được để test. */
@@ -43,8 +43,8 @@ export const savedQuestionService = {
           examTitle: r.exam.title,
           subjectCode: r.exam.subjectCode,
           number: r.questionNumber,
-          imageUrl: q ? fileUrlOf(q.imagePath) : null, // câu đã bị xoá khỏi đề (hiếm): vẫn hiện để bỏ lưu được
-          correct: q && USABLE.has(r.exam.answerSource) ? answersOf(q.answer) : [], // đề chưa có đáp án thật: không hiện đáp án tạm
+          imageUrl: q ? questionImageUrl(r.examId, { number: r.questionNumber, imagePath: q.imagePath }) : null, // câu đã bị xoá khỏi đề (hiếm): vẫn hiện để bỏ lưu được
+          ...answerShape(q && USABLE.has(r.exam.answerSource) ? q.answer : ""), // đề chưa có đáp án thật: coi như chưa có
           topic: q?.topic ?? null,
           savedAt: r.createdAt,
         };

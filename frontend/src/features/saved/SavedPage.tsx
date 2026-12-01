@@ -15,10 +15,11 @@ import { Select } from "@/shared/ui/Input";
 import { Modal } from "@/shared/ui/Modal";
 import { QueryBoundary } from "@/shared/ui/QueryBoundary";
 import { Pagination } from "@/shared/ui/Table";
+import { examApi } from "@/features/exam/exam.api";
+import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 import { savedApi, type SavedQuestion } from "./saved.api";
 
 function SavedCard({ q, onZoom, onRemove }: { q: SavedQuestion; onZoom: (q: SavedQuestion) => void; onRemove: (q: SavedQuestion) => void }) {
-  const correct = q.correct ?? [];
   return (
     <li>
       <Card className="flex h-full flex-col overflow-hidden">
@@ -38,9 +39,13 @@ function SavedCard({ q, onZoom, onRemove }: { q: SavedQuestion; onZoom: (q: Save
               </span>
             )}
           </div>
-          {correct.length > 0 && <p className="md-body-medium text-on-surface">Đáp án: <b>{correct.join(" ")}</b></p>}
+          {(q.graded ?? (q.correct?.length ?? 0) > 0) && (
+            <div>
+              <RevealAnswer load={() => examApi.revealAnswer(q.examId, q.number).then((r) => r.correct)} />
+            </div>
+          )}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-            <Link to={`/exam/${q.examId}/view?q=${q.number}`} className={buttonClass({ size: "sm" })}>
+            <Link to={`/exam/${q.examId}/preview?target=${q.number}`} className={buttonClass({ size: "sm" })}>
               <ExternalLink size={15} /> Mở đề
             </Link>
             <Button size="sm" variant="text" onClick={() => onRemove(q)}>

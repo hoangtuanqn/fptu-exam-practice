@@ -30,9 +30,10 @@ describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false :
   let base = "";
   let original: Buffer;
   let userId = "";
+  let examId = "";
 
   const get = async (rel: string, guest: string) => {
-    const res = await fetch(`${base}/api/v1/files/${rel}`, { headers: { "X-Guest-Id": guest } });
+    const res = await fetch(`${base}/api/v1/exams/${rel === PICTURE ? examId : "missing"}/questions/1/image`, { headers: { "X-Guest-Id": guest } });
     return { status: res.status, type: res.headers.get("content-type"), body: Buffer.from(await res.arrayBuffer()) };
   };
   const pixels = (image: Buffer) => sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -62,7 +63,8 @@ describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false :
     fs.mkdirSync(path.join(STORAGE, "exams/w1/images"), { recursive: true });
     fs.writeFileSync(path.join(STORAGE, PICTURE), original);
     const exam = await m.prisma.exam.create({ data: { threadId: "w1", title: "TST101 w1", sourceUrl: "", totalQuestions: 1, questions: { create: [{ number: 1, name: "Q1", imagePath: PICTURE, sourceImage: "" }] } } });
-    for (const guestId of [ONE, TWO]) await m.prisma.userExam.create({ data: { guestId, examId: exam.id } });
+    examId = exam.id;
+    for (const guestId of [ONE, TWO]) await m.prisma.userExam.create({ data: { guestId, examId } });
     userId = (await m.prisma.user.create({ data: { email: "w@example.invalid", fullName: "w", password: "x" } })).id;
     server = m.app().listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

@@ -198,7 +198,7 @@ describe("database (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : DB_SKI
       [id("0:1"), id("0:2")],
     );
     assert.equal(soon.total, 2);
-    assert.ok(soon.items[0]!.imageUrl.endsWith("/api/v1/files/x/0-1.png"));
+    assert.match(soon.items[0]!.imageUrl, /\/api\/v1\/exams\/[0-9a-f-]{36}\/questions\/1\/image\?v=[0-9a-f]{8}$/);
 
     const again = await m.fsrs.submit(me, { questionId: id("0:1"), correct: true, seconds: 30 }, new Date(T0.getTime() + 5 * 60 * 1000));
     assert.equal(again.reps, 2);

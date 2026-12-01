@@ -328,11 +328,15 @@ export default function PracticePage({ examId }: Props) {
     return quiz.loadFolder(files, name);
   };
 
+  // Đang ở địa chỉ một đề mà đề chưa tải xong (kể cả lần vẽ đầu, trước khi effect chạy): chưa phải trang chủ,
+  // dựng trang chủ lúc này là gọi thừa mọi API của nó
+  const loadingRoute = opening || (!!examId && loadedFor.current !== examId);
+
   return (
     // Đang làm đề thì ẩn thanh điều hướng dưới; trang chủ thì chừa chỗ cho nó
     <div className="flex h-[calc(100dvh-var(--bottom-nav-h,0px))] flex-col" data-no-bottom-nav={hasQuiz || undefined}>
       {/* Đang làm đề thì bỏ thanh đầu trang để dành chỗ cho đề; các nút cần thiết nằm trong QuizWorkspace (ExamControls) */}
-      {!hasQuiz && (
+      {!hasQuiz && !loadingRoute && (
       <Header
         title={quiz.title}
         mode={quiz.mode}
@@ -406,7 +410,7 @@ export default function PracticePage({ examId }: Props) {
         />
       ) : filesOnly && examId ? (
         <FilesOnlyExam title={filesOnly.title} attachments={liveFiles} />
-      ) : opening ? (
+      ) : loadingRoute ? (
         <div className="flex flex-1 items-center justify-center bg-surface">
           <Loading label="Đang mở đề…" />
         </div>

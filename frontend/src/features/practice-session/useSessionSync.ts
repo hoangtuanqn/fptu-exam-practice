@@ -108,8 +108,14 @@ export function useSessionSync(quiz: Quiz) {
 
   // Đóng/tải lại trang hoặc chuyển tab trên điện thoại: lưu nốt bằng request keepalive
   useEffect(() => {
+    // Rời trang bắn nhiều sự kiện liền nhau (ẩn tab, pagehide, gỡ trang): cùng một nội dung thì chỉ gửi một lần
+    let sent = "";
     const save = () => {
-      if (!latest.current.submitted) void flush(false, true);
+      const { sessionId, state, submitted } = latest.current;
+      const body = JSON.stringify([sessionId, state]);
+      if (submitted || body === sent) return;
+      sent = body;
+      void flush(false, true);
     };
     const onVisibility = () => {
       if (document.visibilityState !== "hidden") return;
