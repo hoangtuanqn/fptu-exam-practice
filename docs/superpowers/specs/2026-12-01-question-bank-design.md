@@ -55,6 +55,8 @@ So đáp án theo **nội dung phương án**, không theo chữ cái. Đáp án
 | Không ai sửa tay, có đa số rõ | đa số |
 | Hoà, hoặc các đáp án sửa tay chọi nhau | AI giải |
 
+Đáp án sửa tay bị đa số phản đối vẫn được chọn nhưng đánh dấu `NEEDS_REVIEW`; đáp án không đặt được lên ảnh đang giữ cũng vậy. Đáp án ghép nối, sắp xếp giữ nguyên thứ tự.
+
 AI giải dựa trên tài liệu môn học (slide) ở công cụ làm đề, ngoài repo này. Môn không có tài liệu thì giải theo quy tắc "chốt đáp án an toàn nhất": loại phương án chắc chắn sai, chọn đáp án chuẩn giáo trình, không bỏ trống. Câu AI giải được đánh dấu `NEEDS_REVIEW` cho tới khi admin xác nhận.
 
 ## Dữ liệu
@@ -100,11 +102,30 @@ Bảng mới (migration chỉ thêm):
 | AI giải lại cả đề | chỉ điền câu trống hoặc câu do AI trả lời mà không đề nào khác dùng; khác với đáp án sửa tay hoặc câu dùng chung thì ghi thành đề xuất `NEEDS_REVIEW`, không ghi đè |
 | Gắn chủ đề | gắn ở câu kho; câu đã có chủ đề không gọi AI lại |
 | Giải thích AI | đọc và lưu theo câu kho |
-| Tải đề mới, thay ảnh | ảnh trùng byte thì nối câu có sẵn, còn lại tạo câu kho mới; **không bao giờ ghi đè ảnh đang dùng chung**; công cụ dò trùng chạy định kỳ để gộp phần chữ trùng |
+| Tải đề mới, thay ảnh | dò kho ngay (mục "Dò kho khi tải đề"); **không bao giờ ghi đè ảnh đang dùng chung** |
 | Xoá đề | chỉ xoá dòng của đề; ảnh và câu kho giữ lại |
 | Chép đề giữa hai máy (`sync:exams`, `push:exams`) | mang theo bảng kho và ảnh kho |
 
 **Lượt đã mua:** đã mua lời giải một câu thì xem được câu kho đó ở mọi đề, không trả nữa; giá mở khoá cả đề chỉ tính các câu chưa sở hữu. Lượt mua cũ giữ nguyên, không hoàn credit.
+
+### Dò kho khi tải đề (làm ngay sau giai đoạn 2)
+
+Mục tiêu: tải đề mới thì câu đã có chỉ được trỏ tới, không lưu thêm ảnh. Phải có giai đoạn 2 trước, vì web đọc ảnh từ kho thì mới bỏ được ảnh vừa tải.
+
+`bank_questions` thêm dấu nội dung ảnh (`image_md5`) và khoá chữ (`text_key`: môn, đề bài, số đáp án phải chọn, bộ phương án không kể thứ tự), cả hai có index và do backend tính ở một chỗ; câu đang có trong kho được điền lại một lần.
+
+Lượt tải đề lưu xong như hiện nay rồi một việc chạy nền dò từng câu, mỗi lúc một đề, trúng ở bước nào thì dừng:
+
+1. Trùng `image_md5` trong môn: nối.
+2. AI (Haiku) đọc đề bài, phương án, số đáp án phải chọn, có hình hay không; tính khoá chữ. Trùng khoá và cả hai câu không có hình: nối, đổi chữ cái theo thứ tự phương án của câu kho.
+3. Trùng khoá nhưng có hình, hoặc chữ gần giống (cùng quy tắc chống gộp nhầm ở trên; câu code không xét gần giống): AI so hai ảnh hai lượt, cả hai đều "cùng" mới nối.
+4. Còn lại: câu kho mới.
+
+- Việc tải đề không chờ và không hỏng vì dò kho. AI tắt, lỗi hay hết hạn mức thì câu đứng riêng trong kho và dò lại được sau bằng một nút hoặc lệnh.
+- AI chạy sau công tắc riêng trong cấu hình AI, có thời hạn và trần token; ảnh trùng byte không tốn AI.
+- Nối vào câu đã có: ảnh vừa tải chỉ xoá sau khi liên kết đã ghi. Đáp án của câu kho **không bị đề mới đổi**; câu kho chưa có đáp án thì nhận đáp án của đề; đáp án của đề khác đáp án kho thì đánh dấu `NEEDS_REVIEW`.
+- Admin xem kết quả mỗi lượt tải: bao nhiêu câu đã có, bao nhiêu câu mới, bao nhiêu câu cần duyệt.
+- Đạt khi: tải lại một đề đã có thì không câu kho nào mới; đề đảo thứ tự phương án nối đúng đáp án; đổi một con số thì thành câu mới; tắt AI thì tải đề vẫn chạy.
 
 ### Giai đoạn 3: dọn
 
@@ -121,13 +142,14 @@ Chỉ sau khi giai đoạn 2 chạy ổn: tạo câu kho riêng cho các dòng c
 
 - Kho tách theo mã môn viết hoa; hai mã môn khác nhau không dùng chung câu.
 - Bình luận, lượt thích, câu đã lưu, sổ câu sai vẫn theo từng đề; ảnh và đáp án hiển thị lấy từ kho.
-- Dò chữ trùng chạy bằng công cụ định kỳ, không chạy trong lúc tải đề.
+- Công cụ dò trùng ngoài repo chỉ dùng để dựng kho lần đầu và dò lại hàng loạt.
 - Câu kho không còn đề nào trỏ tới được giữ lại, dọn tay khi cần.
 
 ## Đã chốt với người dùng
 
 - Câu đã mua lời giải không phải trả lại khi gặp ở đề khác.
 - Đợt này chỉ admin thấy "câu này có trong N đề", chưa hiện cho sinh viên.
+- Tải đề mới thì tự dò kho ngay (2026-12-01), không đợi chạy công cụ định kỳ.
 
 ## Do người xây quyết định
 
