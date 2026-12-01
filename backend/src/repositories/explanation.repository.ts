@@ -5,17 +5,27 @@ const questionAt = (db: Db, examId: string, number: number) =>
   db.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { imagePath: true, answer: true, bankQuestionId: true } });
 const pairs = (rows: { examId: string; number: number }[]) => rows.map((r) => ({ examId: r.examId, questionNumber: r.number }));
 
+/** Các câu hỏi cùng một câu kho (`asked`) và trong đó những câu hiện đúng ảnh, đáp án nên dùng chung lời giải (`sharing`). Câu lẻ: chỉ chính nó. */
+async function rowsAround(db: Db, examId: string, questionNumber: number) {
+  const self = [{ examId, questionNumber }];
+  const q = await questionAt(db, examId, questionNumber);
+  if (!q?.bankQuestionId) return { asked: self, sharing: self };
+  const all = await db.examQuestion.findMany({ where: { bankQuestionId: q.bankQuestionId }, select: { examId: true, number: true, imagePath: true, answer: true } });
+  return { asked: pairs(all), sharing: pairs(all.filter((r) => r.imagePath === q.imagePath && r.answer === q.answer)) };
+}
+
 export const explanationRepository = {
   // Lời giải thích đã lưu của một câu (dùng chung cho mọi người dùng). Câu dùng chung chưa có bản riêng thì lấy bản của đề khác
   // hiện đúng ảnh đó với đúng đáp án đó (cùng chữ cái cùng nghĩa).
-  async find(examId: string, questionNumber: number) {
-    const own = await prisma.questionExplanation.findUnique({ where: { examId_questionNumber: { examId, questionNumber } }, select: { content: true } });
+  async find(examId: string, questionNumber: number, db: Db = prisma) {
+    const select = { content: true, model: true, createdAt: true } as const;
+    const own = await db.questionExplanation.findUnique({ where: { examId_questionNumber: { examId, questionNumber } }, select });
     if (own) return own;
-    const q = await questionAt(prisma, examId, questionNumber);
-    if (!q?.bankQuestionId) return null;
-    const same = await prisma.examQuestion.findMany({ where: { bankQuestionId: q.bankQuestionId, imagePath: q.imagePath, answer: q.answer }, select: { examId: true, number: true } });
-    return prisma.questionExplanation.findFirst({ where: { OR: pairs(same) }, orderBy: { id: "desc" }, select: { content: true } });
+    const { sharing } = await rowsAround(db, examId, questionNumber);
+    return db.questionExplanation.findFirst({ where: { OR: sharing }, orderBy: { id: "desc" }, select });
   },
+
+  rowsAround,
 
   // Hai người cùng yêu cầu một câu chưa có: chỉ một bản được lưu, bản còn lại bị bỏ qua
   save: (data: { examId: string; questionNumber: number; content: string; model: string }) =>
