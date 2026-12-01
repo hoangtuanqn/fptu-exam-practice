@@ -17,7 +17,7 @@ const split = (answer: string) => answer.split(/\s+/).filter(Boolean);
 const asSet = (letters: readonly string[]) => [...new Set(letters)].sort().join(" ");
 
 // Đáp án ghép nối / sắp xếp: có chữ lặp, hoặc từ ba chữ trở lên không theo bảng chữ cái. Thứ tự là một phần của đáp án.
-const isSequence = (letters: readonly string[]) => new Set(letters).size < letters.length || (letters.length > 2 && letters.some((l, i) => i > 0 && l < letters[i - 1]!));
+export const isSequence = (letters: readonly string[]) => new Set(letters).size < letters.length || (letters.length > 2 && letters.some((l, i) => i > 0 && l < letters[i - 1]!));
 
 /**
  * Chữ cái của một bản đổi sang chữ cái trong kho. Không đổi gì (bảng rỗng hoặc giữ nguyên vị trí) thì giữ nguyên văn đáp án;
@@ -34,6 +34,15 @@ export function mapAnswer(answer: string, map: LetterMap): string {
   if (unchanged) return letters.join(" ");
   const moved = letters.map((l) => map[l]!);
   return sequence ? moved.join(" ") : asSet(moved);
+}
+
+/** Đổi chữ cái; đáp án không đặt được lên bảng đổi chữ (gõ chữ ngoài phương án) thì giữ nguyên văn. */
+export function translateAnswer(answer: string, map: LetterMap): string {
+  try {
+    return mapAnswer(answer, map);
+  } catch {
+    return answer;
+  }
 }
 
 export interface AnswerCopy {

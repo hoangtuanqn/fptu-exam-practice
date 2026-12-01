@@ -32,7 +32,7 @@ export const questionBankRepository = {
   link: (db: Db, examQuestionId: number, bankQuestionId: number) => db.examQuestion.update({ where: { id: examQuestionId }, data: { bankQuestionId }, select: { id: true } }),
   // Dòng nhật ký cũ của cùng câu (nối, gỡ rồi nối lại) được ghi đè
   saveLog: (db: Db, data: Omit<Prisma.BankMergeLogUncheckedCreateInput, "id" | "createdAt">) =>
-    db.bankMergeLog.upsert({ where: { examQuestionId: data.examQuestionId }, create: data, update: data, select: { id: true } }),
+    db.bankMergeLog.upsert({ where: { examQuestionId: data.examQuestionId }, create: data, update: { ...data, appliedAt: null }, select: { id: true } }),
 
   /** Số đề khác nhau đang dùng từng câu kho (một đề có câu đó hai lần vẫn tính là một). */
   async examCounts(ids: number[]) {
@@ -57,12 +57,11 @@ export const questionBankRepository = {
   examRows: (db: Db, examId: string) => db.examQuestion.findMany({ where: { examId }, select: ROW, orderBy: { number: "asc" } }),
   updateRows: (db: Db, ids: number[], data: { answer?: string; topic?: string }) => db.examQuestion.updateMany({ where: { id: { in: ids } }, data }),
   setBankTopic: (db: Db, ids: number[], topic: string) => db.bankQuestion.updateMany({ where: { id: { in: ids } }, data: { topic } }),
-  deleteExplanations: async (db: Db, rows: { examId: string; number: number }[]) => {
-    if (rows.length) await db.questionExplanation.deleteMany({ where: { OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) } });
-  },
+  deleteExplanations: async (db: Db, rows: { examId: string; number: number }[]) =>
+    rows.length ? (await db.questionExplanation.deleteMany({ where: { OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) } })).count : 0,
 
   // ----- kiểm tra
-  linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, imagePath: true, bankQuestionId: true, exam: { select: { subjectCode: true } }, bankQuestion: { select: { subjectCode: true } } } }),
+  linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, imagePath: true, bankQuestionId: true, exam: { select: { subjectCode: true } }, bankQuestion: { select: { subjectCode: true, imagePath: true } } } }),
   countUnusedBank: () => prisma.bankQuestion.count({ where: { questions: { none: {} } } }),
-  allLogs: () => prisma.bankMergeLog.findMany({ select: { examQuestionId: true, bankQuestionId: true, oldImagePath: true, imageMd5: true } }),
+  allLogs: () => prisma.bankMergeLog.findMany({ select: { examQuestionId: true, bankQuestionId: true, oldImagePath: true, imageMd5: true, appliedAt: true } }),
 };

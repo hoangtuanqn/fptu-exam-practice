@@ -63,7 +63,7 @@ const mapped = (answer: string, map: LetterMap) => {
 };
 
 /** Dấu nội dung của ảnh đang lưu; null = không đọc được. */
-async function fileMd5(imagePath: string) {
+export async function fileMd5(imagePath: string) {
   const abs = resolveInside(storageDir, imagePath);
   return abs ? fs.readFile(abs).then((b) => createHash("md5").update(b).digest("hex"), () => null) : null;
 }
@@ -83,7 +83,10 @@ async function staleLinks() {
   for (const q of linked) {
     const log = logOf.get(q.id);
     if (q.exam.subjectCode?.toUpperCase() !== q.bankQuestion!.subjectCode) stale.push({ id: q.id, why: "subject" });
-    else if (log && (log.oldImagePath !== q.imagePath || (log.imageMd5 && (await fileMd5(q.imagePath)) !== log.imageMd5))) stale.push({ id: q.id, why: "picture" });
+    else if (log?.appliedAt) {
+      // đã chuyển đổi: dòng phải đang dùng đúng ảnh kho
+      if (q.imagePath !== q.bankQuestion!.imagePath) stale.push({ id: q.id, why: "picture" });
+    } else if (log && (log.oldImagePath !== q.imagePath || (log.imageMd5 && (await fileMd5(q.imagePath)) !== log.imageMd5))) stale.push({ id: q.id, why: "picture" });
   }
   return { linked, logOf, stale };
 }
@@ -136,8 +139,9 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
     if (anchor) {
       const log = (await repo.logs(db, [anchor.questionId]))[0];
       if (!log) return { skipped: "regroup" };
-      const map = JSON.parse(log.letterMap) as LetterMap;
-      anchor.order.forEach((g, i) => (toBank[g] = index(map[letter(i)] ?? "?")));
+      // đã chuyển đổi: ảnh của dòng chính là ảnh kho, thứ tự trùng nhau
+      const map = log.appliedAt ? null : (JSON.parse(log.letterMap) as LetterMap);
+      anchor.order.forEach((g, i) => (toBank[g] = map ? index(map[letter(i)] ?? "?") : i));
     } else {
       const stored = pinned.options as string[];
       toBank = group.options.map((o) => stored.indexOf(o));

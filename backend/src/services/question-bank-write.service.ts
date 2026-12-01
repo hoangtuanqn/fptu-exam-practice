@@ -6,19 +6,11 @@ import { answerReportRepository } from "../repositories/answer-report.repository
 import { examRepository, type AnswerSource } from "../repositories/exam.repository";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
-import { mapAnswer, type LetterMap } from "../utils/question-bank";
+import { translateAnswer as translate, type LetterMap } from "../utils/question-bank";
 
 const REPORT_CLOSED_NOTE = "Đáp án câu này đã được cập nhật";
 
 const invert = (map: LetterMap): LetterMap => Object.fromEntries(Object.entries(map).map(([from, to]) => [to, from]));
-/** Đổi chữ cái; đáp án không đặt được lên bảng đổi chữ (gõ chữ ngoài phương án) thì giữ nguyên văn. */
-const translate = (answer: string, map: LetterMap) => {
-  try {
-    return mapAnswer(answer, map);
-  } catch {
-    return answer;
-  }
-};
 const unique = (values: string[]) => [...new Set(values)];
 const sameLetters = (a: string, b: string) => a.split(/\s+/).sort().join(" ") === b.split(/\s+/).sort().join(" ");
 
