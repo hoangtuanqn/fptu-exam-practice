@@ -229,6 +229,23 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
     assert.deepEqual([next.pictures, next.rows], [0, 1]);
   });
 
+  it("keeps the shared answer of a cut-over question when it is grouped again, asking for review if a copy disagrees", async () => {
+    const { one } = await twoExams();
+    await cutover();
+    const row = await m.prisma.examQuestion.findFirstOrThrow({ where: { examId: one.id, number: 1 } });
+    const later = await exam(["B"]);
+    await m.prisma.exam.update({ where: { id: later.id }, data: { answerSource: "MANUAL" } });
+    const bank = async () => {
+      const b = await m.prisma.bankQuestion.findFirstOrThrow({ where: { matchKey: "k1" } });
+      return [b.answer, b.answerSource, b.status, b.topic];
+    };
+    await apply(group("k1", [member(row, [0, 1]), member(later.questions[0]!, [0, 1])]));
+    assert.deepEqual(await bank(), ["A", "AI", "NEEDS_REVIEW", "Ch1"]);
+    assert.equal((await snapshot(one.id)).answers[0], "A");
+    await apply(group("k1", [member(row, [0, 1])])); // chỉ còn bản đã chuyển: vẫn chờ người duyệt
+    assert.deepEqual(await bank(), ["A", "AI", "NEEDS_REVIEW", "Ch1"]);
+  });
+
   it("treats a row linked again after its picture changed as not yet cut over", async () => {
     const { two } = await twoExams();
     await cutover();

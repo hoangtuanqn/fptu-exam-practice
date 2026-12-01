@@ -11,7 +11,7 @@ import { fileUrlOf, toAttachmentDto } from "../utils/file-url";
 import { examRepository } from "../repositories/exam.repository";
 import { examAttachmentRepository } from "../repositories/exam-attachment.repository";
 import { questionBankRepository } from "../repositories/question-bank.repository";
-import { bankWrite } from "./question-bank-write.service";
+import { BANK_TX_TIMEOUT_MS, bankWrite } from "./question-bank-write.service";
 import { AppError } from "../rules/error";
 import { toMeta } from "../utils/pagination";
 import { aiSettingService } from "./ai-setting.service";
@@ -148,7 +148,7 @@ export const adminExamService = {
         }
       }
       if (exam.answerSource !== "MANUAL") await tx.exam.update({ where: { id }, data: { answerSource: "MANUAL" } });
-    });
+    }, { timeout: BANK_TX_TIMEOUT_MS });
     console.log(`[admin] #${adminId} sửa đề #${id}: ${answerChanged.length} đáp án, ${changes.length} câu gửi lên`);
     for (const examId of affected) void realtimeHub.publishExam(examId); // người đang mở đề thấy ngay
     return this.detail(id);

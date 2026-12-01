@@ -6,13 +6,14 @@ import { answerReportRepository } from "../repositories/answer-report.repository
 import { examRepository, type AnswerSource } from "../repositories/exam.repository";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
-import { translateAnswer as translate, type LetterMap } from "../utils/question-bank";
+import { answerKey, translateAnswer as translate, type LetterMap } from "../utils/question-bank";
 
 const REPORT_CLOSED_NOTE = "Đáp án câu này đã được cập nhật";
+// Một câu dùng chung kéo theo nhiều lượt ghi: cả đề (AI giải, admin lưu nhiều câu) cần lâu hơn hạn mặc định 5 giây của Prisma
+export const BANK_TX_TIMEOUT_MS = 30_000;
 
 const invert = (map: LetterMap): LetterMap => Object.fromEntries(Object.entries(map).map(([from, to]) => [to, from]));
 const unique = (values: string[]) => [...new Set(values)];
-const sameLetters = (a: string, b: string) => a.split(/\s+/).sort().join(" ") === b.split(/\s+/).sort().join(" ");
 
 type Row = Awaited<ReturnType<typeof repo.examRows>>[number];
 
@@ -58,6 +59,7 @@ export const bankWrite = {
   /**
    * Đáp án AI giải cả một đề (answers[i] là câu i + 1, rỗng = không giải được). Câu kho chưa có đáp án, hoặc đáp án AI mà
    * chỉ đề này dùng, thì nhận đáp án mới; câu dùng chung hay sửa tay giữ nguyên, AI khác ý thì chờ admin duyệt.
+   * Câu đang chờ duyệt: mỗi đề giữ đáp án riêng, nên đề này nhận đáp án AI vừa giải và không ghi sang đề khác.
    */
   async applyAiAnswers(db: Db, examId: string, answers: string[], references: number[] = []) {
     await this.unlinkExam(db, examId, references);
@@ -74,16 +76,22 @@ export const bankWrite = {
       const own = rows.filter((r) => r.examId === examId);
       const solved = own.filter((r) => aiOf(r)).map((r) => translate(aiOf(r)!, mapOf(r.id)));
       const alone = rows.length === own.length;
-      if (!bank.answer || (bank.answerSource === "AI" && alone)) {
-        if (!solved[0]) continue; // AI không giải được: giữ như đang có
+      const open = bank.status !== "OK";
+      const unanswered = !open && !bank.answer && bank.answerSource !== "MANUAL"; // admin đã xoá đáp án thì không điền lại
+      const asSolved = own.filter((r) => aiOf(r) !== null).map((r) => ({ ...r, to: aiOf(r)! }));
+      if (unanswered || (bank.answerSource === "AI" && alone)) {
+        if (!solved[0]) {
+          if (unanswered) await writeRows(db, asSolved); // đề không giữ đáp án tạm
+          continue; // AI không giải được: giữ như đang có
+        }
         await repo.update(db, bankId, { answer: solved[0], answerSource: "AI" });
         await writeRows(db, rows.map((r) => ({ ...r, to: translate(solved[0]!, invert(mapOf(r.id))) })));
         for (const r of rows) examIds.add(r.examId);
         continue;
       }
-      // Đáp án của kho được giữ. Câu đang chờ duyệt thì mỗi dòng giữ đáp án riêng.
-      if (bank.status === "OK") await writeRows(db, own.map((r) => ({ ...r, to: translate(bank.answer, invert(mapOf(r.id))) })));
-      if (solved.some((a) => !sameLetters(a, bank.answer))) {
+      // Đáp án của kho được giữ
+      await writeRows(db, open ? asSolved : own.map((r) => ({ ...r, to: translate(bank.answer, invert(mapOf(r.id))) })));
+      if (solved.some((a) => answerKey(a) !== answerKey(bank.answer))) {
         await repo.update(db, bankId, { status: "NEEDS_REVIEW" });
         proposals++;
       }
@@ -97,7 +105,7 @@ export const bankWrite = {
       const result = await this.applyAiAnswers(tx, examId, answers, references);
       await examRepository.finishSolve(tx, examId, source, report, references);
       return result;
-    });
+    }, { timeout: BANK_TX_TIMEOUT_MS });
   },
 
   /** Gắn một chủ đề cho các câu của đề; câu đã vào kho thì mọi đề dùng câu đó nhận cùng chủ đề. */

@@ -199,6 +199,66 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     assert.equal((await m.prisma.examQuestion.findUniqueOrThrow({ where: { id: one.questions[0]!.id } })).topic, "Ch2");
   });
 
+  it("never writes other exams while the answer is waiting for review", async () => {
+    const [x, y, z] = [await exam(["A"], "MANUAL"), await exam(["C"], "MANUAL"), await exam(["A"], "DEFAULT")];
+    const [a, b, c] = [x.questions[0]!, y.questions[0]!, z.questions[0]!];
+    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "", answerSource: "DEFAULT", status: "NEEDS_REVIEW" });
+    await explain(x.id, 1);
+    await m.exams.markPending(z.id);
+    await solve(z.id, ["B"]);
+    assert.deepEqual([await answerOf(a.id), await answerOf(b.id), await answerOf(c.id)], ["A", "C", "B"]);
+    assert.deepEqual([(await bankOf(id)).answer, (await bankOf(id)).status, await explanations()], ["", "NEEDS_REVIEW", 1]);
+  });
+
+  it("never leaves a never-solved exam its placeholder when the shared answer is waiting for review", async () => {
+    const [other, solved, failed] = [await exam(["C"], "MANUAL"), await exam(["A"], "DEFAULT"), await exam(["A"], "DEFAULT")];
+    const [a, b, c] = [other.questions[0]!, solved.questions[0]!, failed.questions[0]!];
+    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "C", answerSource: "MANUAL", status: "NEEDS_REVIEW" });
+    await solve(solved.id, ["B"]); // admin bấm giải: không qua markPending
+    await m.exams.markPending(failed.id);
+    assert.equal(await answerOf(c.id), "");
+    await solve(failed.id, [""], "FAILED");
+    assert.deepEqual([await answerOf(a.id), await answerOf(b.id), await answerOf(c.id)], ["C", "B", ""]);
+    assert.deepEqual([(await bankOf(id)).answer, (await bankOf(id)).status], ["C", "NEEDS_REVIEW"]);
+  });
+
+  it("does not refill an answer an admin cleared", async () => {
+    const [one, two] = [await exam([""], "DEFAULT"), await exam([""], "MANUAL")];
+    const id = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "", answerSource: "MANUAL" });
+    await solve(one.id, ["B"]);
+    assert.deepEqual([await answerOf(one.questions[0]!.id), await answerOf(two.questions[0]!.id), (await bankOf(id)).answer, (await bankOf(id)).status], ["", "", "", "NEEDS_REVIEW"]);
+  });
+
+  /** Giữ khoá một câu kho lâu hơn hạn transaction mặc định (5 giây) trong lúc `work` chạy. */
+  const whileBusy = async (bankId: number, work: () => Promise<unknown>) => {
+    let locked!: () => void;
+    const ready = new Promise<void>((resolve) => (locked = resolve));
+    const busy = m.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM bank_questions WHERE id = ${bankId} FOR UPDATE`;
+        locked();
+        await new Promise((resolve) => setTimeout(resolve, 6500));
+      },
+      { timeout: 20_000 },
+    );
+    await ready;
+    await Promise.all([work(), busy]);
+  };
+
+  it("waits for a busy database instead of losing the AI result", async () => {
+    const one = await exam([""], "PENDING");
+    const id = await link([[one.questions[0]!, identity]], { answer: "", answerSource: "DEFAULT" });
+    await whileBusy(id, () => solve(one.id, ["B"]));
+    assert.equal(await answerOf(one.questions[0]!.id), "B");
+  });
+
+  it("waits for a busy database instead of losing an admin's save", async () => {
+    const one = await exam(["A"]);
+    const id = await link([[one.questions[0]!, identity]]);
+    await whileBusy(id, () => change(one.id, 1, "B"));
+    assert.equal(await answerOf(one.questions[0]!.id), "B");
+  });
+
   it("gives a topic to every exam of the question", async () => {
     const one = await exam(["A", "A"]);
     const two = await exam(["A"]);

@@ -104,10 +104,10 @@ export const examRepository = {
     }),
 
   // Đề đang dùng đáp án tạm mà AI chưa từng chạy: chuyển sang chờ AI (xóa đáp án A giả)
-  // Câu dùng chung đã có đáp án trong kho thì không xoá: AI chỉ điền chỗ trống
+  // Câu dùng chung đã chốt đáp án trong kho thì không xoá: AI chỉ điền chỗ trống (câu chờ duyệt: đáp án là của riêng đề)
   markPending: (examId: string) =>
     prisma.$transaction([
-      prisma.examQuestion.updateMany({ where: { examId, OR: [{ bankQuestionId: null }, { bankQuestion: { answer: "" } }] }, data: { answer: "" } }),
+      prisma.examQuestion.updateMany({ where: { examId, OR: [{ bankQuestionId: null }, { bankQuestion: { answer: "" } }, { bankQuestion: { status: { not: "OK" } } }] }, data: { answer: "" } }),
       prisma.exam.update({ where: { id: examId }, data: { answerSource: "PENDING" } }),
     ]),
 

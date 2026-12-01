@@ -57,9 +57,11 @@ export interface BankAnswer {
   doubt?: true; // đáp án sửa tay được chọn dù ít bản hơn một đáp án khác: người cần xem lại
 }
 
-const COUNTED = new Set(["MANUAL", "AI"]); // DEFAULT là đáp án tạm, PENDING và FAILED chưa có đáp án thật
+export const COUNTED = new Set(["MANUAL", "AI"]); // DEFAULT là đáp án tạm, PENDING và FAILED chưa có đáp án thật
 // Khoá so sánh: đáp án thường không kể thứ tự, đáp án theo thứ tự phải trùng từng vị trí
 const keyOf = (letters: readonly string[]) => (isSequence(letters) ? letters.join(" ") : asSet(letters));
+/** Hai đáp án cùng nghĩa khi cùng khoá (đáp án theo thứ tự thì thứ tự là một phần của khoá). */
+export const answerKey = (answer: string) => keyOf(split(answer));
 
 /** Một đáp án sửa tay thắng; không ai sửa tay thì đa số rõ ràng thắng; còn lại là mâu thuẫn, phải giải. */
 export function resolveBankAnswer(copies: readonly AnswerCopy[]): BankAnswer {

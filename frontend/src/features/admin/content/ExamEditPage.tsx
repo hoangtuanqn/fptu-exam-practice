@@ -150,7 +150,7 @@ export default function ExamEditPage() {
     if (!(await confirm({ title: `Duyệt đáp án câu ${q.number}?`, message: `Đáp án ${q.answer} sẽ áp dụng cho ${count} đề, và đề này chuyển sang nguồn "Chỉnh tay".`, confirmLabel: "Duyệt" }))) return;
     setSaving(true);
     try {
-      await adminApi.saveExamQuestions(examId, [{ number: q.number, answer: normalize(q.answer) }]);
+      await adminApi.saveExamQuestions(examId, [{ number: q.number, answer: q.answer }]); // nguyên văn: đáp án nối / sắp xếp giữ thứ tự
       toast.success(`Đã duyệt đáp án câu ${q.number}`);
       reload();
     } catch (err) {

@@ -6,7 +6,7 @@ import { questionBankRepository as repo } from "../repositories/question-bank.re
 import type { Db } from "../repositories/wallet.repository";
 import type { AiAnswers, BankGroup, GroupsFile } from "../rules/requests/question-bank.request";
 import { resolveInside } from "../utils/exam-zip";
-import { letterMapOf, mapAnswer, resolveBankAnswer, type LetterMap } from "../utils/question-bank";
+import { answerKey, COUNTED, letterMapOf, mapAnswer, resolveBankAnswer, type LetterMap } from "../utils/question-bank";
 
 /** Một câu trong questions.json: đầu vào của công cụ dò câu trùng. */
 export interface ExportRow {
@@ -164,9 +164,9 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
     const given = solved ? mapped(solved, letterMapOf(toBank)) : "";
     // Đáp án AI đã giữ viết theo phương án của câu kho: câu kho không còn đề nào sẽ nhận thứ tự mới nên phải đổi chữ theo
     const earlier = bank && bank.status === "NEEDS_REVIEW" && bank.answerSource === "AI" && bank.answer ? bank.answer : "";
-    const kept = earlier && !pinned ? remapByText(earlier, bank!.options as string[], group.options) : earlier;
+    const retained = earlier && !pinned ? remapByText(earlier, bank!.options as string[], group.options) : earlier;
     if (given) next = { answer: given, answerSource: "AI", status: "NEEDS_REVIEW" };
-    else if (kept) next = { answer: kept, answerSource: "AI", status: "NEEDS_REVIEW" };
+    else if (retained) next = { answer: retained, answerSource: "AI", status: "NEEDS_REVIEW" };
     else {
       next = { answer: "", answerSource: "DEFAULT", status: "NEEDS_REVIEW" };
       const canonical = group.members.find((m) => m.questionId === group.canonical)!;
@@ -174,8 +174,21 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
     }
   }
 
+  // Câu đã có đề chuyển sang kho: các đề đó đang hiện đúng đáp án chung, lượt dò chỉ nối thêm. Bản khác ý thì chờ người duyệt.
+  const linkedLogs = bank?.questions.length ? await repo.logs(db, bank.questions.map((q) => q.id)) : [];
+  const cut = new Set(linkedLogs.filter((l) => l.appliedAt).map((l) => l.examQuestionId));
+  const kept = bank && cut.size ? bank : null;
+  if (kept) {
+    const disagrees = group.members.some((m, i) => {
+      const row = members.get(m.questionId)!;
+      return !cut.has(m.questionId) && COUNTED.has(row.exam.answerSource) && !!row.answer.trim() && answerKey(copies[i]!.answer) !== answerKey(kept.answer);
+    });
+    next = { answer: kept.answer, answerSource: kept.answerSource, status: disagrees ? "NEEDS_REVIEW" : kept.status };
+    review = undefined;
+  }
+
   const canonical = members.get(group.canonical)!;
-  const topic = (pinned ? pinned.topic : null) ?? canonical.topic ?? mostCommon([...members.values()].map((m) => m.topic));
+  const topic = kept ? kept.topic : ((pinned ? pinned.topic : null) ?? canonical.topic ?? mostCommon([...members.values()].map((m) => m.topic)));
   const picture = { imagePath: canonical.imagePath, imageHash: canonical.imageHash, stem: group.stem, options: group.options, chooseCount: group.choose };
   const fresh = group.members.filter((m) => members.get(m.questionId)!.bankQuestionId === null);
   const same = !!bank && fresh.length === 0 && bank.answer === next.answer && bank.answerSource === next.answerSource && bank.status === next.status && bank.topic === topic;
