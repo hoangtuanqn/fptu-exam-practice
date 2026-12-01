@@ -1,7 +1,7 @@
 /**
  * Kho câu hỏi theo môn. Công cụ dò câu trùng (ngoài repo) đọc tệp xuất ra và trả về tệp nhóm.
  *
- *   npm run bank -- export --out=questions.json
+ *   npm run bank -- export --out=questions.json [--new]     --new: chỉ câu chưa vào kho, kèm bản đại diện của câu cùng môn
  *   npm run bank -- apply --groups=groups.json [--answers=ai-answers.json] [--dry-run] [--report=report.json]
  *   npm run bank -- verify
  *   npm run bank -- cutover --dry-run
@@ -20,7 +20,7 @@ import { questionBankService } from "../src/services/question-bank.service";
 import { questionBankCutoverService, type AttemptRecord } from "../src/services/question-bank-cutover.service";
 import { parseArgs } from "./lib/cli-args";
 
-const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
+const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> [--new] | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
 const readJson = async (file: string) => JSON.parse((await fs.readFile(file, "utf8")).replace(/^﻿/, ""));
 
 async function main() {
@@ -29,9 +29,10 @@ async function main() {
   if (mode === "export") {
     const out = args.get("out");
     if (!out) throw new Error(USAGE);
-    const rows = await questionBankService.exportRows();
+    const rows = await questionBankService.exportRows({ onlyNew: args.has("new") });
     await fs.writeFile(out, JSON.stringify(rows));
-    console.log(`Đã xuất ${rows.length} câu vào ${out}`);
+    const copies = rows.filter((r) => r.text).length;
+    console.log(`Đã xuất ${rows.length - copies} câu${args.has("new") ? ` chưa vào kho và ${copies} bản đại diện của kho` : ""} vào ${out}`);
   } else if (mode === "apply") {
     const groups = args.get("groups");
     if (!groups) throw new Error(USAGE);

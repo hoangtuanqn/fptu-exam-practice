@@ -17,6 +17,9 @@ export interface ExportRow {
   number: number;
   imagePath: string;
   examCreatedAt: string;
+  // Chỉ có ở dòng đại diện của một câu đã trong kho (dò câu mới): chữ lưu trong kho, theo thứ tự phương án của ảnh kho
+  text?: { stem: string; options: string[]; choose: number };
+  oldImagePath?: string; // ảnh của dòng trước khi chuyển sang kho: công cụ dò tìm cờ đã đọc (có hình, code) theo tên này
 }
 
 export type SkipReason = "missing-question" | "image-changed" | "wrong-subject" | "regroup" | "bad-order";
@@ -62,6 +65,16 @@ const mapped = (answer: string, map: LetterMap) => {
     return "";
   }
 };
+
+/** Mỗi câu kho của các môn một dòng đề đang hiện đúng ảnh kho; câu chưa chuyển đổi không có dòng nào như vậy. */
+async function representatives(subjects: string[]): Promise<ExportRow[]> {
+  return (await repo.banksWithRows(subjects)).flatMap((bank) => {
+    const row = bank.questions.find((q) => q.imagePath === bank.imagePath);
+    if (!row) return [];
+    const oldImagePath = bank.mergeLog.find((l) => l.examQuestionId === row.id)?.oldImagePath;
+    return [{ questionId: row.id, threadId: row.exam.threadId, subject: bank.subjectCode, number: row.number, imagePath: row.imagePath, examCreatedAt: row.exam.createdAt.toISOString(), text: { stem: bank.stem, options: bank.options as string[], choose: bank.chooseCount }, ...(oldImagePath && { oldImagePath }) }];
+  });
+}
 
 /** Dấu nội dung của ảnh đang lưu; null = không đọc được. */
 export async function fileMd5(imagePath: string) {
@@ -211,9 +224,13 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
 }
 
 export const questionBankService = {
-  async exportRows(): Promise<ExportRow[]> {
-    const rows = await repo.eligibleQuestions();
-    return rows.map((q) => ({ questionId: q.id, threadId: q.exam.threadId, subject: q.exam.subjectCode!.toUpperCase(), number: q.number, imagePath: q.imagePath, examCreatedAt: q.exam.createdAt.toISOString() }));
+  /** onlyNew: chỉ câu chưa vào kho, kèm một dòng đại diện cho mỗi câu kho cùng môn để so. */
+  async exportRows({ onlyNew = false } = {}): Promise<ExportRow[]> {
+    const rows = (await repo.eligibleQuestions())
+      .filter((q) => !onlyNew || q.bankQuestionId === null)
+      .map((q) => ({ questionId: q.id, threadId: q.exam.threadId, subject: q.exam.subjectCode!.toUpperCase(), number: q.number, imagePath: q.imagePath, examCreatedAt: q.exam.createdAt.toISOString() }));
+    if (!onlyNew || !rows.length) return rows;
+    return [...rows, ...(await representatives([...new Set(rows.map((r) => r.subject))]))];
   },
 
   /** Ghi các nhóm vào kho, mỗi nhóm một transaction: dừng giữa chừng rồi chạy lại thì làm tiếp. Chỉ ghi cột bank_question_id của đề. */

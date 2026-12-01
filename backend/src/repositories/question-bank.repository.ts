@@ -29,6 +29,22 @@ export const questionBankRepository = {
       select: { id: true, number: true, imagePath: true, bankQuestionId: true, exam: { select: { threadId: true, subjectCode: true, createdAt: true } } },
     }),
 
+  /** Câu kho của các môn, kèm những dòng đề đang dùng và ảnh cũ của chúng: để chọn một dòng đại diện khi dò câu mới. */
+  banksWithRows: (subjects: string[]) =>
+    prisma.bankQuestion.findMany({
+      where: { subjectCode: { in: subjects } },
+      orderBy: { id: "asc" },
+      select: {
+        subjectCode: true,
+        imagePath: true,
+        stem: true,
+        options: true,
+        chooseCount: true,
+        questions: { orderBy: { id: "asc" }, select: { id: true, number: true, imagePath: true, exam: { select: { threadId: true, createdAt: true } } } },
+        mergeLog: { select: { examQuestionId: true, oldImagePath: true } },
+      },
+    }),
+
   members: (db: Db, ids: number[]) =>
     db.examQuestion.findMany({
       where: { ...BANK_ELIGIBLE, id: { in: ids } },
