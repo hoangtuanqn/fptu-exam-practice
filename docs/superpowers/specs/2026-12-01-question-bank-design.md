@@ -104,30 +104,22 @@ Bảng mới (migration chỉ thêm):
 | AI giải lại cả đề | chỉ điền câu trống hoặc câu do AI trả lời mà không đề nào khác dùng; khác với đáp án sửa tay hoặc câu dùng chung thì ghi thành đề xuất `NEEDS_REVIEW`, không ghi đè |
 | Gắn chủ đề | gắn ở câu kho; câu đã có chủ đề không gọi AI lại |
 | Giải thích AI | đọc và lưu theo câu kho |
-| Tải đề mới, thay ảnh | dò kho ngay (mục "Dò kho khi tải đề"); **không bao giờ ghi đè ảnh đang dùng chung** |
+| Tải đề mới, thay ảnh | đề giữ thư mục riêng như thường, chưa vào kho (mục "Gộp đề mới vào kho"); **không bao giờ ghi đè ảnh đang dùng chung** |
 | Xoá đề | chỉ xoá dòng của đề; ảnh và câu kho giữ lại |
 | Chép đề giữa hai máy (`sync:exams`, `push:exams`) | mang theo bảng kho và ảnh kho |
 
 **Lượt đã mua** (đổi ngày 2026-12-01 theo yêu cầu chủ dự án): mua lời giải câu nào, hoặc mở khoá đề nào, thì chỉ xem được ở đúng đề đó; cùng câu gặp ở đề khác tính như câu chưa mua. Nội dung lời giải đã tạo được dùng lại giữa các đề (không gọi AI lần nữa).
 
-### Dò kho khi tải đề (làm ngay sau giai đoạn 2)
+### Gộp đề mới vào kho (chốt 2026-12-01, thay cho "dò kho khi tải đề")
 
-Mục tiêu: tải đề mới thì câu đã có chỉ được trỏ tới, không lưu thêm ảnh. Phải có giai đoạn 2 trước, vì web đọc ảnh từ kho thì mới bỏ được ảnh vừa tải.
+Không dò tự động lúc tải. Đề tải tay vẫn tạo thư mục riêng và chạy như đề chưa nối. Khi chủ dự án yêu cầu trong Claude Code, các câu chưa nối của đề đạt luật được gộp vào kho:
 
-`bank_questions` thêm dấu nội dung ảnh (`image_md5`) và khoá chữ (`text_key`: môn, đề bài, số đáp án phải chọn, bộ phương án không kể thứ tự), cả hai có index và do backend tính ở một chỗ; câu đang có trong kho được điền lại một lần.
+1. Trùng nội dung file ảnh với một ảnh trong kho: nối ngay, không tốn AI.
+2. Còn lại: Claude đọc ảnh (Haiku hoặc Sonnet) lấy đề bài, phương án, số đáp án phải chọn; so với đề bài và phương án lưu ở câu kho cùng môn.
+3. Không chắc (chữ gần giống, có hình, có code): Claude nhìn cả hai ảnh rồi mới quyết; vẫn không chắc thì để thành câu kho mới.
+4. `apply`, `cutover` (máy chủ dừng, đã sao lưu), `verify`.
 
-Lượt tải đề lưu xong như hiện nay rồi một việc chạy nền dò từng câu, mỗi lúc một đề, trúng ở bước nào thì dừng:
-
-1. Trùng `image_md5` trong môn: nối.
-2. AI (Haiku) đọc đề bài, phương án, số đáp án phải chọn, có hình hay không; tính khoá chữ. Trùng khoá và cả hai câu không có hình: nối, đổi chữ cái theo thứ tự phương án của câu kho.
-3. Trùng khoá nhưng có hình, hoặc chữ gần giống (cùng quy tắc chống gộp nhầm ở trên; câu code không xét gần giống): AI so hai ảnh hai lượt, cả hai đều "cùng" mới nối.
-4. Còn lại: câu kho mới.
-
-- Việc tải đề không chờ và không hỏng vì dò kho. AI tắt, lỗi hay hết hạn mức thì câu đứng riêng trong kho và dò lại được sau bằng một nút hoặc lệnh.
-- AI chạy sau công tắc riêng trong cấu hình AI, có thời hạn và trần token; ảnh trùng byte không tốn AI.
-- Nối vào câu đã có: ảnh vừa tải chỉ xoá sau khi liên kết đã ghi. Đáp án của câu kho **không bị đề mới đổi**; câu kho chưa có đáp án thì nhận đáp án của đề; đáp án của đề khác đáp án kho thì đánh dấu `NEEDS_REVIEW`.
-- Admin xem kết quả mỗi lượt tải: bao nhiêu câu đã có, bao nhiêu câu mới, bao nhiêu câu cần duyệt.
-- Đạt khi: tải lại một đề đã có thì không câu kho nào mới; đề đảo thứ tự phương án nối đúng đáp án; đổi một con số thì thành câu mới; tắt AI thì tải đề vẫn chạy.
+Quy trình này chưa viết. Công cụ dò trùng ngoài repo tìm chữ đã đọc theo tên file ảnh của đề nên không đọc lại được câu đã chuyển sang `bank/`: phải so câu mới với chữ lưu trong kho.
 
 ### Giai đoạn 3: dọn
 
