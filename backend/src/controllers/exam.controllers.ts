@@ -2,6 +2,11 @@ import type { Request, Response } from "express";
 import { env } from "../configs/env";
 import { HTTP_STATUS } from "../constants/httpStatus";
 import { getValidated } from "../middlewares/validate.middlewares";
+import type { GradeBody } from "../rules/requests/attempt.request";
+import type { QuestionParam } from "../rules/requests/exam-comment.request";
+import { examAnswerService } from "../services/exam-answer.service";
+import { isValidExamFileSignature } from "../utils/exam-path";
+import { answerSubject } from "../utils/file-url";
 import type { UuidParam } from "../rules/requests/admin.request";
 import type { AttachmentParam, AttachmentQuery, ListExamsQuery } from "../rules/requests/exam.request";
 import type { SubmitAttemptBody } from "../rules/requests/attempt.request";
@@ -32,6 +37,17 @@ export const examController = {
   async answers(req: Request, res: Response) {
     const { id } = getValidated<UuidParam>(res, "params");
     res.json(new ResponseClient({ data: await examService.getAnswers(actorOf(req), id) }));
+  },
+
+  async revealAnswer(req: Request, res: Response) {
+    const { id, number } = getValidated<QuestionParam>(res, "params");
+    const signed = isValidExamFileSignature(answerSubject(id, number), req.query.e, req.query.s, env.JWT_SECRET);
+    res.json(new ResponseClient({ data: await examAnswerService.reveal(actorOf(req), id, number, signed) }));
+  },
+
+  async grade(req: Request, res: Response) {
+    const { id } = getValidated<UuidParam>(res, "params");
+    res.json(new ResponseClient({ data: await examAnswerService.grade(actorOf(req), id, getValidated<GradeBody>(res)) }));
   },
 
   async opened(req: Request, res: Response) {

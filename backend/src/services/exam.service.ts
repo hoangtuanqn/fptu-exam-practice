@@ -11,7 +11,7 @@ import { PRO_BENEFITS } from "../constants/plan";
 import { examSolveService } from "./exam-solve.service";
 import { AppError } from "../rules/error";
 import { isMember, type Actor, type Owner } from "../utils/actor";
-import { failedMessage, toAnswersPayload } from "../utils/exam-answers";
+import { answerShape, failedMessage, toAnswersPayload } from "../utils/exam-answers";
 import { storageDir } from "../configs/env";
 import { resolveInside } from "../utils/exam-zip";
 import { questionImageUrl, toAttachmentDto } from "../utils/file-url";
@@ -75,7 +75,7 @@ export const examService = {
     };
   },
 
-  // Dạng giống đề mở từ thư mục: mỗi câu có số, ảnh và đáp án đúng (có thể nhiều đáp án, cách nhau bằng dấu cách)
+  // Mỗi câu có số, ảnh và dạng câu; chữ cái đáp án xin riêng từng câu (examAnswerService)
   async getDetail(actor: Actor, id: string) {
     // Thành viên (kể cả admin, ngoài trang quản trị) chưa có đề: chỉ xem thử vài câu đầu (đề có trong Kho đề); khách và đề lạ vẫn 404
     if (isMember(actor.owner) && !(await userExamRepository.has(actor.owner, id))) {
@@ -100,7 +100,7 @@ export const examService = {
       questions: exam.questions.map((q) => ({
         number: q.number,
         imageUrl: questionImageUrl(exam.id, q),
-        correct: q.answer.split(/\s+/).filter(Boolean),
+        ...answerShape(q.answer),
         isReference: q.isReference,
         topic: q.topic, // chủ đề theo syllabus môn (null nếu chưa gắn)
       })),
@@ -117,7 +117,7 @@ export const examService = {
     return { abs, name: row.name, filePath: row.filePath };
   },
 
-  // Giao diện hỏi lại định kỳ trong lúc AI phân tích: chỉ trả trạng thái và đáp án, nhẹ hơn tải cả đề
+  // Giao diện hỏi lại định kỳ trong lúc AI phân tích: chỉ trả trạng thái và dạng câu, nhẹ hơn tải cả đề
   async getAnswers(actor: Actor, id: string) {
     await this.assertAccess(actor, id);
     const exam = await examRepository.findAnswers(id);

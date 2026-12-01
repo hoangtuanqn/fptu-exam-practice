@@ -1,7 +1,7 @@
 import type { Server } from "socket.io";
 import { examAttachmentRepository } from "../repositories/exam-attachment.repository";
 import { examRepository } from "../repositories/exam.repository";
-import { toAnswersPayload } from "../utils/exam-answers";
+import { answerShape, toAnswersPayload } from "../utils/exam-answers";
 import { questionImageUrl, toAttachmentDto } from "../utils/file-url";
 import { ADMIN_ROOM, EVENTS, MEMBERS_ROOM, roomOf, userRoom, type RoomKind } from "./events";
 
@@ -25,7 +25,7 @@ export const questionsPayload = async (examId: string) => {
   return {
     examId,
     total: exam.totalQuestions,
-    questions: exam.questions.map((q) => ({ number: q.number, imageUrl: questionImageUrl(examId, q), correct: [] as string[] })),
+    questions: exam.questions.map((q) => ({ number: q.number, imageUrl: questionImageUrl(examId, q), ...answerShape(q.answer) })),
   };
 };
 

@@ -19,6 +19,10 @@ export const questionImageUrl = (examId: string, q: { number: number; imagePath:
 export const signedQuestionImageUrl = (examId: string, q: { number: number; imagePath: string }, exp: number, bind?: string) =>
   `${questionImageUrl(examId, q)}&${signExamFile(questionImageSubject(examId, q.number), exp, env.JWT_SECRET, bind)}`;
 
+/** Liên kết xem đáp án một câu không cần có đề trong kho (trang "Câu hay ra"): chỉ phần chữ ký, tới hạn `exp`. */
+export const answerSubject = (examId: string, number: number) => `answer:${examId}:${number}`;
+export const signedAnswerQuery = (examId: string, number: number, exp: number) => signExamFile(answerSubject(examId, number), exp, env.JWT_SECRET);
+
 // Tệp đính kèm (pdf, zip...) không phục vụ tĩnh mà qua endpoint riêng để đặt Content-Type/Content-Disposition an toàn
 export const attachmentUrlOf = (examId: string, attachmentId: number) => `${env.API_URL}/api/v1/exams/${examId}/attachments/${attachmentId}`;
 
