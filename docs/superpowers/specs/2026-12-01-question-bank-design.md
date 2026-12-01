@@ -89,7 +89,7 @@ Bảng mới (migration chỉ thêm):
 - Bình luận người dùng tự viết giữ nguyên; câu đã đổi thứ tự hiện ghi chú "Thứ tự đáp án của câu này đã thay đổi, bình luận cũ có thể ghi theo thứ tự trước".
 - Đạt khi: với mọi bài đã nộp, số câu đúng/sai trước và sau bằng nhau, và nội dung phương án người dùng đã chọn không đổi.
 
-**Đọc:** câu đã nối thì lấy ảnh, đáp án, chủ đề từ kho; câu chưa nối (tài liệu tham khảo, đề chưa có môn) lấy từ dòng của đề như cũ. Trạng thái đáp án của đề (`DEFAULT`, `PENDING`...) giữ nguyên. Hai số câu trong một đề được phép trỏ cùng một câu kho.
+**Đọc:** câu đã nối thì hiện ảnh, đáp án, chủ đề của kho; câu chưa nối (tài liệu tham khảo, đề chưa có môn) lấy từ dòng của đề như cũ. Trong giai đoạn này dòng của đề là bản chép của kho (xem "Giữ đường lui") nên code đọc giữ nguyên; giai đoạn 3 mới chuyển sang đọc thẳng từ kho. Câu `NEEDS_REVIEW` giữ đáp án riêng của từng đề (đã đổi chữ cái) cho tới khi admin duyệt. Trạng thái đáp án của đề (`DEFAULT`, `PENDING`...) giữ nguyên. Hai số câu trong một đề được phép trỏ cùng một câu kho.
 
 **Giữ đường lui:** trong giai đoạn này, mỗi lần ghi vào kho cũng chép ảnh, đáp án, chủ đề xuống các dòng đề liên quan (một chiều, trong cùng transaction, ở một chỗ duy nhất), nên quay về backend cũ vẫn thấy dữ liệu hiện tại.
 
