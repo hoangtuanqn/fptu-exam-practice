@@ -81,7 +81,7 @@ export const examRepository = {
         answerSource: true,
         aiReport: true,
         createdAt: true,
-        questions: { orderBy: { number: "asc" }, select: { number: true, name: true, imagePath: true, mediaUrl: true, answer: true, isReference: true } },
+        questions: { orderBy: { number: "asc" }, select: { number: true, name: true, imagePath: true, mediaUrl: true, answer: true, isReference: true, bankQuestion: { select: { id: true, status: true } } } },
       },
     }),
 

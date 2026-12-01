@@ -32,6 +32,14 @@ export const questionBankRepository = {
   saveLog: (db: Db, data: Omit<Prisma.BankMergeLogUncheckedCreateInput, "id" | "createdAt">) =>
     db.bankMergeLog.upsert({ where: { examQuestionId: data.examQuestionId }, create: data, update: data, select: { id: true } }),
 
+  /** Số đề khác nhau đang dùng từng câu kho (một đề có câu đó hai lần vẫn tính là một). */
+  async examCounts(ids: number[]) {
+    const pairs = ids.length ? await prisma.examQuestion.groupBy({ by: ["bankQuestionId", "examId"], where: { bankQuestionId: { in: ids } } }) : [];
+    const counts = new Map<number, number>();
+    for (const p of pairs) counts.set(p.bankQuestionId!, (counts.get(p.bankQuestionId!) ?? 0) + 1);
+    return counts;
+  },
+
   // ----- kiểm tra sau khi ghi
   linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, bankQuestionId: true, exam: { select: { subjectCode: true } }, bankQuestion: { select: { subjectCode: true } } } }),
   unlinkedBankIds: () => prisma.bankQuestion.findMany({ where: { questions: { none: {} } }, select: { id: true } }),

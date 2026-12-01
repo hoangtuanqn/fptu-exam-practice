@@ -10,6 +10,7 @@ import { invalidateCatalogCache } from "./catalog.service";
 import { fileUrlOf, toAttachmentDto } from "../utils/file-url";
 import { examRepository } from "../repositories/exam.repository";
 import { examAttachmentRepository } from "../repositories/exam-attachment.repository";
+import { questionBankRepository } from "../repositories/question-bank.repository";
 import { AppError } from "../rules/error";
 import { toMeta } from "../utils/pagination";
 import { aiSettingService } from "./ai-setting.service";
@@ -90,12 +91,14 @@ export const adminExamService = {
       prisma.explanationPurchase.count({ where: { examId: id } }),
       examAttachmentRepository.list(id),
     ]);
+    const examCounts = await questionBankRepository.examCounts(questions.flatMap((q) => q.bankQuestion?.id ?? []));
     return {
       ...info,
       attachments: attachments.map((a) => toAttachmentDto(id, a)), // cùng dạng với GET đề công khai
       usage: { userExams, attempts, unlocks, purchases }, // mức độ đang được dùng: để cân nhắc trước khi xoá
       solving: examSolveService.isBusy(id) || exam.answerSource === "PENDING",
-      questions: questions.map(({ imagePath, ...q }) => ({ ...q, imageUrl: fileUrlOf(imagePath) })),
+      // examCount: câu này có trong bao nhiêu đề (null = chưa vào kho); needsReview: đáp án trong kho chờ admin duyệt
+      questions: questions.map(({ imagePath, bankQuestion, ...q }) => ({ ...q, imageUrl: fileUrlOf(imagePath), examCount: bankQuestion ? (examCounts.get(bankQuestion.id) ?? null) : null, needsReview: bankQuestion?.status === "NEEDS_REVIEW" })),
     };
   },
 

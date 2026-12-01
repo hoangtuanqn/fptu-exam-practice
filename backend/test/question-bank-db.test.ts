@@ -6,6 +6,7 @@ import { createThrowawayDb, DB_SKIP_REASON, DB_TESTS_ENABLED, type ThrowawayDb }
 const load = async () => ({
   prisma: (await import("../src/configs/prisma")).prisma,
   bank: (await import("../src/services/question-bank.service")).questionBankService,
+  admin: (await import("../src/services/admin.exam.service")).adminExamService,
 });
 type Mods = Awaited<ReturnType<typeof load>>;
 
@@ -177,6 +178,17 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     await apply(file(group("k3", [member(c), member(d)])));
     const split = await apply(file(group("k3", [member(c)]), group("k4", [member(d)])));
     assert.deepEqual(split.skipped, [{ key: "k3", why: "regroup" }, { key: "k4", why: "regroup" }]);
+  });
+
+  it("tells the admin in how many exams each question appears, counting an exam once", async () => {
+    const one = await exam("TST101", "AI", [{}, {}, {}]);
+    const two = await first("TST101", "AI");
+    const [a, b] = one.questions;
+    await apply(file(group("k1", [member(a!), member(b!), member(two)])));
+    await m.prisma.bankQuestion.updateMany({ data: { status: "NEEDS_REVIEW" } });
+    const detail = await m.admin.detail(one.id);
+    assert.deepEqual(detail.questions.map((q) => [q.number, q.examCount, q.needsReview]), [[1, 2, true], [2, 2, true], [3, null, false]]);
+    assert.ok(detail.questions.every((q) => !("bankQuestion" in q)));
   });
 
   it("verify passes after a full run and names what is wrong otherwise", async () => {
