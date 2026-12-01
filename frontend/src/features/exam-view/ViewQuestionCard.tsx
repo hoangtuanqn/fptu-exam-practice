@@ -3,10 +3,11 @@ import { Bookmark, BookmarkCheck, Tag } from "lucide-react";
 import type { Question } from "@/features/practice/types";
 import { IconButton } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
+import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 
 interface Props {
   q: Question;
-  showAnswer: boolean; // đã kiểm tra đề có đáp án thật và người dùng bật "Hiện đáp án"
+  loadAnswer?: () => Promise<string[]>; // chỉ có khi đề có đáp án thật
   highlighted: boolean;
   saved?: boolean;
   onToggleSave?: () => void; // chỉ có khi đã đăng nhập
@@ -14,8 +15,7 @@ interface Props {
 }
 
 // Một câu của trang xem đề: số câu, chủ đề, ảnh, đáp án và nút lưu (không chọn đáp án, không chấm)
-export function ViewQuestionCard({ q, showAnswer, highlighted, saved, onToggleSave, onOpen }: Props) {
-  const correct = q.correct ?? [];
+export function ViewQuestionCard({ q, loadAnswer, highlighted, saved, onToggleSave, onOpen }: Props) {
   return (
     <li id={`q-${q.number}`} className="scroll-mt-20 md:scroll-mt-36">
       <Card className={`md-motion overflow-hidden ${highlighted ? "ring-2 ring-primary" : ""}`}>
@@ -38,10 +38,10 @@ export function ViewQuestionCard({ q, showAnswer, highlighted, saved, onToggleSa
             <ProtectedImg src={q.imageUrl} alt={`Câu ${q.number}`} loading="lazy" className="h-auto w-full border-y border-outline-variant bg-surface-container-lowest" />
           </button>
         )}
-        {showAnswer && correct.length > 0 && (
-          <p className="md-body-medium px-4 py-2 text-on-surface">
-            Đáp án: <b>{correct.join(" ")}</b>
-          </p>
+        {loadAnswer && q.graded !== false && (
+          <div className="flex min-h-12 items-center px-4 py-1">
+            <RevealAnswer load={loadAnswer} />
+          </div>
         )}
       </Card>
     </li>

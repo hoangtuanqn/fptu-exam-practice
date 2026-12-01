@@ -102,7 +102,7 @@ export default function AttemptDetailPage() {
             </div>
           }
         />
-        <QuestionResultGrid items={shown} hrefFor={(n) => `/attempts/${data.id}/review?q=${n}`} />
+        <QuestionResultGrid key={data.id} items={shown} hrefFor={(n) => `/attempts/${data.id}/review?q=${n}`} loadAnswer={(n) => historyApi.revealAnswer(data.id, n)} />
       </Card>
     </>
   );
