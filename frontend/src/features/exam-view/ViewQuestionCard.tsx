@@ -8,6 +8,7 @@ import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 interface Props {
   q: Question;
   loadAnswer?: () => Promise<string[]>; // chỉ có khi đề có đáp án thật
+  showAnswer: boolean; // người xem bật "Hiện đáp án"
   highlighted: boolean;
   saved?: boolean;
   onToggleSave?: () => void; // chỉ có khi đã đăng nhập
@@ -15,7 +16,7 @@ interface Props {
 }
 
 // Một câu của trang xem đề: số câu, chủ đề, ảnh, đáp án và nút lưu (không chọn đáp án, không chấm)
-export function ViewQuestionCard({ q, loadAnswer, highlighted, saved, onToggleSave, onOpen }: Props) {
+export function ViewQuestionCard({ q, loadAnswer, showAnswer, highlighted, saved, onToggleSave, onOpen }: Props) {
   return (
     <li id={`q-${q.number}`} className="scroll-mt-20 md:scroll-mt-36">
       <Card className={`md-motion overflow-hidden ${highlighted ? "ring-2 ring-primary" : ""}`}>
@@ -40,7 +41,7 @@ export function ViewQuestionCard({ q, loadAnswer, highlighted, saved, onToggleSa
         )}
         {loadAnswer && q.graded !== false && (
           <div className="flex min-h-12 items-center px-4 py-1">
-            <RevealAnswer load={loadAnswer} />
+            <RevealAnswer key={String(showAnswer)} auto={showAnswer} load={loadAnswer} />
           </div>
         )}
       </Card>

@@ -24,13 +24,23 @@ import { buttonClass } from "@/shared/ui/Button";
 import { Card, PageHeader } from "@/shared/ui/Card";
 import { Empty } from "@/shared/ui/Feedback";
 import { QueryBoundary } from "@/shared/ui/QueryBoundary";
+import { Switch } from "@/shared/ui/Switch";
 import { isUuid } from "@/shared/utils/uuid";
 import { JumpNav } from "./JumpNav";
 import { ViewQuestionCard } from "./ViewQuestionCard";
 
+const SHOW_KEY = "exam_view_show_answers";
 const HIGHLIGHT_MS = 3000;
 
-// Trang xem đề chỉ đọc (/exam/:examId/view): cả đề một cột, bấm xem đáp án từng câu, lưu câu; muốn làm thì bấm "Làm bài ngay"
+const readShow = () => {
+  try {
+    return localStorage.getItem(SHOW_KEY) !== "0";
+  } catch {
+    return true;
+  }
+};
+
+// Trang xem đề chỉ đọc (/exam/:examId/view): cả đề một cột, đáp án (tải dần theo câu đang xem), lưu câu; muốn làm thì bấm "Làm bài ngay"
 export default function ExamViewPage() {
   const examId = useParams().examId ?? "";
   const valid = isUuid(examId);
@@ -83,6 +93,7 @@ function ExamView({ exam }: { exam: ImportedExam }) {
   const [questions, setQuestions] = useState<Question[]>(exam.questions ?? []);
   const [total, setTotal] = useState(exam.totalQuestions ?? 0);
   const [failed, setFailed] = useState(false);
+  const [show, setShow] = useState(readShow);
   const [highlight, setHighlight] = useState<number | null>(null);
   const [savedChanged, setSavedChanged] = useState<Record<number, boolean>>({});
 
@@ -133,6 +144,15 @@ function ExamView({ exam }: { exam: ImportedExam }) {
     }
   };
 
+  const changeShow = (v: boolean) => {
+    setShow(v);
+    try {
+      localStorage.setItem(SHOW_KEY, v ? "1" : "0");
+    } catch {
+      // trình duyệt chặn lưu trữ: chỉ nhớ trong lần xem này
+    }
+  };
+
   const jump = (n: number) => document.getElementById(`q-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   // ?q=N: cuộn tới câu N một lần và làm nổi bật vài giây; số không hợp lệ hoặc không có trong đề thì bỏ qua
@@ -161,7 +181,14 @@ function ExamView({ exam }: { exam: ImportedExam }) {
         action={
           filesOnly ? undefined : (
             <div className="flex flex-wrap items-center gap-4">
-              {!hasAnswers && <span className="md-body-medium text-on-surface-variant">Đề này chưa có đáp án</span>}
+              {hasAnswers ? (
+                <label className="md-label-large flex items-center gap-3 text-on-surface">
+                  <Switch checked={show} onChange={changeShow} label="Hiện đáp án" />
+                  Hiện đáp án
+                </label>
+              ) : (
+                <span className="md-body-medium text-on-surface-variant">Đề này chưa có đáp án</span>
+              )}
               <Link to={`/exam/${exam.id}`} className={buttonClass({ variant: "filled" })}>
                 <Play size={16} /> Làm bài ngay
               </Link>
@@ -201,6 +228,7 @@ function ExamView({ exam }: { exam: ImportedExam }) {
             key={q.number}
             q={q}
             loadAnswer={hasAnswers ? () => examApi.revealAnswer(exam.id, q.number).then((r) => r.correct) : undefined}
+            showAnswer={show}
             highlighted={highlight === q.number}
             saved={isSaved(q.number)}
             onToggleSave={user ? () => void toggleSave(q.number) : undefined}
