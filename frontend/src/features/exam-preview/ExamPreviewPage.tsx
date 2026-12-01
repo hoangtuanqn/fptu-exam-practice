@@ -79,7 +79,12 @@ export default function ExamPreviewPage() {
 
 function Preview({ exam }: { exam: ImportedExam }) {
   const toast = useToast();
-  useEffect(() => void examApi.markOpened(exam.id), [exam.id]);
+  const marked = useRef(""); // mỗi đề báo "đã xem" một lần, kể cả khi effect chạy lặp
+  useEffect(() => {
+    if (marked.current === exam.id) return;
+    marked.current = exam.id;
+    void examApi.markOpened(exam.id);
+  }, [exam.id]);
   const [questions, setQuestions] = useState<Question[]>(exam.questions ?? []);
   const [total, setTotal] = useState(exam.totalQuestions ?? 0);
   const [failed, setFailed] = useState(false);
