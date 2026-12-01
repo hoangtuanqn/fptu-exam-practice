@@ -48,7 +48,7 @@ export interface ExamAnswersPayload {
   examId: string;
   status: AnswerSource; // PENDING = đang giải, FAILED = lỗi, còn lại = đã có đáp án
   answerError: string | null; // lời nhắn cho người dùng khi lỗi
-  answers: { number: number; correct: string[]; topic?: string | null }[];
+  answers: { number: number; correct: string[]; graded?: boolean; multiple?: boolean; topic?: string | null }[]; // correct luôn rỗng: đáp án xin riêng từng câu
   references?: number[]; // số câu là tài liệu tham khảo (không phải câu hỏi)
 }
 
@@ -56,5 +56,5 @@ export interface ExamAnswersPayload {
 export interface ExamQuestionsPayload {
   examId: string;
   total: number;
-  questions: { number: number; imageUrl: string; correct: string[] }[];
+  questions: { number: number; imageUrl: string; correct: string[]; graded?: boolean; multiple?: boolean }[];
 }

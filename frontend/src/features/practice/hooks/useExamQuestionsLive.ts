@@ -34,7 +34,7 @@ export function useExamQuestionsLive(
         if (document.hidden) return;
         void examApi
           .exam(examId)
-          .then((e) => receive({ examId, total: e.totalQuestions, questions: e.questions.map((q) => ({ number: q.number, imageUrl: q.imageUrl, correct: q.correct })) }))
+          .then((e) => receive({ examId, total: e.totalQuestions, questions: e.questions }))
           .catch(() => failedRef.current("Đề này không còn nữa, có thể việc lấy đề đã thất bại"));
       }, FALLBACK_POLL_MS);
     };

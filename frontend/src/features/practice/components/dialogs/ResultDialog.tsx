@@ -34,23 +34,26 @@ export function ResultDialog({ result, topicSummary = null, elapsed, savable, an
   const { user } = useAuth();
   const passed = result.score >= PASS_SCORE;
   const tone = result.total === 0 ? "neutral" : passed ? "success" : "danger";
-  const showToad = !answersPending && result.total > 0;
+  const waiting = answersPending || result.pending; // chưa có đáp án, hoặc máy chủ đang chấm
+  const showToad = !waiting && result.total > 0;
   const toad = toadFor(result.score);
 
   return (
     <Modal onClose={onReview}>
       {showToad && <ResultToad key={toad.mood} mood={toad.mood} say={toad.say} />}
       <div className="text-center">
-        {answersPending ? (
-          // AI chưa xong: chưa có điểm. Khi có đáp án, màn hình này tự chuyển sang điểm thật.
+        {waiting ? (
+          // Chưa có điểm. Khi chấm được, màn hình này tự chuyển sang điểm thật.
           <div className="flex flex-col items-center gap-3 py-6">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
               <Loader2 size={26} className="animate-spin" />
             </span>
-            <div className="text-lg font-semibold text-slate-900">Đang chuẩn bị đáp án…</div>
-            <p className="max-w-xs text-sm leading-relaxed text-slate-500">
-              Bài của bạn đã được ghi nhận. Điểm sẽ hiện ngay ở đây khi đáp án sẵn sàng, thường sau ít phút. Bạn có thể xem lại bài trong lúc chờ.
-            </p>
+            <div className="text-lg font-semibold text-slate-900">{answersPending ? "Đang chuẩn bị đáp án…" : "Đang chấm bài…"}</div>
+            {answersPending && (
+              <p className="max-w-xs text-sm leading-relaxed text-slate-500">
+                Bài của bạn đã được ghi nhận. Điểm sẽ hiện ngay ở đây khi đáp án sẵn sàng, thường sau ít phút. Bạn có thể xem lại bài trong lúc chờ.
+              </p>
+            )}
           </div>
         ) : (
           <div>
@@ -63,7 +66,7 @@ export function ResultDialog({ result, topicSummary = null, elapsed, savable, an
           </div>
         )}
 
-        {!answersPending && result.total > 0 && (
+        {!waiting && result.total > 0 && (
           <div className="mt-3">
             <Badge tone={passed ? "success" : "danger"}>{passed ? "Đạt" : "Chưa đạt"}</Badge>
           </div>
@@ -71,9 +74,9 @@ export function ResultDialog({ result, topicSummary = null, elapsed, savable, an
       </div>
 
       <div className="mt-6 grid grid-cols-4 divide-x divide-slate-200 rounded-xl border border-slate-200 text-center">
-        <Stat label="Đúng" value={answersPending ? "—" : result.correct} color="text-emerald-600" />
-        <Stat label="Sai" value={answersPending ? "—" : result.wrong} color="text-rose-600" />
-        <Stat label="Chưa làm" value={answersPending ? "—" : result.skipped} color="text-slate-600" />
+        <Stat label="Đúng" value={waiting ? "—" : result.correct} color="text-emerald-600" />
+        <Stat label="Sai" value={waiting ? "—" : result.wrong} color="text-rose-600" />
+        <Stat label="Chưa làm" value={waiting ? "—" : result.skipped} color="text-slate-600" />
         <Stat label="Thời gian" value={formatDuration(elapsed)} color="text-brand-800" />
       </div>
 
@@ -90,9 +93,9 @@ export function ResultDialog({ result, topicSummary = null, elapsed, savable, an
 
       {violations && <ViolationSummary violations={violations} className="mt-4" />}
 
-      {!answersPending && topicSummary && <TopicBreakdown summary={topicSummary} />}
+      {!waiting && topicSummary && <TopicBreakdown summary={topicSummary} />}
 
-      {!answersPending && <ResultUpgradeCard wrong={result.wrong} />}
+      {!waiting && <ResultUpgradeCard wrong={result.wrong} />}
 
       {!user && (
         <div className="mt-5 rounded-xl bg-brand-50 p-4">
@@ -106,7 +109,7 @@ export function ResultDialog({ result, topicSummary = null, elapsed, savable, an
         </div>
       )}
 
-      {nextExam && !answersPending && (
+      {nextExam && !waiting && (
         <Button variant="primary" className="mt-5 w-full" onClick={nextExam.onOpen}>
           <ArrowRight size={16} /> Đề tiếp theo · còn {nextExam.remaining} đề
         </Button>

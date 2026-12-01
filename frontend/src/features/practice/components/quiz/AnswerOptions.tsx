@@ -26,7 +26,7 @@ export function AnswerOptions({ question, selected, revealed, onChoose, compact 
 
   function state(opt: string): { cls: string; mark: "right" | "wrong" | null } {
     const isSelected = selected.includes(opt);
-    if (revealed && graded) {
+    if (revealed && graded && correct.length > 0) { // đáp án chưa về thì vẫn hiện như lúc đã chọn
       if (correct.includes(opt)) return { cls: "border-success bg-success-container text-on-success-container", mark: "right" };
       if (isSelected) return { cls: "border-error bg-error-container text-on-error-container", mark: "wrong" };
       return { cls: "border-outline-variant text-on-surface/38", mark: null };

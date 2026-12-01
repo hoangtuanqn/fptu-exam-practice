@@ -1,3 +1,4 @@
+import type { Outcome } from "@/features/practice/types";
 import { http } from "@/shared/api/client";
 import type { ExamAnswersPayload, ImportedExam } from "./types";
 
@@ -21,6 +22,10 @@ export const examApi = {
   markOpened: (id: string) => http.post(`/exams/${id}/opened`).catch(() => undefined),
   // Hỏi lại trong lúc AI phân tích đáp án (nhẹ hơn tải cả đề)
   answers: (id: string) => http.get<Omit<ExamAnswersPayload, "examId">>(`/exams/${id}/answers`),
+  // Đáp án một câu. signature: chữ ký của link do máy chủ cấp (trang "Câu hay ra")
+  revealAnswer: (id: string, number: number, signature?: string) => http.get<{ number: number; correct: string[] }>(`/exams/${id}/questions/${number}/answer${signature ? `?${signature}` : ""}`),
+  // Máy chủ chấm đúng/sai các lựa chọn, không trả chữ cái đáp án
+  grade: (id: string, body: { answers: Record<number, string[]>; only?: number[] }) => http.post<{ items: { number: number; outcome: Outcome }[] }>(`/exams/${id}/grade`, body),
   // Đề AI giải lỗi: nhờ AI giải lại (có thời gian chờ giữa hai lần)
   retrySolve: (id: string) => http.post<{ result: string }>(`/exams/${id}/retry-solve`),
 };

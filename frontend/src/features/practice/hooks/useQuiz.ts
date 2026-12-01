@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AnswerSource, Mode, Question, UserAnswers, Violation } from "@/features/practice/types.ts";
+import type { AnswerSource, Mode, Outcome, Question, UserAnswers, Violation } from "@/features/practice/types.ts";
 import { parseFolder } from "@/features/practice/utils/parseFolder";
 import { grade } from "@/features/practice/utils/grade";
 import { useStopwatch } from "./useStopwatch";
@@ -31,7 +31,7 @@ export interface ResumeState {
   submitted?: boolean; // lượt đã nộp: mở lại chỉ để xem kết quả, không tạo lượt mới và không lưu lịch sử lần nữa
 }
 
-type IncomingQuestion = { number: number; imageUrl: string; correct: string[] };
+type IncomingQuestion = Pick<Question, "number" | "imageUrl" | "correct" | "graded" | "multiple">;
 
 // Gộp các câu mới về vào danh sách theo số câu (nhận lặp cũng không sao), giữ thứ tự tăng dần
 const mergeQuestions = (prev: Question[], incoming: IncomingQuestion[], locked: boolean, skip: Set<number> = new Set()): Question[] => {
@@ -78,6 +78,7 @@ export function useQuiz() {
 
   function clearProgress() {
     setAnswers({});
+    setQuestions((prev) => prev.map((q) => (q.outcome ? { ...q, outcome: undefined } : q))); // kết quả chấm gắn với lựa chọn cũ
     setChecked({});
     setFlagged({});
     setViolations([]);
@@ -230,8 +231,8 @@ export function useQuiz() {
 
   // AI phân tích xong: gắn đáp án đúng vào các câu đang làm (không đụng tới đáp án người dùng đã chọn)
   // `referenceNumbers`: các câu AI cho là tài liệu tham khảo (trang công thức...): chuyển sang mục "Tài liệu", bỏ khỏi danh sách câu
-  function applyAnswers(list: { number: number; correct: string[]; topic?: string | null }[], source: AnswerSource, referenceNumbers: number[] = []) {
-    const byNumber = new Map(list.map((a) => [a.number, a.correct]));
+  function applyAnswers(list: { number: number; correct?: string[]; graded?: boolean; multiple?: boolean; topic?: string | null }[], source: AnswerSource, referenceNumbers: number[] = []) {
+    const byNumber = new Map(list.map((a) => [a.number, a]));
     const topicOf = new Map(list.map((a) => [a.number, a.topic]));
     const refSet = new Set(referenceNumbers);
     if (refSet.size > 0) {
@@ -244,8 +245,26 @@ export function useQuiz() {
       setChecked(omit);
       setFlagged(omit);
     }
-    setQuestions((prev) => prev.filter((qn) => !refSet.has(qn.number)).map((qn) => ({ ...qn, correct: byNumber.get(qn.number) ?? qn.correct, topic: topicOf.get(qn.number) ?? qn.topic, answerPending: false })));
+    setQuestions((prev) =>
+      prev
+        .filter((qn) => !refSet.has(qn.number))
+        .map((qn) => {
+          const a = byNumber.get(qn.number);
+          return { ...qn, correct: a?.correct?.length ? a.correct : qn.correct, graded: a?.graded ?? qn.graded, multiple: a?.multiple ?? qn.multiple, topic: topicOf.get(qn.number) ?? qn.topic, answerPending: false };
+        }),
+    );
     setAnswerSource(source);
+  }
+
+  // Đáp án của một câu vừa xin về
+  function applyReveal(number: number, correct: string[]) {
+    setQuestions((prev) => prev.map((qn) => (qn.number === number ? { ...qn, correct, graded: correct.length > 0 } : qn)));
+  }
+
+  // Kết quả đúng/sai máy chủ chấm
+  function applyOutcomes(items: { number: number; outcome: Outcome }[]) {
+    const outcomeOf = new Map(items.map((i) => [i.number, i.outcome]));
+    setQuestions((prev) => prev.map((qn) => (outcomeOf.has(qn.number) ? { ...qn, outcome: outcomeOf.get(qn.number) } : qn)));
   }
 
   // Chủ đề vừa được gắn nền: chỉ cập nhật chủ đề, không đụng đáp án hay bài đang làm
@@ -312,6 +331,8 @@ export function useQuiz() {
 
   return {
     applyTopics,
+    applyReveal,
+    applyOutcomes,
     questions,
     answers,
     checked,

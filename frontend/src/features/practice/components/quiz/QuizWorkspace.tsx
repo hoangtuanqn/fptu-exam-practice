@@ -10,6 +10,8 @@ import { errorMessage } from "@/shared/api/errors";
 import { useToast } from "@/shared/context/ToastContext";
 import { useApi } from "@/shared/hooks/useApi";
 import { ReportAnswerDialog } from "@/features/answer-report/ReportAnswerDialog";
+import { useAnswerKey } from "@/features/practice/hooks/useAnswerKey";
+import { hasAnswer } from "@/features/practice/utils/question";
 import { ExamActions, ExitButton, type ExamFocus } from "@/features/practice/components/ExamControls";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useExamTopicsLive } from "@/features/practice/hooks/useExamTopicsLive";
@@ -34,11 +36,12 @@ interface Props {
   readOnly?: boolean; // xem lại bài đã nộp: bỏ các nút lưu, đánh dấu, báo cáo, giải thích, nộp bài
   jump?: boolean; // danh sách câu có ô gõ số để nhảy thẳng (bộ nhiều câu, ví dụ flashcard)
   flashcard?: FlashcardView; // flashcard: "Hiện đáp án" thay cho chọn A–H
+  loadAnswer?: (number: number) => Promise<string[]>; // nguồn đáp án khác (flashcard); mặc định xin theo đề
   focus?: ExamFocus; // đang làm đề (không có thanh đầu trang): nút thoát, nộp bài... nằm trong màn này
 }
 
 // Màn hình làm bài: sidebar danh sách câu + khung câu hỏi + (tuỳ chọn) cửa sổ phóng to ảnh
-export function QuizWorkspace({ quiz, zoomOpen, onZoomChange, onSubmit, readOnly, jump, flashcard, focus }: Props) {
+export function QuizWorkspace({ quiz, zoomOpen, onZoomChange, onSubmit, readOnly, jump, flashcard: flashcardState, loadAnswer, focus }: Props) {
   const { user } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmExplain, setConfirmExplain] = useState(false); // hộp xác nhận phí (chỉ lần đầu mỗi câu)
@@ -57,11 +60,14 @@ export function QuizWorkspace({ quiz, zoomOpen, onZoomChange, onSubmit, readOnly
   const [unlockOpen, setUnlockOpen] = useState(false); // hộp xác nhận mở khóa cả đề
   const [bannerCollapsed, setBannerCollapsed] = useState(false); // thẻ ưu đãi thu thành viên thuốc
   usePreloadImages(quiz);
+  useAnswerKey(quiz, !!flashcardState?.shown, loadAnswer);
   const autoNext = useAutoNext(quiz);
   const topicsLabeling = useExamTopicsLive(quiz.examId, quiz.applyTopics); // đề còn câu chưa có chủ đề: máy chủ gắn nền, hiện hiệu ứng chờ
   const showTopic = quiz.mode === "practice" || quiz.submitted; // thi: chủ đề chỉ hiện sau khi nộp bài
 
   const question = quiz.questions[quiz.current];
+  // Flashcard: đáp án còn đang tải thì chưa coi là đã hiện
+  const flashcard = flashcardState && { ...flashcardState, shown: flashcardState.shown && !!question && (question.correct.length > 0 || !hasAnswer(question)) };
   const exit = focus && <ExitButton onHome={focus.onHome} />;
   const actions = focus && <ExamActions focus={focus} />;
   // Đề xem thử: đứng ở ô khoá (sau các câu đã mở) thì hiện thẻ mời mở khoá thay cho câu hỏi

@@ -26,8 +26,10 @@ export function AnswerStatus({ question, selected, revealed, canCheck, onCheck }
           </span>
         </Button>
       ) : revealed ? (
-        hasAnswer(question) ? (
+        hasAnswer(question) && question.correct.length > 0 ? (
           <Result right={isCorrect(question, selected)} correct={question.correct} />
+        ) : hasAnswer(question) ? (
+          <span className="md-body-medium text-on-surface-variant">Đang tải đáp án…</span>
         ) : (
           <span className="md-body-medium text-on-surface-variant">Chưa có đáp án</span>
         )

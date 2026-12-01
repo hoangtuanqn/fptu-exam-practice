@@ -39,6 +39,7 @@ export default function AttemptReviewPage() {
           elapsedSec: attempt.durationSec,
           submitted: true,
         });
+        quiz.applyOutcomes(attempt.details);
         setReady(true);
       })
       .catch((err: unknown) => !stale && setError(errorMessage(err, "Không mở được bài làm này")));

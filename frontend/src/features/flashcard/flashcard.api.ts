@@ -3,7 +3,8 @@ import { http } from "@/shared/api/client";
 export interface FlashcardItem {
   number: number; // số câu trong bộ
   imageUrl: string; // ảnh câu hỏi (link ký, sống ngắn hạn)
-  answer: string[]; // ví dụ ["B"] hoặc ["A","C"]
+  answer: string[]; // luôn rỗng: đáp án xin riêng khi bấm xem (máy chủ cũ còn gửi kèm)
+  multiple?: boolean;
 }
 
 export interface FlashcardResult {
@@ -21,6 +22,7 @@ export interface FlashcardSubject {
 }
 
 export const flashcardApi = {
+  answer: (code: string, number: number) => http.get<{ number: number; answer: string[] }>(`/flashcards/subjects/${encodeURIComponent(code)}/cards/${number}/answer`).then((r) => r.answer),
   subjects: () => http.get<{ items: FlashcardSubject[] }>("/flashcards/subjects"),
   subject: (code: string) => http.get<FlashcardResult>(`/flashcards/subjects/${encodeURIComponent(code)}`),
 };
