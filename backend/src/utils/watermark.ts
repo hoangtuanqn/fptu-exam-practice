@@ -1,39 +1,65 @@
-// Dấu mờ chèn lên ảnh đề: mã của người xem, lặp chéo khắp ảnh. Chữ vẽ bằng ô vuông (không dùng font) nên máy chủ
-// không cài font vẫn ra đúng.
+// Dấu mờ chèn lên ảnh đề: tên trang và mã của người xem, rải đều so le khắp ảnh. Chữ vẽ từ tệp phông trong dự án
+// nên máy chủ không cài phông vẫn ra đúng.
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import opentype from "opentype.js";
 import sharp from "sharp";
+import { measure, textD } from "./glyph-text";
 
-const CELL = 3; // cạnh một ô của chữ, điểm ảnh
-const TILE = { width: 420, height: 220 };
-const OPACITY = 0.07;
+// Chạy từ src/ hay dist/ đều tới backend/assets
+const FONT_FILE = path.resolve(__dirname, "../../assets/fonts/Inter-600SemiBold.ttf");
+const SIZE = 22; // cỡ chữ, điểm ảnh
+const ANGLE = -24;
+// Xám giữa: hiện nhẹ như nhau trên nền trắng và trên hình tối (chữ đen sẽ biến mất trên hình tối)
+const COLOR = "#808080";
+const OPACITY = 0.16;
+// Một ô lặp lại khắp ảnh, trong đó hai dấu so le: khung 1920 x 720 có khoảng chục dấu. Mỗi dấu phải nằm trọn trong ô,
+// vì chữ bị cắt có thể đọc thành chữ khác (B thành F) và tra nhầm người
+const TILE = { width: 640, height: 400, marks: [{ x: 160, y: 100 }, { x: 480, y: 300 }] };
 
-// Mỗi ký tự 5 x 7 ô, mỗi hàng một số 5 bit (bit cao ở bên trái)
-const GLYPHS: Record<string, number[]> = {
-  "0": [14, 17, 19, 21, 25, 17, 14], "1": [4, 12, 4, 4, 4, 4, 14], "2": [14, 17, 1, 2, 4, 8, 31], "3": [31, 2, 4, 2, 1, 17, 14],
-  "4": [2, 6, 10, 18, 31, 2, 2], "5": [31, 16, 30, 1, 1, 17, 14], "6": [6, 8, 16, 30, 17, 17, 14], "7": [31, 1, 2, 4, 8, 8, 8],
-  "8": [14, 17, 17, 14, 17, 17, 14], "9": [14, 17, 17, 15, 1, 2, 12], A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30],
-  C: [14, 17, 16, 16, 16, 17, 14], D: [28, 18, 17, 17, 17, 18, 28], E: [31, 16, 16, 30, 16, 16, 31], F: [31, 16, 16, 30, 16, 16, 16],
-  P: [30, 17, 17, 30, 16, 16, 16], "-": [0, 0, 0, 31, 0, 0, 0],
+let loaded: opentype.Font | undefined;
+const font = () => {
+  if (!loaded) {
+    const file = readFileSync(FONT_FILE);
+    loaded = opentype.parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+  }
+  return loaded;
 };
 
 /** Mã ngắn, cố định theo người xem; không đoán ngược được nếu không có khoá của máy chủ. */
 export const watermarkCode = (viewerKey: string, secret: string) => `FP-${createHmac("sha256", secret).update(`watermark:${viewerKey}`).digest("hex").slice(0, 8).toUpperCase()}`;
 
-function tileSvg(code: string, width: number, height: number) {
-  let cells = "";
-  [...code].forEach((char, i) => {
-    GLYPHS[char]!.forEach((row, y) => {
-      for (let x = 0; x < 5; x++) if (row & (16 >> x)) cells += `M${i * 6 * CELL + x * CELL} ${y * CELL}h${CELL}v${CELL}h-${CELL}z`;
-    });
-  });
-  const textWidth = code.length * 6 * CELL;
-  const place = `rotate(-24 ${TILE.width / 2} ${TILE.height / 2}) translate(${(TILE.width - textWidth) / 2} ${TILE.height / 2 - (7 * CELL) / 2})`;
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><path transform="${place}" d="${cells}" fill="#000" fill-opacity="${OPACITY}"/></svg>`);
+export const watermarkText = (code: string) => `fepass.top  •  ${code}`;
+
+function drawTile(code: string) {
+  const text = watermarkText(code);
+  const line = textD(font(), text, SIZE, -measure(font(), text, SIZE) / 2, SIZE / 3);
+  const marks = TILE.marks.map((m) => `<path transform="translate(${m.x} ${m.y}) rotate(${ANGLE})" d="${line}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE.width}" height="${TILE.height}"><g fill="${COLOR}" fill-opacity="${OPACITY}">${marks}</g></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
-/** Ảnh đã chèn mã, cùng kích thước, dạng WebP. */
+// Mỗi người xem một ô, dựng một lần; giữ vài trăm ô gần nhất (mỗi cái vài chục KB)
+const TILES_KEPT = 300;
+const tiles = new Map<string, Promise<Buffer>>();
+
+function tileOf(code: string) {
+  const kept = tiles.get(code);
+  tiles.delete(code); // bỏ ra rồi đưa lại cuối: cái lâu không dùng bị loại trước
+  const tile = kept ?? drawTile(code);
+  tiles.set(code, tile);
+  tile.catch(() => tiles.delete(code));
+  if (tiles.size > TILES_KEPT) tiles.delete(tiles.keys().next().value!);
+  return tile;
+}
+
+/** Ảnh đã chèn dấu, cùng kích thước, dạng WebP. */
 export async function stampImage(input: Buffer, code: string): Promise<Buffer> {
   const { width, height } = await sharp(input).metadata();
-  const tile = tileSvg(code, Math.min(TILE.width, width!), Math.min(TILE.height, height!));
+  let tile = await tileOf(code);
+  // Ảnh nhỏ hơn một ô: thu ô lại cho vừa
+  const scale = Math.min(1, width! / TILE.width, height! / TILE.height);
+  if (scale < 1) tile = await sharp(tile).resize(Math.max(1, Math.floor(TILE.width * scale)), Math.max(1, Math.floor(TILE.height * scale)), { fit: "fill" }).toBuffer();
   return sharp(input).composite([{ input: tile, tile: true }]).webp({ quality: 82, effort: 2 }).toBuffer();
 }

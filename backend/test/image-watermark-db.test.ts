@@ -20,6 +20,7 @@ const load = async () => ({
   prisma: (await import("../src/configs/prisma")).prisma,
   app: (await import("../src/app")).createApp,
   mark: (await import("../src/services/image-watermark.service")).imageWatermarkService,
+  stamp: (await import("../src/utils/watermark")).stampImage,
 });
 
 describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : DB_SKIP_REASON }, () => {
@@ -35,18 +36,24 @@ describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false :
     return { status: res.status, type: res.headers.get("content-type"), body: Buffer.from(await res.arrayBuffer()) };
   };
   const pixels = (image: Buffer) => sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  /** Độ lệch so với ảnh trắng gốc: điểm lệch lớn nhất và tỷ lệ điểm bị đổi rõ. */
-  const difference = async (image: Buffer) => {
-    const { data, info } = await pixels(image);
-    let max = 0;
-    let touched = 0;
-    for (const v of data) {
-      const d = 255 - v;
-      if (d > max) max = d;
-      if (d > 4) touched++;
+  /** Những điểm bị dấu làm đổi: so với chính ảnh đó nén lại y như lúc đóng dấu, nên nhiễu nén không tính. */
+  const changes = async (stamped: Buffer, source: Buffer) => {
+    const [x, y] = [await pixels(stamped), await pixels(await sharp(source).webp({ quality: 82, effort: 2 }).toBuffer())];
+    const { width, height, channels } = x.info;
+    const points: { x: number; y: number; d: number }[] = [];
+    for (let i = 0; i < x.data.length; i += channels) {
+      const d = Math.abs(x.data[i]! - y.data[i]!);
+      if (d > 4) points.push({ x: (i / channels) % width, y: Math.floor(i / channels / width), d });
     }
-    return { width: info.width, height: info.height, max, share: touched / data.length };
+    return { width, height, points, share: points.length / (width * height) };
   };
+  type Box = { left: number; top: number; width: number; height: number };
+  /** Ảnh trắng có vài khối tối đóng vai chữ và hình. */
+  const withContent = (boxes: Box[]) =>
+    sharp({ create: { width: 1200, height: 600, channels: 3, background: "#fff" } })
+      .composite(boxes.map((box) => ({ input: { create: { width: box.width, height: box.height, channels: 3 as const, background: "#222" } }, left: box.left, top: box.top })))
+      .webp({ lossless: true })
+      .toBuffer();
 
   before(async () => {
     db = await createThrowawayDb();
@@ -71,11 +78,33 @@ describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false :
     const [a, b] = [await get(PICTURE, ONE), await get(PICTURE, TWO)];
     assert.deepEqual([a.status, a.type, b.status], [200, "image/webp", 200]);
     assert.ok(!a.body.equals(original) && !a.body.equals(b.body));
-    const d = await difference(a.body);
+    const d = await changes(a.body, original);
     assert.deepEqual([d.width, d.height], [1200, 600]);
-    assert.ok(d.share > 0.002 && d.share < 0.2, `share ${d.share}`); // có dấu, nhưng thưa
-    assert.ok(d.max > 4 && d.max <= 40, `max ${d.max}`); // mờ: không che chữ
+    assert.ok(d.share > 0.003 && d.share < 0.04, `share ${d.share}`); // đủ thấy, không dày
+    assert.ok(Math.max(...d.points.map((p) => p.d)) <= 40); // mờ: không che chữ
     assert.ok(fs.readFileSync(path.join(STORAGE, PICTURE)).equals(original));
+  });
+
+  it("spreads the mark evenly over the whole picture, text, figures and empty areas alike", async () => {
+    const source = await withContent([{ left: 60, top: 90, width: 360, height: 50 }, { left: 780, top: 120, width: 300, height: 220 }]);
+    fs.writeFileSync(path.join(STORAGE, PICTURE), source);
+    const d = await changes((await get(PICTURE, ONE)).body, source);
+    fs.writeFileSync(path.join(STORAGE, PICTURE), original);
+    const empty: string[] = [];
+    for (let top = 0; top < d.height; top += 300)
+      for (let left = 0; left < d.width; left += 400)
+        if (d.points.filter((p) => p.x >= left && p.x < left + 400 && p.y >= top && p.y < top + 300).length < 100) empty.push(`${left},${top}`);
+    assert.deepEqual(empty, []);
+    assert.ok(d.share < 0.04, `share ${d.share}`);
+  });
+
+  it("never cuts a mark where the pattern repeats: a cut letter could read as another and trace the wrong person", async () => {
+    const source = await sharp({ create: { width: 640, height: 400, channels: 3, background: "#fff" } }).webp({ lossless: true }).toBuffer(); // đúng một ô lặp
+    for (const code of ["FP-BBBBBBBB", "FP-DDDDDDDD", "FP-00000000"]) {
+      const d = await changes(await m.stamp(source, code), source);
+      assert.ok(d.points.length > 500);
+      assert.deepEqual(d.points.filter((p) => p.x < 3 || p.y < 3 || p.x > 636 || p.y > 396), [], code);
+    }
   });
 
   it("makes a viewer's picture once and serves the same bytes again", async () => {
@@ -87,7 +116,7 @@ describe("image watermark (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false :
     const before_ = await get(PICTURE, ONE);
     fs.writeFileSync(path.join(STORAGE, PICTURE), await sharp({ create: { width: 800, height: 400, channels: 3, background: "#fff" } }).webp().toBuffer());
     const after_ = await get(PICTURE, ONE);
-    assert.deepEqual([(await difference(after_.body)).width, before_.body.equals(after_.body)], [800, false]);
+    assert.deepEqual([(await pixels(after_.body)).info.width, before_.body.equals(after_.body)], [800, false]);
     fs.writeFileSync(path.join(STORAGE, PICTURE), original);
   });
 
