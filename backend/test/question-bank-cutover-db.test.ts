@@ -9,7 +9,6 @@ import { createThrowawayDb, DB_SKIP_REASON, DB_TESTS_ENABLED, type ThrowawayDb }
 // Chuyển đề sang kho (cutover) với MySQL thật trên database dùng một lần (TEST_DB=1) và ảnh trong thư mục tạm.
 const STORAGE = fs.mkdtempSync(path.join(os.tmpdir(), "fepass-cutover-"));
 process.env.STORAGE_DIR = STORAGE;
-process.env.ANTHROPIC_API_KEY = ""; // mở đề không được gọi AI
 const at = (rel: string) => path.join(STORAGE, rel);
 const draw = (rel: string, content = rel) => {
   fs.mkdirSync(path.dirname(at(rel)), { recursive: true });
@@ -22,7 +21,6 @@ const load = async () => ({
   prisma: (await import("../src/configs/prisma")).prisma,
   bank: (await import("../src/services/question-bank.service")).questionBankService,
   cut: (await import("../src/services/question-bank-cutover.service")).questionBankCutoverService,
-  examService: (await import("../src/services/exam.service")).examService,
 });
 type Mods = Awaited<ReturnType<typeof load>>;
 type Records = Parameters<Mods["cut"]["cutoverVerify"]>[0];
@@ -165,16 +163,6 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
     assert.deepEqual([rest.exams, rest.rows], [1, 2]);
     assert.deepEqual((await snapshot(two.id)).attempt, ["A/A/correct", "A/B/wrong"]);
     assert.deepEqual(await m.cut.cutoverVerify(records), []);
-  });
-
-  it("marks the questions whose option order changed on the exam detail, only after the cutover", async () => {
-    const { one, two } = await twoExams();
-    const userId = await user();
-    for (const examId of [one.id, two.id]) await m.prisma.userExam.create({ data: { userId, examId } });
-    const marks = async (examId: string) => (await m.examService.getDetail({ owner: { userId }, isAdmin: false }, examId)).questions.map((q) => ("optionsReordered" in q ? q.optionsReordered : null));
-    assert.deepEqual(await marks(two.id), [null, null]);
-    await cutover();
-    assert.deepEqual([await marks(one.id), await marks(two.id)], [[null, null], [true, true]]);
   });
 
   it("writes nothing on a dry run", async () => {

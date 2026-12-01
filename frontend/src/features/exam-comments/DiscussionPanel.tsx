@@ -19,7 +19,6 @@ interface Props {
   question: number; // đích bình luận: câu (dương) hoặc tệp đính kèm (-id)
   position: string; // "Ảnh n/N" hoặc tên tệp
   poll: boolean; // chỉ ảnh câu hỏi thật mới có bình chọn đáp án
-  reordered?: boolean; // ảnh câu đã đổi thứ tự phương án
   onChanged: () => void; // số bình luận của câu đổi: trang tải lại bộ đếm
   onUnavailable: () => void; // 404 (không có quyền / máy chủ cũ): trình xem ảnh ẩn khung
   onHide: () => void;
@@ -27,7 +26,7 @@ interface Props {
 }
 
 // Khung thảo luận của MỘT câu (nơi gọi đặt key theo câu, nên đổi ảnh là trạng thái, bản nháp và phản hồi cũ đều bỏ)
-export function DiscussionPanel({ examId, examTitle, question, position, poll, reordered, onChanged, onUnavailable, onHide, focusComment }: Props) {
+export function DiscussionPanel({ examId, examTitle, question, position, poll, onChanged, onUnavailable, onHide, focusComment }: Props) {
   const toast = useToast();
   const reactions = useApi(() => orGone(commentApi.reactions(examId, question)), [examId, question]);
   const { user, canAct, from, first, gone, list, loadingMore, more, post, act, patchItem, removeRoot, highlight, preload, confirmDialog, gate } = useCommentList({
@@ -98,7 +97,6 @@ export function DiscussionPanel({ examId, examTitle, question, position, poll, r
               <h3 className="md-title-small text-on-surface">
                 Bình luận <span className="font-normal text-on-surface-variant">· {list.total}</span>
               </h3>
-              {reordered && list.items.length > 0 && <p className="md-body-small rounded-m3-sm bg-secondary-container px-3 py-2 text-on-secondary-container">Thứ tự đáp án của câu này đã thay đổi, bình luận cũ có thể ghi theo thứ tự trước</p>}
               {list.items.length === 0 ? (
                 <p className="md-body-medium rounded-m3-lg border border-dashed border-outline-variant px-3 py-4 text-center text-on-surface-variant">Chưa ai mở lời. Bạn thử trước nhé!</p>
               ) : (

@@ -86,7 +86,7 @@ Bảng mới (migration chỉ thêm):
 **Chuyển đổi một lần** (dừng API, sao lưu, chạy lại công cụ dò trùng vì từ giai đoạn 1 tới lúc này đề và đáp án có thể đã đổi, chạy script, bật lại): đáp án trong kho được tính lại từ dữ liệu hiện tại (giữ các kết quả AI giải); chép ảnh được giữ vào `bank/`; lời giải của câu kho lấy từ bản có đáp án khớp và cùng thứ tự phương án, mới nhất, không có thì tạo lại khi người dùng mở; ở đề bị đổi thứ tự phương án, đổi chữ cái trong lịch sử làm bài, bài đang làm dở, phiếu chọn đáp án, bình luận tạo tự động từ phiếu chọn, và báo cáo đáp án đang chờ.
 
 - Không chấm lại lịch sử: đúng/sai và điểm của bài đã nộp giữ nguyên.
-- Bình luận người dùng tự viết giữ nguyên; câu đã đổi thứ tự hiện ghi chú "Thứ tự đáp án của câu này đã thay đổi, bình luận cũ có thể ghi theo thứ tự trước".
+- Bình luận người dùng tự viết giữ nguyên; không hiện ghi chú cho câu đã đổi thứ tự (bỏ ngày 2026-12-01 theo yêu cầu chủ dự án).
 - Đạt khi: với mọi bài đã nộp, số câu đúng/sai trước và sau bằng nhau, và nội dung phương án người dùng đã chọn không đổi.
 
 **Đọc:** câu đã nối thì hiện ảnh, đáp án, chủ đề của kho; câu chưa nối (tài liệu tham khảo, đề chưa có môn) lấy từ dòng của đề như cũ. Trong giai đoạn này dòng của đề là bản chép của kho (xem "Giữ đường lui") nên code đọc giữ nguyên; giai đoạn 3 mới chuyển sang đọc thẳng từ kho. Câu `NEEDS_REVIEW` giữ đáp án riêng của từng đề (đã đổi chữ cái) cho tới khi admin duyệt. Trạng thái đáp án của đề (`DEFAULT`, `PENDING`...) giữ nguyên. Hai số câu trong một đề được phép trỏ cùng một câu kho.

@@ -241,7 +241,7 @@ function ExamView({ exam }: { exam: ImportedExam }) {
 
       {zoomAt >= 0 && (
         <ImageLightbox
-          items={shots.map((q) => ({ src: q.imageUrl, name: `Câu ${q.number}`, question: q.number, poll: true, reordered: q.optionsReordered }))}
+          items={shots.map((q) => ({ src: q.imageUrl, name: `Câu ${q.number}`, question: q.number, poll: true }))}
           index={zoomAt}
           onIndex={(i) => setZoom(shots[i]!.number)}
           onClose={() => setZoom(null)}

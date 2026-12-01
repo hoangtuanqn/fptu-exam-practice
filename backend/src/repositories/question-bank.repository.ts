@@ -25,8 +25,6 @@ export const questionBankRepository = {
 
   findById: (db: Db, id: number) => db.bankQuestion.findUnique({ where: { id }, include: withLinks }),
   findByKey: (db: Db, subjectCode: string, matchKey: string) => db.bankQuestion.findUnique({ where: { subjectCode_matchKey: { subjectCode, matchKey } }, include: withLinks }),
-  /** Bảng đổi chữ của các dòng đã chuyển sang ảnh kho. */
-  appliedLogs: (examQuestionIds: number[]) => prisma.bankMergeLog.findMany({ where: { examQuestionId: { in: examQuestionIds }, appliedAt: { not: null } }, select: { examQuestionId: true, letterMap: true } }),
   logs: (db: Db, examQuestionIds: number[]) => db.bankMergeLog.findMany({ where: { examQuestionId: { in: examQuestionIds } } }),
 
   create: (db: Db, data: Prisma.BankQuestionCreateInput) => db.bankQuestion.create({ data, select: { id: true } }),

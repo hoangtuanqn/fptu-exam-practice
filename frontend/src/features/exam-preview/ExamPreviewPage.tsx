@@ -117,8 +117,8 @@ function Preview({ exam }: { exam: ImportedExam }) {
   // Ảnh để xem lớn: trang đề, rồi các tệp đính kèm là ảnh (đề PE tải lên dạng thư mục tài liệu thường có Q1.webp...). Tệp ảnh đính kèm vẫn là tệp tải về
   // (máy chủ không phát inline), nên hiện bằng ProtectedImg (tải có danh tính rồi hiển thị bằng blob) giống ảnh trang đề.
   const shots = [
-    ...questions.map((q) => ({ key: `p${q.number}`, src: q.imageUrl, label: pageLabel(q), question: q.number, poll: !q.isReference, reordered: q.optionsReordered })),
-    ...attachments.filter(isImageFile).map((a) => ({ key: `a${a.id}`, src: a.url, label: a.name, question: attachmentTarget(a.id), poll: false, reordered: false })),
+    ...questions.map((q) => ({ key: `p${q.number}`, src: q.imageUrl, label: pageLabel(q), question: q.number, poll: !q.isReference })),
+    ...attachments.filter(isImageFile).map((a) => ({ key: `a${a.id}`, src: a.url, label: a.name, question: attachmentTarget(a.id), poll: false })),
   ];
   const commentsOf = (question?: number) => (question !== undefined ? (comments.counts?.[String(question)] ?? 0) : 0);
   const pageTiles = shots.map((s) => (
@@ -138,7 +138,7 @@ function Preview({ exam }: { exam: ImportedExam }) {
   ));
   // Mọi tệp không phải ảnh (pdf, zip, video...) là tệp đính kèm: một hàng ở đầu trang, bấm là tải về, kèm nút bình luận
   const archives = attachments.filter((a) => !isImageFile(a));
-  const lightboxItems = shots.map((s) => ({ src: s.src, name: s.label, question: s.question, poll: s.poll, reordered: s.reordered }));
+  const lightboxItems = shots.map((s) => ({ src: s.src, name: s.label, question: s.question, poll: s.poll }));
   const zoomAt = zoom === null ? -1 : shots.findIndex((s) => s.key === zoom);
 
   // Liên kết từ thông báo: mở đúng ảnh (hoặc hộp bình luận của tệp) với khung thảo luận; ảnh hiện dần nên chờ tới khi có đích

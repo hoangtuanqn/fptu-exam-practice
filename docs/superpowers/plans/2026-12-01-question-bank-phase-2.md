@@ -133,7 +133,7 @@ Per bank question: copy its picture to `bankImagePath` (flag `wx`; existing iden
 - [ ] **Step 2:** Run them, they fail. **Step 3:** Implement. **Step 4:** Tests and typecheck pass.
 - [ ] **Step 5: Commit** `feat: cut exams over to the question bank`.
 
-### Task 7: Note on comments of reordered questions
+### Task 7: Note on comments of reordered questions (dropped on 2026-12-01 at the owner's request, code reverted)
 
 **Files:**
 - Modify: `backend/src/repositories/question-bank.repository.ts`, `backend/src/services/exam.service.ts` (`getDetail`), `frontend/src/features/practice/types.ts`, the comment panel in `frontend/src/features/exam-comments/`
