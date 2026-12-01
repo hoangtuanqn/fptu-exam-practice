@@ -114,8 +114,9 @@ async function writeImages(threadId: string, files: File[], numbers: number[], w
   return rows;
 }
 
-const oldImages = (questions: { number: number; imagePath: string }[], numbers: Set<number>) =>
-  questions.filter((q) => numbers.has(q.number) && q.imagePath).flatMap((q) => resolveInside(storageDir, q.imagePath) ?? []);
+// Chỉ ảnh nằm trong thư mục của chính đề: ảnh dùng chung (bank/...) còn đề khác dùng, không bao giờ xoá theo đề
+const oldImages = (threadId: string, questions: { number: number; imagePath: string }[], numbers: Set<number>) =>
+  questions.filter((q) => numbers.has(q.number) && q.imagePath.startsWith(`${EXAM_STORAGE_DIR}/${threadId}/`)).flatMap((q) => resolveInside(storageDir, q.imagePath) ?? []);
 
 export type ExamUploadResult = Awaited<ReturnType<typeof result>>;
 
@@ -192,7 +193,7 @@ function runCreate(adminId: string, { threadId, p, info }: Awaited<ReturnType<ty
       throw err;
     }
     // Ảnh cũ của đề dở dang (câu bị thay hoặc bị bỏ) không còn dòng nào trỏ tới
-    if (before) await removeFiles(oldImages(before.questions, new Set(before.questions.map((q) => q.number))));
+    if (before) await removeFiles(oldImages(threadId, before.questions, new Set(before.questions.map((q) => q.number))));
     console.log(`[admin] #${adminId} tải đề ${existing ? "vào đề dở dang " : ""}#${examId}: ${total} câu, ${p.answers.size} đáp án`);
     published(examId);
     return result(examId, !existing, p, replaced);
@@ -234,7 +235,7 @@ function runUpdate(adminId: string, id: string, threadId: string, body: UpdateEx
       await removeFiles(written);
       throw err;
     }
-    await removeFiles(oldImages(exam.questions, new Set(replaced)));
+    await removeFiles(oldImages(exam.threadId, exam.questions, new Set(replaced)));
     console.log(`[admin] #${adminId} cập nhật ảnh đề #${id}: ${replaced.length} thay, ${p.numbers.length - replaced.length} thêm, ${p.answers.size} đáp án`);
     published(id);
     return result(id, false, p, replaced);

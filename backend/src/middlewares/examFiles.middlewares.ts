@@ -25,7 +25,11 @@ const serve: RequestHandler = async (req, res) => {
   // Ảnh có chữ ký ngắn hạn (trang "Câu hay ra") thì không cần có đề trong kho; còn lại phải là đề của người xem hoặc admin
   // (link của trang "Câu hay ra" không buộc người xem; link xem thử đề chưa mua buộc vào đúng tài khoản đang xem)
   const signed = isValidExamFileSignature(info.rel, req.query.e, req.query.s, env.JWT_SECRET) || (!!req.user && isValidExamFileSignature(info.rel, req.query.e, req.query.s, env.JWT_SECRET, Date.now(), req.user.id));
-  if (!signed) await examService.assertThreadFileAccess(actorOf(req), info.threadId);
+  if (!signed) {
+    // Ảnh trong kho dùng chung: được xem khi trong kho đề của người đó có đề dùng đúng ảnh ấy
+    if ("bank" in info) await examService.assertBankFileAccess(actorOf(req), info.rel);
+    else await examService.assertThreadFileAccess(actorOf(req), info.threadId);
+  }
   const abs = resolveInside(storageDir, info.rel);
   if (!abs) throw AppError.notFound("Không tìm thấy tệp");
   // private: chỉ trình duyệt của người xem được giữ; không để proxy/CDN dùng chung bản có danh tính khác

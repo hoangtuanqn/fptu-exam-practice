@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/Badge";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { lettersOf } from "./answers";
 
-export function QuestionCard({ q, answer, isReference, dirty, disabled, solving, aiNote, onSolve, onToggle, onClear, onReference, onReset, onZoom }: {
+export function QuestionCard({ q, answer, isReference, dirty, disabled, solving, aiNote, onSolve, onToggle, onClear, onReference, onReset, onZoom, onApprove }: {
   q: ExamQuestionAdmin;
   answer: string;
   isReference: boolean;
@@ -19,6 +19,7 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
   onReference: (v: boolean) => void;
   onReset: () => void;
   onZoom: () => void;
+  onApprove: () => void;
 }) {
   const picked = lettersOf(answer);
   const options = useMemo(() => {
@@ -35,6 +36,13 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
           {isReference && <Badge tone="warning">Tài liệu tham khảo</Badge>}
           {dirty && <Badge tone="info">Đã sửa</Badge>}
           {missing && !dirty && <Badge tone="danger">Chưa có đáp án</Badge>}
+          {typeof q.examCount === "number" && <Badge tone="info">Có trong {q.examCount} đề</Badge>}
+          {q.needsReview && <Badge tone="warning">Đáp án kho cần duyệt</Badge>}
+          {q.needsReview && !dirty && !isReference && q.answer && (
+            <button type="button" onClick={onApprove} disabled={disabled} className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition hover:border-amber-400 disabled:opacity-50">
+              Duyệt đáp án
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {dirty && (

@@ -329,7 +329,10 @@ model ExamQuestion {
   topic       String? @db.VarChar(255) // chu de cua cau (lay tu syllabus mon hoc, do AI gan); null = chua gan
   imageHash   Bytes?  @map("image_hash") @db.VarBinary(192) // dau van tay vung chu cua anh (de nhan ra cau lap lai giua cac de); null = chua tinh
 
-  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  bankQuestionId Int? @map("bank_question_id") // the question of the subject bank this row shows; null = not linked
+
+  exam         Exam          @relation(fields: [examId], references: [id], onDelete: Cascade)
+  bankQuestion BankQuestion? @relation(fields: [bankQuestionId], references: [id], onDelete: Restrict)
 
   embeddings       QuestionEmbedding[]
   groupMemberships QuestionGroupMember[]
@@ -337,7 +340,52 @@ model ExamQuestion {
   fsrsLogs         UserReviewLog[]
 
   @@unique([examId, number])
+  @@index([bankQuestionId])
+  @@index([imagePath], map: "exam_questions_image_path_idx")
   @@map("exam_questions")
+}
+
+// One question of a subject, shared by every exam that asks it (docs/superpowers/specs/2026-12-01-question-bank-design.md)
+model BankQuestion {
+  id           Int      @id @default(autoincrement())
+  subjectCode  String   @map("subject_code") @db.VarChar(20)
+  matchKey     String   @map("match_key") @db.Char(40) // stable key of the grouping tool
+  imagePath    String   @map("image_path") @db.VarChar(255)
+  answer       String   @default("") @db.VarChar(20) // letters in the option order of imagePath
+  answerSource String   @map("answer_source") @db.VarChar(10) // MANUAL, AI or DEFAULT (no answer)
+  status       String   @default("OK") @db.VarChar(12) // OK or NEEDS_REVIEW
+  topic        String?  @db.VarChar(255)
+  imageHash    Bytes?   @map("image_hash") @db.VarBinary(192)
+  stem         String   @db.Text
+  options      Json
+  chooseCount  Int      @map("choose_count") @db.TinyInt
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  questions ExamQuestion[]
+  mergeLog  BankMergeLog[]
+
+  @@unique([subjectCode, matchKey])
+  @@map("bank_questions")
+}
+
+// How each exam question was joined to the bank: enough to check or undo it. No FK to the exam question: the log outlives it.
+model BankMergeLog {
+  id             Int      @id @default(autoincrement())
+  bankQuestionId Int      @map("bank_question_id")
+  examQuestionId Int      @unique @map("exam_question_id")
+  oldImagePath   String   @map("old_image_path") @db.VarChar(255)
+  oldAnswer      String   @map("old_answer") @db.VarChar(20)
+  letterMap      String   @map("letter_map") @db.VarChar(120) // JSON object: letter on the exam's picture -> letter on the bank picture
+  reason         String   @db.VarChar(10)
+  imageMd5       String?  @map("image_md5") @db.Char(32) // content of the picture at linking time; null = linked before this column
+  createdAt      DateTime @default(now()) @map("created_at")
+  appliedAt      DateTime? @map("applied_at") // cutover done for this row: its picture, answer and history follow the bank
+
+  bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
+
+  @@index([bankQuestionId])
+  @@map("bank_merge_log")
 }
 
 // Non-image attachment of the thread (pdf, zip, video...), stored as-is under exams/<threadId>/files/

@@ -14,12 +14,24 @@ describe("examRelPath", () => {
   it("catches exams/ in every spelling so static cannot serve it unauthenticated", () => {
     for (const p of ["/EXAMS/123/images/1.webp", "/exams//123/images/1.webp", "/%65xams/123/images/1.webp", "/a/../exams/123/images/1.webp", "/exams\\123\\images\\1.webp"]) {
       const r = examRelPath(p);
-      assert.ok(r && r !== "blocked" && r.threadId === "123", p);
+      assert.ok(r && r !== "blocked" && "threadId" in r && r.threadId === "123", p);
     }
   });
 
   it("blocks the attachment folder and malformed encodings", () => {
     for (const p of ["/exams/123/files/a.zip", "/exams/123/%2e/files/a.zip", "/exams/123/x/../files/a.zip", "/exams/%E0%A4%A"]) assert.equal(examRelPath(p), "blocked", p);
+  });
+});
+
+describe("examRelPath: question bank pictures", () => {
+  it("claims bank/ in every spelling so static cannot serve it", () => {
+    assert.deepEqual(examRelPath("/bank/PRF192/1-ab.webp"), { rel: "bank/PRF192/1-ab.webp", bank: true });
+    for (const p of ["/BANK/PRF192/1-ab.webp", "/%62ank/PRF192/1-ab.webp", "/bank//PRF192/1-ab.webp", "/exams/1/../../bank/PRF192/1-ab.webp", "/bank\\PRF192\\1-ab.webp"]) {
+      const r = examRelPath(p);
+      assert.ok(r && r !== "blocked" && "bank" in r, p);
+    }
+    assert.equal(examRelPath("/bank/%E0%A4%A"), "blocked");
+    assert.equal(examRelPath("/banking/x.webp"), null);
   });
 });
 

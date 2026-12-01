@@ -1,10 +1,21 @@
 import { prisma } from "../configs/prisma";
 import type { Db } from "./wallet.repository";
 
+const questionAt = (db: Db, examId: string, number: number) =>
+  db.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { imagePath: true, answer: true, bankQuestionId: true } });
+const pairs = (rows: { examId: string; number: number }[]) => rows.map((r) => ({ examId: r.examId, questionNumber: r.number }));
+
 export const explanationRepository = {
-  // Lời giải thích đã lưu của một câu (dùng chung cho mọi người dùng)
-  find: (examId: string, questionNumber: number) =>
-    prisma.questionExplanation.findUnique({ where: { examId_questionNumber: { examId, questionNumber } }, select: { content: true } }),
+  // Lời giải thích đã lưu của một câu (dùng chung cho mọi người dùng). Câu dùng chung chưa có bản riêng thì lấy bản của đề khác
+  // hiện đúng ảnh đó với đúng đáp án đó (cùng chữ cái cùng nghĩa).
+  async find(examId: string, questionNumber: number) {
+    const own = await prisma.questionExplanation.findUnique({ where: { examId_questionNumber: { examId, questionNumber } }, select: { content: true } });
+    if (own) return own;
+    const q = await questionAt(prisma, examId, questionNumber);
+    if (!q?.bankQuestionId) return null;
+    const same = await prisma.examQuestion.findMany({ where: { bankQuestionId: q.bankQuestionId, imagePath: q.imagePath, answer: q.answer }, select: { examId: true, number: true } });
+    return prisma.questionExplanation.findFirst({ where: { OR: pairs(same) }, orderBy: { id: "desc" }, select: { content: true } });
+  },
 
   // Hai người cùng yêu cầu một câu chưa có: chỉ một bản được lưu, bản còn lại bị bỏ qua
   save: (data: { examId: string; questionNumber: number; content: string; model: string }) =>
