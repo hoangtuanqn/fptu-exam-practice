@@ -22,6 +22,10 @@ const adminSelect = {
 } satisfies Prisma.AnswerReportSelect;
 
 export const answerReportRepository = {
+  /** Đóng không thưởng các báo cáo còn chờ trên những câu này (đáp án vừa được cập nhật). */
+  closePending: (db: Db, rows: { examId: string; number: number }[], note: string) =>
+    db.answerReport.updateMany({ where: { status: "PENDING", OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) }, data: { status: "REJECTED", reward: 0, reviewNote: note, reviewedAt: new Date() } }),
+
   create: (data: { examId: string; questionNumber: number; userId: string; currentAnswer: string; proposedAnswer: string; reason: string }) =>
     prisma.answerReport.create({ data, select: { id: true } }),
 
@@ -33,9 +37,9 @@ export const answerReportRepository = {
       select: { id: true, examId: true, questionNumber: true, userId: true, proposedAnswer: true, exam: { select: { title: true } } },
     }),
 
-  // Người này còn báo cáo đáp án chờ duyệt cho câu này không (kể cả đã đóng: còn PENDING thì vẫn duyệt được)
-  hasPending: async (db: Db, userId: string, examId: string, questionNumber: number) =>
-    (await db.answerReport.count({ where: { userId, examId, questionNumber, status: "PENDING" } })) > 0,
+  // Người này còn báo cáo đáp án chờ duyệt cho một trong các câu này không (cùng câu hỏi ở nhiều đề; kể cả đã đóng: còn PENDING thì vẫn duyệt được)
+  hasPending: async (db: Db, userId: string, rows: { examId: string; questionNumber: number }[]) =>
+    (await db.answerReport.count({ where: { userId, status: "PENDING", OR: rows } })) > 0,
 
   /** Chốt báo cáo bằng UPDATE có điều kiện (chỉ khi còn PENDING): hai admin duyệt cùng lúc thì chỉ một người thắng. */
   async review(db: Db, id: string, data: { status: Exclude<ReportStatus, "PENDING">; reward: number; reviewNote?: string; reviewedById: string }) {
@@ -76,7 +80,7 @@ export const answerReportRepository = {
       ? Promise.resolve([])
       : prisma.examQuestion.findMany({
           where: { OR: pairs.map((p) => ({ examId: p.examId, number: p.number })) },
-          select: { examId: true, number: true, imagePath: true, answer: true },
+          select: { examId: true, number: true, imagePath: true, answer: true, bankQuestionId: true },
         }),
 
   // Thành viên xem báo cáo của chính mình

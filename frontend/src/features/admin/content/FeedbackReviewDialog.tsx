@@ -51,7 +51,7 @@ export function FeedbackReviewDialog({ feedback: f, onClose, onDone }: Props) {
     });
 
   const accept = async () => {
-    const message = `Lời giải câu ${f.questionNumber} sẽ bị xóa${changed ? `, đáp án đổi từ ${current || "—"} thành ${answer}` : ""} và ${f.user.fullName} được thưởng ${formatCredit(reward)}. Các đánh giá chưa tốt khác của câu này cũng được đóng.`;
+    const message = `Lời giải câu ${f.questionNumber} sẽ bị xóa${changed ? `, đáp án đổi từ ${current || "—"} thành ${answer}${(f.examCount ?? 1) > 1 ? ` ở cả ${f.examCount} đề dùng câu này` : ""}` : ""} và ${f.user.fullName} được thưởng ${formatCredit(reward)}. Các đánh giá chưa tốt khác của câu này cũng được đóng.`;
     if (!(await confirm({ title: changed ? "Sửa đáp án và thưởng?" : "Xác nhận lời giải sai?", message, confirmLabel: "Xác nhận" }))) return;
     void run(async () => {
       const row = await adminApi.confirmFeedback(f.id, changed ? { answer } : {});

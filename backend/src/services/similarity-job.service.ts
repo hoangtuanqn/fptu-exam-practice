@@ -15,7 +15,7 @@ import {
 import { adminNoticeService } from "./admin-notice.service";
 import { runSimilarityPipeline } from "./similarity-pipeline.service";
 
-// Việc chạy ban đêm: giữ nhóm câu giống nhau và thống kê tần suất luôn mới mà không cần chạy lệnh tay.
+// Việc dựng nhóm câu giống nhau và thống kê tần suất, chạy tay bằng npm run job:similarity sau khi nhập đề (không còn chạy tự động).
 // Mỗi môn cần làm: tính dấu vân tay còn thiếu (có trần mỗi đêm) -> tạo vector -> dựng lại nhóm -> tính lại thống kê, rồi ghi mốc.
 // Chạy lại bao nhiêu lần cũng được: môn không đổi gì thì bỏ qua; một môn lỗi không dừng các môn khác (mốc của môn đó không ghi nên đêm sau thử lại).
 
@@ -147,8 +147,8 @@ const defaultDeps: SimilarityJobDeps = {
     const shown = failedCodes.slice(0, SIMILARITY_JOB_NOTICE_MAX_CODES).join(", ");
     const more = failedCodes.length > SIMILARITY_JOB_NOTICE_MAX_CODES ? ` và ${failedCodes.length - SIMILARITY_JOB_NOTICE_MAX_CODES} môn khác` : "";
     adminNoticeService.push("system.error", {
-      title: "Cập nhật nhóm câu và thống kê ban đêm bị lỗi",
-      body: `${failedCodes.length}/${eligible} môn lỗi: ${shown}${more}. Xem log máy chủ; đêm sau sẽ tự thử lại.`,
+      title: "Cập nhật nhóm câu và thống kê bị lỗi",
+      body: `${failedCodes.length}/${eligible} môn lỗi: ${shown}${more}. Xem log máy chủ rồi chạy lại.`,
     });
   },
 };

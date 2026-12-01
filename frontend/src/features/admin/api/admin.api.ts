@@ -172,6 +172,7 @@ export interface ExplanationFeedbackAdmin {
   reward?: number; // credit đã thưởng khi xác nhận góp ý đúng
   currentAnswer?: string | null; // đáp án hiện tại của câu, dạng "A C"
   explanationStale?: boolean; // lời giải đã được tạo lại sau góp ý: chỉ đóng được, không thưởng
+  examCount?: number; // câu dùng chung: đáp án sửa áp dụng cho chừng này đề
 }
 
 export interface ChatbotAdmin {
@@ -236,6 +237,8 @@ export interface ExamQuestionAdmin {
   mediaUrl: string | null;
   answer: string;
   isReference: boolean;
+  examCount?: number | null; // câu này có trong bao nhiêu đề (null = chưa vào kho; máy chủ cũ không trả về)
+  needsReview?: boolean; // đáp án trong kho câu hỏi đang chờ duyệt
 }
 
 // Gợi ý của AI khi giải lại một câu (chưa ghi DB)

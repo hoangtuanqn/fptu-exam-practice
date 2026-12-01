@@ -11,6 +11,7 @@ import { subjectService } from "../subject.service";
 import { askClaude, type ClaudeContent } from "./claude.client";
 import { topicInferenceService } from "./topic-inference.service";
 import { loadImageForAi } from "./image";
+import { bankWrite } from "../question-bank-write.service";
 
 // Mỗi lần gửi chừng này ảnh: đủ nhỏ để nhanh và rẻ, đủ lớn để không tốn nhiều lượt gọi
 const BATCH = 12;
@@ -133,11 +134,21 @@ export const topicLabelerService = {
       where: { id: examId },
       select: {
         title: true,
-        questions: { where: { isReference: false }, orderBy: { number: "asc" }, select: { number: true, imagePath: true, topic: true } },
+        questions: { where: { isReference: false }, orderBy: { number: "asc" }, select: { number: true, imagePath: true, topic: true, bankQuestion: { select: { topic: true } } } },
       },
     });
     const base: LabelResult = { examId, title: exam?.title ?? "", subject: null, labels: [] };
     if (!exam) return { ...base, skipped: "không thấy đề" };
+
+    // Câu dùng chung đã có chủ đề ở kho: chép xuống, không hỏi AI lại
+    if (opts.save !== false) {
+      for (const q of exam.questions) {
+        const shared = q.bankQuestion?.topic;
+        if (opts.force || q.topic || !shared) continue;
+        await prisma.$transaction((tx) => bankWrite.setTopic(tx, { examId, numbers: [q.number], topic: shared }));
+        q.topic = shared;
+      }
+    }
 
     const { code, subject } = await findSubject(exam.title);
     if (!subject) return { ...base, skipped: code ? `môn ${code} chưa có trong bảng subjects` : "không nhận ra mã môn trong tiêu đề" };
@@ -180,7 +191,7 @@ export const topicLabelerService = {
     if (opts.save !== false) {
       const byTopic = new Map<string, number[]>();
       for (const [number, topic] of result) if (topic) byTopic.set(topic, [...(byTopic.get(topic) ?? []), number]);
-      for (const [topic, numbers] of byTopic) await prisma.examQuestion.updateMany({ where: { examId, number: { in: numbers } }, data: { topic } });
+      for (const [topic, numbers] of byTopic) await prisma.$transaction((tx) => bankWrite.setTopic(tx, { examId, numbers, topic }));
     }
     return { ...base, labels: todo.map((q) => ({ number: q.number, topic: result.get(q.number) ?? null })) };
   },

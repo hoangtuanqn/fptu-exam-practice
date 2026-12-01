@@ -47,9 +47,6 @@ export const examRepository = {
   findQuestionAnswer: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { answer: true } }),
 
-  setQuestionAnswer: (db: Db, examId: string, number: number, answer: string) =>
-    db.examQuestion.update({ where: { examId_number: { examId, number } }, data: { answer } }),
-
   // Đáp án và ảnh của một câu (dùng để nhờ AI giải thích)
   findQuestionForExplain: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({
@@ -81,7 +78,7 @@ export const examRepository = {
         answerSource: true,
         aiReport: true,
         createdAt: true,
-        questions: { orderBy: { number: "asc" }, select: { number: true, name: true, imagePath: true, mediaUrl: true, answer: true, isReference: true } },
+        questions: { orderBy: { number: "asc" }, select: { number: true, name: true, imagePath: true, mediaUrl: true, answer: true, isReference: true, bankQuestion: { select: { id: true, status: true } } } },
       },
     }),
 
@@ -107,9 +104,10 @@ export const examRepository = {
     }),
 
   // Đề đang dùng đáp án tạm mà AI chưa từng chạy: chuyển sang chờ AI (xóa đáp án A giả)
+  // Câu dùng chung đã chốt đáp án trong kho thì không xoá: AI chỉ điền chỗ trống (câu chờ duyệt: đáp án là của riêng đề)
   markPending: (examId: string) =>
     prisma.$transaction([
-      prisma.examQuestion.updateMany({ where: { examId }, data: { answer: "" } }),
+      prisma.examQuestion.updateMany({ where: { examId, OR: [{ bankQuestionId: null }, { bankQuestion: { answer: "" } }, { bankQuestion: { status: { not: "OK" } } }] }, data: { answer: "" } }),
       prisma.exam.update({ where: { id: examId }, data: { answerSource: "PENDING" } }),
     ]),
 
@@ -215,6 +213,8 @@ export const examRepository = {
 
   countQuestions: (examId: string) => prisma.examQuestion.count({ where: { examId } }),
 
+  isImageUsed: async (imagePath: string) => !!(await prisma.examQuestion.findFirst({ where: { imagePath }, select: { id: true } })),
+
   // Đề chỉ có tệp (0 câu) coi là xong khi đã ghi tệp đính kèm (ghi một lần ở cuối lượt lấy đề)
   isComplete: async (exam: { id: string; totalQuestions: number }) =>
     (await prisma.examQuestion.count({ where: { examId: exam.id } })) >= exam.totalQuestions &&
@@ -276,7 +276,7 @@ export const examRepository = {
     await db.$executeRaw`
       INSERT INTO exam_questions (exam_id, number, name, image_path, source_image, answer)
       VALUES ${Prisma.join(values)} AS new
-      ON DUPLICATE KEY UPDATE image_path = new.image_path, source_image = new.source_image, image_hash = NULL`;
+      ON DUPLICATE KEY UPDATE image_path = new.image_path, source_image = new.source_image, image_hash = NULL, bank_question_id = NULL`;
     if (answers.length) {
       const cases = answers.map(([n, a]) => Prisma.sql`WHEN ${n} THEN ${a}`);
       await db.$executeRaw`UPDATE exam_questions SET answer = CASE number ${Prisma.join(cases, " ")} END WHERE exam_id = ${examId} AND number IN (${Prisma.join(answers.map(([n]) => n))})`;
@@ -289,20 +289,13 @@ export const examRepository = {
   // Đề dở dang được điền bằng tay với đủ 1..N: bỏ các câu thừa của lượt lấy đề cũ
   dropQuestionsAfter: (db: Db, examId: string, total: number) => db.examQuestion.deleteMany({ where: { examId, number: { gt: total } } }),
 
-  // Cập nhật đáp án cả đề (sau khi AI giải lại): chạy trong một transaction
+  // Phần của đề sau khi AI giải (đáp án từng câu ghi qua question-bank-write.service): cờ tài liệu tham khảo, nguồn đáp án, báo cáo.
   // `references`: số câu mà AI cho là tài liệu tham khảo (trang công thức...). Mỗi lần giải đặt lại cờ cho cả đề.
-  updateAnswers: (examId: string, answers: string[], source: AnswerSource, report: string | null, references: number[] = []) =>
-    prisma.$transaction(async (tx) => {
-      if (answers.length) {
-        // Một câu UPDATE ... CASE cho cả đề thay vì mỗi câu một lượt ghi (giữ khoá ngắn hơn)
-        const cases = answers.map((a, i) => Prisma.sql`WHEN ${i + 1} THEN ${a}`);
-        await tx.$executeRaw`UPDATE exam_questions SET answer = CASE number ${Prisma.join(cases, " ")} END WHERE exam_id = ${examId} AND number <= ${answers.length}`;
-      }
-      await tx.examQuestion.updateMany({ where: { examId, number: { notIn: references } }, data: { isReference: false } });
-      if (references.length) await tx.examQuestion.updateMany({ where: { examId, number: { in: references } }, data: { isReference: true } });
-      await tx.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
-      await tx.questionExplanation.deleteMany({ where: { examId } }); // đáp án đổi thì lời giải thích cũ không còn đúng
-    }),
+  async finishSolve(db: Db, examId: string, source: AnswerSource, report: string | null, references: number[]) {
+    await db.examQuestion.updateMany({ where: { examId, number: { notIn: references } }, data: { isReference: false } });
+    if (references.length) await db.examQuestion.updateMany({ where: { examId, number: { in: references } }, data: { isReference: true } });
+    await db.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
+  },
 };
 
 // Hai lượt nhập cùng một thread chạy gần nhau: lượt đến sau chạm unique `thread_id`

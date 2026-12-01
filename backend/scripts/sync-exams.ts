@@ -1,5 +1,6 @@
 /**
- * Chép đề thi (đề + câu hỏi + ảnh + tệp đính kèm) từ DB/storage này sang DB/storage khác. Không chép giải thích AI, embedding, nhóm câu trùng, người dùng.
+ * Chép đề thi (đề + câu hỏi + ảnh + tệp đính kèm + câu kho đang dùng) từ DB/storage này sang DB/storage khác. Không chép giải thích AI, embedding, người dùng.
+ * Câu kho đích đã có (cùng môn, cùng khoá) được giữ nguyên; đề nhập vào chỉ trỏ tới.
  *
  *   npm run sync:exams -- export <thư mục> [--exclude ids.txt]   xuất mọi đề (bỏ các threadId trong ids.txt, mỗi dòng một mã) ra <thư mục>
  *   npm run sync:exams -- import <thư mục> --dry-run             chỉ in sẽ thêm / bỏ qua những đề nào
@@ -7,12 +8,18 @@
  *
  * Thư mục xuất gồm exams.json và files/<đường dẫn tương đối trong storage>.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
+import { reorders } from "../src/utils/bank-history";
+import type { LetterMap } from "../src/utils/question-bank";
+import { bundleBank, bundleQuestion, questionFromBundle, relinkMap } from "./lib/exam-bundle";
 
-type Bundle = { exams: any[] };
+type Bundle = { exams: any[]; bankQuestions?: any[] }; // gói cũ không có bankQuestions
+const keyOf = (b: { subjectCode: string; matchKey: string }) => `${b.subjectCode}/${b.matchKey}`;
+const md5Of = async (file: string) => createHash("md5").update(await fs.readFile(file)).digest("hex");
 
 // Chặn đường dẫn trong file JSON thoát ra ngoài thư mục gốc
 const inside = (root: string, rel: string) => {
@@ -26,6 +33,18 @@ async function exportExams(dir: string, excludeFile?: string) {
   const rows = (await prisma.exam.findMany({ include: { questions: { orderBy: { number: "asc" } }, attachments: true }, orderBy: { createdAt: "asc" } })).filter((e) => !skip.has(e.threadId));
   console.log(`Xuất ${rows.length} đề (bỏ qua ${skip.size ? `${skip.size} mã trong file loại trừ` : "không loại trừ"}).`);
 
+  // Câu kho mà các đề này đang dùng, kèm nhật ký nối của từng câu
+  const linked = rows.flatMap((e) => e.questions).filter((q) => q.bankQuestionId !== null);
+  const logs = new Map((await prisma.bankMergeLog.findMany({ where: { examQuestionId: { in: linked.map((q) => q.id) } } })).map((l) => [l.examQuestionId, l]));
+  const banks = new Map((await prisma.bankQuestion.findMany({ where: { id: { in: [...new Set(linked.map((q) => q.bankQuestionId!))] } } })).map((b) => [b.id, b]));
+  const bankRef = (q: { id: number; bankQuestionId: number | null }) => {
+    const log = logs.get(q.id);
+    if (!log || log.bankQuestionId !== q.bankQuestionId) return undefined;
+    const bank = banks.get(log.bankQuestionId)!;
+    const { oldImagePath, oldAnswer, letterMap, reason, imageMd5, appliedAt } = log;
+    return { subjectCode: bank.subjectCode, matchKey: bank.matchKey, log: { oldImagePath, oldAnswer, letterMap, reason, imageMd5, appliedAt } };
+  };
+
   const out = path.resolve(dir);
   let copied = 0;
   const missing: string[] = [];
@@ -36,42 +55,86 @@ async function exportExams(dir: string, excludeFile?: string) {
       await fs.copyFile(inside(storageDir, rel), dest).then(() => copied++, () => missing.push(rel));
     }
   }
+  for (const { imagePath } of banks.values()) {
+    const dest = inside(path.join(out, "files"), imagePath);
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    await fs.copyFile(inside(storageDir, imagePath), dest).then(() => copied++, () => missing.push(imagePath));
+  }
   // createdById trỏ tới người dùng của máy này nên không mang theo; imageHash (Bytes) đi dạng base64
-  const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map(({ id, imageHash, ...q }) => ({ ...q, imageHash: imageHash ? Buffer.from(imageHash).toString("base64") : null })) }));
-  await fs.writeFile(path.join(out, "exams.json"), JSON.stringify({ exams } satisfies Bundle));
+  const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map((q) => ({ ...bundleQuestion(q), bank: bankRef(q) })) }));
+  await fs.writeFile(path.join(out, "exams.json"), JSON.stringify({ exams, bankQuestions: [...banks.values()].map(bundleBank) } satisfies Bundle));
   console.log(`Chép ${copied} tệp vào ${out}${path.sep}files.${missing.length ? ` Thiếu ${missing.length} tệp trong storage (vẫn xuất đề): ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "..." : ""}` : ""}`);
 }
 
 async function importExams(dir: string, dry: boolean) {
   const root = path.resolve(dir);
-  const { exams }: Bundle = JSON.parse((await fs.readFile(path.join(root, "exams.json"), "utf8")).replace(/^﻿/, ""));
+  const { exams, bankQuestions = [] }: Bundle = JSON.parse((await fs.readFile(path.join(root, "exams.json"), "utf8")).replace(/^﻿/, ""));
   const have = new Set((await prisma.exam.findMany({ where: { threadId: { in: exams.map((e) => e.threadId) } }, select: { threadId: true } })).map((e) => e.threadId));
   const todo = exams.filter((e) => !have.has(e.threadId));
   console.log(`Trong gói ${exams.length} đề: thêm ${todo.length}, bỏ qua ${have.size} (đã có).`);
   for (const e of todo) console.log(`  + ${e.threadId}  ${String(e.questions.length).padStart(3)} câu  ${e.title}`);
   if (dry || todo.length === 0) return dry ? console.log("\n--dry-run: chưa ghi gì.") : undefined;
 
+  const bundled = new Map(bankQuestions.map((b) => [keyOf(b), b]));
+  const copyIn = async (rel: string) => {
+    const dest = inside(storageDir, rel);
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    await fs.copyFile(inside(path.join(root, "files"), rel), dest, fs.constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
+  };
+
   let done = 0;
+  let unmatched = 0;
   for (const { questions, attachments, ...e } of todo) {
     // Chép tệp trước: nếu DB lỗi thì chỉ còn tệp mồ côi, không có đề thiếu ảnh
-    for (const rel of [...questions.map((q: any) => q.imagePath), ...attachments.map((a: any) => a.filePath)]) {
-      const dest = inside(storageDir, rel);
-      await fs.mkdir(path.dirname(dest), { recursive: true });
-      await fs.copyFile(inside(path.join(root, "files"), rel), dest, fs.constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
+    for (const rel of [...questions.map((q: any) => q.imagePath), ...attachments.map((a: any) => a.filePath)]) await copyIn(rel);
+    // Ảnh của câu kho chưa có ở đích (ảnh đã mất ở nguồn thì bỏ qua: cutover sẽ lấy ảnh của một đề)
+    for (const q of questions) {
+      const bank = q.bank && bundled.get(keyOf(q.bank));
+      if (bank && !(await prisma.bankQuestion.findUnique({ where: { subjectCode_matchKey: { subjectCode: bank.subjectCode, matchKey: bank.matchKey } }, select: { id: true } }))) {
+        await copyIn(bank.imagePath).catch((err: NodeJS.ErrnoException) => { if (err.code !== "ENOENT") throw err; });
+      }
     }
-    await prisma.exam.create({
-      data: {
-        ...e,
-        postedAt: e.postedAt ? new Date(e.postedAt) : null,
-        createdAt: new Date(e.createdAt),
-        refreshedAt: e.refreshedAt ? new Date(e.refreshedAt) : null,
-        questions: { create: questions.map((q: any) => ({ ...q, examId: undefined, imageHash: q.imageHash ? Buffer.from(q.imageHash, "base64") : null })) },
-        attachments: { create: attachments.map((a: any) => ({ ...a, id: undefined, examId: undefined, createdAt: new Date(a.createdAt) })) },
-      },
+    await prisma.$transaction(async (tx) => {
+      const made = await tx.exam.create({
+        data: {
+          ...e,
+          postedAt: e.postedAt ? new Date(e.postedAt) : null,
+          createdAt: new Date(e.createdAt),
+          refreshedAt: e.refreshedAt ? new Date(e.refreshedAt) : null,
+          questions: { create: questions.map(questionFromBundle) },
+          attachments: { create: attachments.map((a: any) => ({ ...a, id: undefined, examId: undefined, createdAt: new Date(a.createdAt) })) },
+        },
+        include: { questions: { select: { id: true, number: true } } },
+      });
+      const idOf = new Map(made.questions.map((q) => [q.number, q.id]));
+      for (const q of questions) {
+        const source = q.bank && bundled.get(keyOf(q.bank));
+        if (!source) continue;
+        const { imageHash, ...fields } = source;
+        const where = { subjectCode_matchKey: { subjectCode: source.subjectCode, matchKey: source.matchKey } };
+        const bank = (await tx.bankQuestion.findUnique({ where })) ?? (await tx.bankQuestion.create({ data: { ...fields, imageHash: imageHash ? Buffer.from(imageHash, "base64") : null } }));
+        const log = q.bank.log;
+        const map = relinkMap(log.appliedAt ? null : (JSON.parse(log.letterMap) as LetterMap), source.options, bank.options as string[]);
+        if (!map) {
+          unmatched++;
+          continue;
+        }
+        // "Đã chuyển đổi" chỉ còn đúng khi dòng dùng chính ảnh kho của đích với cùng thứ tự phương án; không thì để cutover làm lại
+        const applied = !!log.appliedAt && q.imagePath === bank.imagePath && !reorders(map);
+        const id = idOf.get(q.number)!;
+        const mirror = applied && bank.status === "OK" && bank.answer;
+        await tx.examQuestion.update({ where: { id }, data: { bankQuestionId: bank.id, ...(mirror && { answer: bank.answer }), ...(applied && bank.topic && { topic: bank.topic }) } });
+        const data = applied
+          ? { ...log, appliedAt: new Date(log.appliedAt) }
+          : log.appliedAt
+            ? { oldImagePath: q.imagePath, oldAnswer: q.answer, letterMap: JSON.stringify(map), reason: log.reason, imageMd5: await md5Of(inside(storageDir, q.imagePath)), appliedAt: null }
+            : { ...log, letterMap: JSON.stringify(map), appliedAt: null };
+        await tx.bankMergeLog.upsert({ where: { examQuestionId: id }, create: { ...data, bankQuestionId: bank.id, examQuestionId: id }, update: { ...data, bankQuestionId: bank.id } });
+      }
     });
     done++;
   }
-  console.log(`\nXong: đã thêm ${done} đề.`);
+  console.log(`\nXong: đã thêm ${done} đề.${unmatched ? ` ${unmatched} câu không nối được vào kho (phương án khác câu đã có).` : ""}`);
 }
 
 async function main() {

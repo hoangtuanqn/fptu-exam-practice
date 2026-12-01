@@ -6,6 +6,7 @@ import { answerReportRepository } from "../repositories/answer-report.repository
 import { examRepository } from "../repositories/exam.repository";
 import { explanationFeedbackRepository } from "../repositories/explanation-feedback.repository";
 import { explanationRepository } from "../repositories/explanation.repository";
+import { questionBankRepository } from "../repositories/question-bank.repository";
 import { AppError } from "../rules/error";
 import type { ConfirmFeedbackBody, ExplainFeedbackBody, ListFeedbackQuery } from "../rules/requests/explanation.request";
 import type { Actor } from "../utils/actor";
@@ -15,6 +16,7 @@ import { toMeta } from "../utils/pagination";
 import { examService } from "./exam.service";
 import { planService } from "./plan.service";
 import { walletService } from "./wallet.service";
+import { BANK_TX_TIMEOUT_MS, bankWrite } from "./question-bank-write.service";
 
 const HANDLED = "Góp ý này đã được xử lý";
 
@@ -28,9 +30,11 @@ async function withExplanations(items: AdminRow[]) {
   ]);
   const contentOf = new Map(explained.map((e) => [`${e.examId}:${e.questionNumber}`, e]));
   const questionOf = new Map(images.map((q) => [`${q.examId}:${q.number}`, q]));
-  return items.map((r) => {
-    const e = contentOf.get(`${r.examId}:${r.questionNumber}`);
+  const examCounts = await questionBankRepository.examCounts([...new Set(images.flatMap((q) => q.bankQuestionId ?? []))]);
+  return Promise.all(items.map(async (r) => {
     const q = questionOf.get(`${r.examId}:${r.questionNumber}`);
+    // Câu dùng chung chưa có bản riêng: người góp ý đọc bản của đề khác, admin cũng phải thấy đúng bản đó
+    const e = contentOf.get(`${r.examId}:${r.questionNumber}`) ?? (q?.bankQuestionId ? await explanationRepository.find(r.examId, r.questionNumber) : null);
     return {
       ...r,
       imageUrl: q ? fileUrlOf(q.imagePath) : null,
@@ -41,8 +45,9 @@ async function withExplanations(items: AdminRow[]) {
       currentAnswer: q ? normalizeAnswer(q.answer) : null,
       // Lời giải đang lưu tạo sau lần góp ý cuối: không phải bản bị chê, chỉ đóng được
       explanationStale: !r.resolvedAt && !!e && e.createdAt > r.updatedAt,
+      examCount: (q?.bankQuestionId && examCounts.get(q.bankQuestionId)) || 1, // sửa đáp án thì áp dụng cho chừng này đề
     };
-  });
+  }));
 }
 
 // 👍/👎 cho lời giải AI của một câu: chỉ người đã được xem lời giải đó mới đánh giá được (không ai đánh giá thứ mình chưa đọc)
@@ -94,6 +99,7 @@ export const explanationFeedbackService = {
       const feedback = await explanationFeedbackRepository.findForConfirm(tx, id);
       if (!feedback) throw AppError.notFound("Không tìm thấy đánh giá");
       const { userId, examId, questionNumber } = feedback;
+      const { asked, sharing } = await explanationRepository.rowsAround(tx, examId, questionNumber);
       let corrected: string | null = null;
       if (answer !== undefined) {
         const current = await examRepository.findQuestionAnswer(examId, questionNumber);
@@ -102,22 +108,24 @@ export const explanationFeedbackService = {
         if (corrected === normalizeAnswer(current.answer)) throw new AppError("Đáp án mới trùng đáp án hiện tại", undefined, { answer: "Trùng với đáp án hiện tại" });
       }
       // Người này có báo cáo đáp án đang chờ cho câu này: xử lý ở trang Báo cáo đáp án để không thưởng hai lần
-      if (await answerReportRepository.hasPending(tx, userId, examId, questionNumber)) {
+      if (await answerReportRepository.hasPending(tx, userId, asked)) {
         throw AppError.conflict("Người này đang có báo cáo đáp án cho câu này, hãy xử lý ở trang Báo cáo đáp án");
       }
       if (feedback.helpful || feedback.resolvedAt) throw AppError.conflict(HANDLED);
-      if (!(await explanationFeedbackRepository.claimExplanation(tx, examId, questionNumber, feedback.updatedAt))) {
+      const shown = await explanationRepository.find(examId, questionNumber, tx);
+      if (!shown || shown.createdAt > feedback.updatedAt || !(await explanationFeedbackRepository.claimExplanation(tx, sharing, feedback.updatedAt))) {
         throw AppError.conflict("Lời giải đã được tạo lại hoặc đã xóa, bạn chỉ có thể đóng góp ý");
       }
       const reward = corrected ? ANSWER_REPORT_REWARD : EXPLAIN_FEEDBACK_REWARD;
       if (!(await explanationFeedbackRepository.settle(tx, id, adminId, reward))) throw AppError.conflict(HANDLED);
-      await explanationFeedbackRepository.closeOthers(tx, examId, questionNumber, adminId);
-      if (corrected) await examRepository.setQuestionAnswer(tx, examId, questionNumber, corrected);
+      await explanationFeedbackRepository.closeOthers(tx, sharing, adminId);
+      // Câu dùng chung: đáp án mới áp dụng mọi đề, báo cáo khác cùng câu được đóng không thưởng
+      const examIds = corrected ? await bankWrite.setAnswer(tx, { examId, number: questionNumber, answer: corrected, closeReports: true }) : [];
       await walletService.applyChange(tx, { userId, amount: reward, type: "REPORT_REWARD", note: `Góp ý lời giải đúng: ${feedback.exam.title}, câu ${questionNumber}` });
-      return { examId, corrected };
-    });
+      return { examIds };
+    }, { timeout: BANK_TX_TIMEOUT_MS });
 
-    if (result.corrected) void realtimeHub.publishExam(result.examId); // người đang mở đề thấy đáp án mới
+    for (const examId of result.examIds) void realtimeHub.publishExam(examId); // người đang mở đề thấy đáp án mới
     const row = await explanationFeedbackRepository.findAdmin(id);
     if (!row) throw AppError.notFound("Không tìm thấy đánh giá");
     return (await withExplanations([row]))[0]!;

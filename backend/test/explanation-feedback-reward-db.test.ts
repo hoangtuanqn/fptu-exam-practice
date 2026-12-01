@@ -134,6 +134,60 @@ describe("explanation feedback reward (throwaway MySQL)", { skip: DB_TESTS_ENABL
     assert.equal((await explanationOf(8))?.content, "giai 8");
   });
 
+  // ----- câu dùng chung trong kho: hai đề cùng một câu, chỉ đề đầu có lời giải lưu sẵn
+  let shared = 0;
+  const sharedQuestion = async () => {
+    const t = `sh${++shared}`;
+    const make = (threadId: string) => m.prisma.exam.create({ data: { threadId, title: `TST102 ${threadId}`, sourceUrl: "", subjectCode: "TST102", totalQuestions: 20, answerSource: "AI", questions: { create: [{ number: 1, name: "q1", imagePath: `bank/TST102/${t}.webp`, sourceImage: "s", answer: "A" }] } }, include: { questions: true } });
+    const [first, second] = [await make(`${t}a`), await make(`${t}b`)];
+    const bank = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST102", matchKey: t, imagePath: `bank/TST102/${t}.webp`, answer: "A", answerSource: "AI", stem: "s", options: ["x", "y"], chooseCount: 1 } });
+    for (const q of [first.questions[0]!, second.questions[0]!]) {
+      await m.prisma.examQuestion.update({ where: { id: q.id }, data: { bankQuestionId: bank.id } });
+      await m.prisma.bankMergeLog.create({ data: { bankQuestionId: bank.id, examQuestionId: q.id, oldImagePath: q.imagePath, oldAnswer: "A", letterMap: "{}", reason: "text", appliedAt: new Date() } });
+    }
+    await m.prisma.questionExplanation.create({ data: { examId: first.id, questionNumber: 1, content: `chung ${t}`, model: "test" } });
+    for (const userId of [member, other]) for (const e of [first, second]) await m.prisma.explanationUnlock.create({ data: { userId, examId: e.id, price: 0, questions: 1 } });
+    await new Promise((r) => setTimeout(r, 5));
+    const dislike = async (userId: string, id: string) => {
+      await m.feedback.submit({ owner: { userId }, isAdmin: true }, userId, { examId: id, questionNumber: 1, helpful: false, reason: "WRONG", comment: "sai" });
+      return (await m.prisma.explanationFeedback.findFirstOrThrow({ where: { userId, examId: id } })).id;
+    };
+    return { first: first.id, second: second.id, bank: bank.id, dislike };
+  };
+
+  it("rewards a complaint about an explanation borrowed from another exam of the question, once for both exams", async () => {
+    const s = await sharedQuestion();
+    const [onSecond, onFirst] = [await s.dislike(member, s.second), await s.dislike(other, s.first)];
+    const listed = (await m.feedback.adminList({ page: 1, limit: 50, helpful: "down", resolved: "false" })).items.find((r) => r.id === onSecond)!;
+    assert.deepEqual([listed.explanation?.startsWith("chung"), listed.explanationStale, listed.examCount], [true, false, 2]);
+    const start = await balance(member);
+    assert.equal((await m.feedback.confirm(admin, onSecond, {})).reward, 50);
+    assert.equal(await balance(member), start + 50);
+    assert.equal(await m.prisma.questionExplanation.count({ where: { examId: { in: [s.first, s.second] } } }), 0);
+    assert.ok((await m.prisma.explanationFeedback.findUniqueOrThrow({ where: { id: onFirst } })).resolvedAt);
+    await assert.rejects(m.feedback.confirm(admin, onFirst, {}), hasStatus(409));
+  });
+
+  it("corrects a shared answer in every exam and closes other pending reports of the question unpaid", async () => {
+    const s = await sharedQuestion();
+    const report = await m.prisma.answerReport.create({ data: { examId: s.second, questionNumber: 1, userId: other, currentAnswer: "A", proposedAnswer: "B", reason: "ly do du dai" } });
+    const start = await balance(other);
+    await m.feedback.confirm(admin, await s.dislike(member, s.first), { answer: "B" });
+    const rows = await m.prisma.examQuestion.findMany({ where: { examId: { in: [s.first, s.second] } } });
+    assert.deepEqual(rows.map((r) => r.answer), ["B", "B"]);
+    assert.equal((await m.prisma.bankQuestion.findUniqueOrThrow({ where: { id: s.bank } })).answer, "B");
+    const closed = await m.prisma.answerReport.findUniqueOrThrow({ where: { id: report.id } });
+    assert.deepEqual([closed.status, closed.reward, await balance(other)], ["REJECTED", 0, start]);
+  });
+
+  it("refuses while the member has a pending report for the same question in another exam", async () => {
+    const s = await sharedQuestion();
+    const id = await s.dislike(member, s.first);
+    await m.prisma.answerReport.create({ data: { examId: s.second, questionNumber: 1, userId: member, currentAnswer: "A", proposedAnswer: "B", reason: "ly do du dai" } });
+    await assert.rejects(m.feedback.confirm(admin, id, {}), hasStatus(409));
+    assert.equal(await m.prisma.questionExplanation.count({ where: { examId: s.first } }), 1);
+  });
+
   it("asks again about a regenerated explanation and reopens the complaint", async () => {
     const id = await open(member, 7);
     await m.feedback.confirm(admin, id, {});

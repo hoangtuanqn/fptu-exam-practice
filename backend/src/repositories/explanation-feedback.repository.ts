@@ -64,17 +64,18 @@ export const explanationFeedbackRepository = {
   findForConfirm: (db: Db, id: string) =>
     db.explanationFeedback.findUnique({ where: { id }, select: { userId: true, examId: true, questionNumber: true, helpful: true, updatedAt: true, resolvedAt: true, exam: { select: { title: true } } } }),
 
-  // Cổng một người thắng: xóa đúng bản lời giải bị chê (tạo trước lần góp ý cuối). Hai giao dịch cùng câu xếp hàng ở khóa dòng này; false = đã tạo lại hoặc đã xóa
-  claimExplanation: async (db: Db, examId: string, questionNumber: number, ratedAt: Date) =>
-    (await db.questionExplanation.deleteMany({ where: { examId, questionNumber, createdAt: { lte: ratedAt } } })).count === 1,
+  // Cổng một người thắng: xóa các bản lời giải đang dùng chung tạo trước lần góp ý cuối (bản bị chê và bản sẽ hiện thay nó).
+  // Hai giao dịch cùng câu xếp hàng ở khóa dòng này; false = đã bị xóa
+  claimExplanation: async (db: Db, rows: { examId: string; questionNumber: number }[], ratedAt: Date) =>
+    (await db.questionExplanation.deleteMany({ where: { OR: rows, createdAt: { lte: ratedAt } } })).count > 0,
 
   // Chốt góp ý bằng UPDATE có điều kiện (còn là 👎 đang mở)
   settle: async (db: Db, id: string, adminId: string, reward: number) =>
     (await db.explanationFeedback.updateMany({ where: { id, helpful: false, resolvedAt: null }, data: { resolvedAt: new Date(), resolvedById: adminId, reward } })).count === 1,
 
-  // Các 👎 đang mở khác của cùng câu: lời giải đã thưởng một lần, đóng không thưởng (index exam_id, question_number)
-  closeOthers: (db: Db, examId: string, questionNumber: number, adminId: string) =>
-    db.explanationFeedback.updateMany({ where: { examId, questionNumber, helpful: false, resolvedAt: null }, data: { resolvedAt: new Date(), resolvedById: adminId } }),
+  // Các 👎 đang mở khác của cùng lời giải (kể cả từ đề khác dùng chung): đã thưởng một lần, đóng không thưởng (index exam_id, question_number)
+  closeOthers: (db: Db, rows: { examId: string; questionNumber: number }[], adminId: string) =>
+    db.explanationFeedback.updateMany({ where: { OR: rows, helpful: false, resolvedAt: null }, data: { resolvedAt: new Date(), resolvedById: adminId } }),
 
   async summary() {
     const rows = await prisma.explanationFeedback.groupBy({ by: ["helpful"], _count: { _all: true } });
