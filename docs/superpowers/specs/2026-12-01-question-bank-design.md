@@ -119,7 +119,7 @@ Không dò tự động lúc tải. Đề tải tay vẫn tạo thư mục riên
 3. Không chắc (chữ gần giống, có hình, có code): Claude nhìn cả hai ảnh rồi mới quyết; vẫn không chắc thì để thành câu kho mới.
 4. `apply`, `cutover` (máy chủ dừng, đã sao lưu), `verify`.
 
-Quy trình này chưa viết. Công cụ dò trùng ngoài repo tìm chữ đã đọc theo tên file ảnh của đề nên không đọc lại được câu đã chuyển sang `bank/`: phải so câu mới với chữ lưu trong kho.
+Quy trình ở skill `.claude/skills/bank-merge`. `bank export --new` xuất câu chưa nối kèm một bản đại diện (chữ lưu trong kho) cho mỗi câu kho cùng môn, vì ảnh đã vào `bank/` không còn tên file cũ để tìm chữ đã đọc.
 
 ### Giai đoạn 3: dọn
 

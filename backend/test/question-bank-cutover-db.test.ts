@@ -210,6 +210,27 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
     assert.deepEqual([report.rows, report.skipped, await links(two.id)], [1, [{ examQuestionId: two.questions[0]!.id, why: "picture" }], 1]);
   });
 
+  it("exports only new questions plus one bank copy per question of their subjects, carrying the stored text", async () => {
+    const { one, two } = await twoExams();
+    await cutover();
+    assert.deepEqual(await m.bank.exportRows({ onlyNew: true }), []);
+
+    const later = await exam(["B"]);
+    const other = await exam(["A"]);
+    await m.prisma.exam.update({ where: { id: other.id }, data: { subjectCode: "TST202" } });
+    await m.prisma.examQuestion.updateMany({ where: { examId: other.id }, data: { isReference: true } }); // môn không có câu mới cần dò
+    const rows = await m.bank.exportRows({ onlyNew: true });
+    const fresh = rows.filter((r) => !r.text);
+    assert.deepEqual(fresh.map((r) => r.questionId), [later.questions[0]!.id]);
+    const copies = rows.filter((r) => r.text);
+    assert.deepEqual(copies.map((r) => [r.subject, r.text, r.oldImagePath, BANK_PICTURE.test(r.imagePath)]), [
+      ["TST101", { stem: "stem k1", options: ["yes", "no"], choose: 1 }, one.questions[0]!.imagePath, true],
+      ["TST101", { stem: "stem k2", options: ["yes", "no"], choose: 1 }, one.questions[1]!.imagePath, true],
+    ]);
+    assert.ok(copies.every((r) => r.threadId === one.threadId));
+    assert.notEqual(two.id, one.id);
+  });
+
   it("writes nothing on a dry run", async () => {
     const { two } = await twoExams();
     await history(two.id);
