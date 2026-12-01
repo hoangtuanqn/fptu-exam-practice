@@ -5,6 +5,8 @@ import type { Db } from "./wallet.repository";
 // Câu được vào kho: câu hỏi thật (không phải tài liệu tham khảo) của đề đã có mã môn
 export const BANK_ELIGIBLE = { isReference: false, exam: { AND: [{ subjectCode: { not: null } }, { subjectCode: { not: "" } }] } };
 
+const ROW = { id: true, examId: true, number: true, answer: true, bankQuestionId: true } as const;
+
 const withLinks = { questions: { orderBy: { id: "asc" as const }, select: { id: true } } };
 
 export const questionBankRepository = {
@@ -45,6 +47,17 @@ export const questionBankRepository = {
   unlink: async (db: Db, ids: number[]) => {
     await db.examQuestion.updateMany({ where: { id: { in: ids } }, data: { bankQuestionId: null } });
     await db.bankMergeLog.deleteMany({ where: { examQuestionId: { in: ids } } });
+  },
+
+  // ----- ghi qua kho (question-bank-write.service)
+  row: (db: Db, examId: string, number: number) => db.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: ROW }),
+  rowsByNumbers: (db: Db, examId: string, numbers: number[]) => db.examQuestion.findMany({ where: { examId, number: { in: numbers } }, select: ROW }),
+  bankRows: (db: Db, bankQuestionIds: number[]) => db.examQuestion.findMany({ where: { bankQuestionId: { in: bankQuestionIds } }, select: ROW, orderBy: { id: "asc" } }),
+  linkedRows: (db: Db, examId: string, numbers?: number[]) => db.examQuestion.findMany({ where: { examId, bankQuestionId: { not: null }, ...(numbers && { number: { in: numbers } }) }, select: { id: true } }),
+  updateRows: (db: Db, ids: number[], data: { answer?: string; topic?: string }) => db.examQuestion.updateMany({ where: { id: { in: ids } }, data }),
+  setBankTopic: (db: Db, ids: number[], topic: string) => db.bankQuestion.updateMany({ where: { id: { in: ids } }, data: { topic } }),
+  deleteExplanations: async (db: Db, rows: { examId: string; number: number }[]) => {
+    if (rows.length) await db.questionExplanation.deleteMany({ where: { OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) } });
   },
 
   // ----- kiểm tra

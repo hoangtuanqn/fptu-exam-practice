@@ -11,6 +11,7 @@ import { fileUrlOf, toAttachmentDto } from "../utils/file-url";
 import { examRepository } from "../repositories/exam.repository";
 import { examAttachmentRepository } from "../repositories/exam-attachment.repository";
 import { questionBankRepository } from "../repositories/question-bank.repository";
+import { bankWrite } from "./question-bank-write.service";
 import { AppError } from "../rules/error";
 import { toMeta } from "../utils/pagination";
 import { aiSettingService } from "./ai-setting.service";
@@ -132,22 +133,24 @@ export const adminExamService = {
     if (unknown) throw new AppError(`Đề không có câu ${unknown.number}`);
 
     const answerChanged: number[] = [];
+    const affected = new Set([id]);
     await prisma.$transaction(async (tx) => {
       for (const c of changes) {
         const old = byNumber.get(c.number)!;
-        const data: { answer?: string; isReference?: boolean } = {};
-        if (c.answer !== undefined && c.answer !== old.answer) {
-          data.answer = c.answer;
+        if (c.isReference !== undefined && c.isReference !== old.isReference) {
+          if (c.isReference) await bankWrite.unlinkExam(tx, id, [c.number]); // trang tài liệu không thuộc kho
+          await tx.examQuestion.update({ where: { examId_number: { examId: id, number: c.number } }, data: { isReference: c.isReference } });
+        }
+        // Gửi lại đúng đáp án đang hiện của câu chờ duyệt = admin duyệt đáp án đó cho mọi đề
+        if (c.answer !== undefined && (c.answer !== old.answer || old.bankQuestion?.status === "NEEDS_REVIEW")) {
+          for (const examId of await bankWrite.setAnswer(tx, { examId: id, number: c.number, answer: c.answer })) affected.add(examId);
           answerChanged.push(c.number);
         }
-        if (c.isReference !== undefined && c.isReference !== old.isReference) data.isReference = c.isReference;
-        if (Object.keys(data).length) await tx.examQuestion.update({ where: { examId_number: { examId: id, number: c.number } }, data });
       }
-      if (answerChanged.length) await tx.questionExplanation.deleteMany({ where: { examId: id, questionNumber: { in: answerChanged } } });
       if (exam.answerSource !== "MANUAL") await tx.exam.update({ where: { id }, data: { answerSource: "MANUAL" } });
     });
     console.log(`[admin] #${adminId} sửa đề #${id}: ${answerChanged.length} đáp án, ${changes.length} câu gửi lên`);
-    void realtimeHub.publishExam(id); // người đang mở đề thấy ngay
+    for (const examId of affected) void realtimeHub.publishExam(examId); // người đang mở đề thấy ngay
     return this.detail(id);
   },
 
@@ -162,6 +165,8 @@ export const adminExamService = {
     }
     const code = subjectCode !== undefined ? subjectCode : title !== undefined ? subjectCodeFromTitle(title) : undefined;
     await examRepository.update(id, { title, kind, subjectCode: code });
+    // Đổi môn: câu của đề không còn thuộc kho môn cũ
+    if (code !== undefined && (code?.toUpperCase() ?? null) !== (exam.subjectCode?.toUpperCase() ?? null)) await prisma.$transaction((tx) => bankWrite.unlinkExam(tx, id));
     console.log(`[admin] #${adminId} sửa đề #${id}: ${[title !== undefined && "tên", kind && `loại ${kind}`, code !== undefined && `môn ${code ?? "(bỏ)"}`].filter(Boolean).join(", ")}`);
     invalidateCatalogCache(); // Kho đề hiện ngay tên/loại/môn mới
     return this.detail(id);

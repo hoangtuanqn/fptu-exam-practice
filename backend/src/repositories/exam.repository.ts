@@ -47,9 +47,6 @@ export const examRepository = {
   findQuestionAnswer: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({ where: { examId_number: { examId, number } }, select: { answer: true } }),
 
-  setQuestionAnswer: (db: Db, examId: string, number: number, answer: string) =>
-    db.examQuestion.update({ where: { examId_number: { examId, number } }, data: { answer } }),
-
   // Đáp án và ảnh của một câu (dùng để nhờ AI giải thích)
   findQuestionForExplain: (examId: string, number: number) =>
     prisma.examQuestion.findUnique({

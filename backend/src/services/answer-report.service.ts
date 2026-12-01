@@ -16,6 +16,7 @@ import { adminNoticeService } from "./admin-notice.service";
 import { badgeService } from "./badge.service";
 import { notificationService } from "./notification.service";
 import { walletService } from "./wallet.service";
+import { bankWrite } from "./question-bank-write.service";
 
 // "ACD", "a c d", "C A" -> "A C D": cùng một tập đáp án thì cùng một chuỗi (để so với đáp án đang có)
 const normalize = (answer: string) => [...new Set(answer.toUpperCase().replace(/[^A-Z]/g, "").split(""))].sort().join(" ");
@@ -98,18 +99,18 @@ export const answerReportService = {
       if (!(await answerReportRepository.review(tx, id, { status: "APPROVED", reward: ANSWER_REPORT_REWARD, reviewNote: note, reviewedById: adminId }))) {
         throw AppError.conflict("Báo cáo vừa được xử lý bởi người khác");
       }
-      await examRepository.setQuestionAnswer(tx, report.examId, report.questionNumber, report.proposedAnswer);
-      await tx.questionExplanation.deleteMany({ where: { examId: report.examId, questionNumber: report.questionNumber } }); // lời giải cũ theo đáp án cũ
+      // Câu dùng chung: đáp án áp dụng cho mọi đề, lời giải cũ bị bỏ, báo cáo khác cùng câu được đóng không thưởng thêm
+      const examIds = await bankWrite.setAnswer(tx, { examId: report.examId, number: report.questionNumber, answer: report.proposedAnswer, closeReports: true });
       const entry = await walletService.applyChange(tx, {
         userId: report.userId,
         amount: ANSWER_REPORT_REWARD,
         type: "REPORT_REWARD",
         note: `Báo cáo đáp án đúng: ${report.exam.title}, câu ${report.questionNumber}`,
       });
-      return { report, balanceAfter: entry.balanceAfter };
+      return { report, examIds, balanceAfter: entry.balanceAfter };
     });
 
-    void realtimeHub.publishExam(result.report.examId); // người đang mở đề thấy đáp án mới
+    for (const examId of result.examIds) void realtimeHub.publishExam(examId); // người đang mở đề thấy đáp án mới
     void badgeService.evaluate(result.report.userId);
     notificationService.reportApproved({
       userId: result.report.userId,

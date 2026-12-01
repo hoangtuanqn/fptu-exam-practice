@@ -22,6 +22,10 @@ const adminSelect = {
 } satisfies Prisma.AnswerReportSelect;
 
 export const answerReportRepository = {
+  /** Đóng không thưởng các báo cáo còn chờ trên những câu này (đáp án vừa được cập nhật). */
+  closePending: (db: Db, rows: { examId: string; number: number }[], note: string) =>
+    db.answerReport.updateMany({ where: { status: "PENDING", OR: rows.map((r) => ({ examId: r.examId, questionNumber: r.number })) }, data: { status: "REJECTED", reward: 0, reviewNote: note, reviewedAt: new Date() } }),
+
   create: (data: { examId: string; questionNumber: number; userId: string; currentAnswer: string; proposedAnswer: string; reason: string }) =>
     prisma.answerReport.create({ data, select: { id: true } }),
 
