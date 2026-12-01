@@ -1,5 +1,5 @@
 /**
- * Chạy ngay một lượt của việc ban đêm (jobs/similarity.cron.ts): môn có đề đổi hoặc còn ảnh chưa tính thì tính dấu vân tay
+ * Chạy ngay một lượt của việc dựng nhóm (không còn chạy tự động, chạy tay sau khi nhập đề): môn có đề đổi hoặc còn ảnh chưa tính thì tính dấu vân tay
  * (có trần mỗi lượt), tạo vector, dựng lại nhóm và tính lại thống kê. Chạy lại khi không có gì đổi thì không làm gì.
  *
  *   npm run job:similarity
