@@ -32,6 +32,8 @@ const ownsKeys = (target: EventTarget | null, root: HTMLElement | null) => {
 // Xem ảnh các trang trong lớp phủ: đếm trang, thu/phóng, xoay, tự chạy, toàn màn hình, tải, mở tab mới, mũi tên và dải ảnh nhỏ bên dưới.
 // Thu/phóng dùng chung logic với cửa sổ xem ảnh khi luyện đề: bấm vào ảnh để phóng quanh điểm bấm, đã phóng thì kéo chuột (bàn tay) để di chuyển.
 const BTN = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent";
+// Hai nút này nằm đè lên ảnh đề nền trắng: nền luôn tối (rê chuột vào thì đậm hơn và sáng viền), không dùng nền trắng mờ
+const NAV = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white shadow-lg transition hover:scale-110 hover:border-white hover:bg-black/85";
 const SLIDE_MS = 3000;
 
 export function ImageLightbox({ items, index, onIndex, onClose, discussion }: { items: LightboxItem[]; index: number; onIndex: (i: number) => void; onClose: () => void; discussion?: LightboxDiscussion }) {
@@ -151,12 +153,12 @@ export function ImageLightbox({ items, index, onIndex, onClose, discussion }: { 
             </div>
           </div>
           {index > 0 && (
-            <button type="button" onClick={() => go(index - 1)} aria-label="Ảnh trước" className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/60 hover:bg-white/20">
+            <button type="button" onClick={() => go(index - 1)} aria-label="Ảnh trước" className={`left-4 ${NAV}`}>
               <ChevronLeft size={24} />
             </button>
           )}
           {index < last && (
-            <button type="button" onClick={() => go(index + 1)} aria-label="Ảnh sau" className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/60 hover:bg-white/20">
+            <button type="button" onClick={() => go(index + 1)} aria-label="Ảnh sau" className={`right-4 ${NAV}`}>
               <ChevronRight size={24} />
             </button>
           )}
