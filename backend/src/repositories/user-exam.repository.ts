@@ -12,6 +12,9 @@ export const ownedWhere = (owner: Owner) => ({
 });
 
 export const userExamRepository = {
+  /** Mã của mọi khách đang có đề trong kho. */
+  guestIds: async () => (await prisma.userExam.findMany({ where: { guestId: { not: null } }, distinct: ["guestId"], select: { guestId: true } })).map((r) => r.guestId!),
+
   // Đã có thì bỏ qua, nhập lại cùng đề không lỗi. viaPro: mở miễn phí nhờ Pro; mua/nhập (mặc định) giữ vĩnh viễn và nâng cấp bản Pro cũ lên vĩnh viễn
   async add(owner: Owner, examId: string, db: Db = prisma, viaPro = false) {
     await db.userExam.createMany({ data: [{ ...whereOf(owner), examId, viaPro }], skipDuplicates: true });

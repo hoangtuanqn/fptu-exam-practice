@@ -2,6 +2,7 @@ import { type Request, type RequestHandler, Router } from "express";
 import { env, storageDir } from "../configs/env";
 import { AppError } from "../rules/error";
 import { examService } from "../services/exam.service";
+import { imageWatermarkService } from "../services/image-watermark.service";
 import { actorOf } from "../utils/actor";
 import { examRelPath, isValidExamFileSignature } from "../utils/exam-path";
 import { resolveInside } from "../utils/exam-zip";
@@ -22,6 +23,8 @@ const examImageLimiter = makeLimiter({
   message: "Bạn xem ảnh đề quá nhanh.",
 });
 
+const IMAGE_FILE = /\.(webp|png|jpe?g)$/i;
+
 const serve: RequestHandler = async (req, res) => {
   const info = examRelPath(req.path);
   if (!info || info === "blocked") throw AppError.notFound("Không tìm thấy tệp");
@@ -37,6 +40,12 @@ const serve: RequestHandler = async (req, res) => {
   if (!abs) throw AppError.notFound("Không tìm thấy tệp");
   // private: chỉ trình duyệt của người xem được giữ; không để proxy/CDN dùng chung bản có danh tính khác
   res.set({ "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" });
+  if (env.IMAGE_WATERMARK && IMAGE_FILE.test(abs)) {
+    const actor = actorOf(req);
+    // Không xử lý được (tệp hỏng, thiếu tệp): vẫn trả như thường để người học không bị chặn, ghi log để sửa
+    const picture = await imageWatermarkService.stamped(abs, actor.owner).catch((err: Error) => void console.error(`[watermark] ${info.rel}: ${err.message}`));
+    if (picture) return void res.type("image/webp").send(picture);
+  }
   await new Promise<void>((resolve, reject) =>
     res.sendFile(abs, { dotfiles: "deny" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy tệp")) : resolve())),
   );

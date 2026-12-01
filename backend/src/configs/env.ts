@@ -14,6 +14,8 @@ const schema = z.object({
     .transform((v) => v.replace(/\/+$/, "")),
   // Số lớp reverse proxy phía trước (Nginx = 1) để lấy đúng IP người dùng cho giới hạn tốc độ. Dev để 0
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  // "true": ảnh đề trả cho người xem được chèn mã mờ của họ (truy ra ai làm lộ). Mặc định tắt
+  IMAGE_WATERMARK: z.string().default("false").transform((v) => v === "true"),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, "JWT_SECRET cần ít nhất 32 ký tự"),
   // Access token sống ngắn (có refresh token đổi lấy cái mới); lộ token cũng chỉ dùng được trong chừng này thời gian
