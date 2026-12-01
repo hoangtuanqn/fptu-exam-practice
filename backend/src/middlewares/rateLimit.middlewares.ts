@@ -119,7 +119,7 @@ export const examLikeLimiter = makeLimiter({
 // Đếm theo tài khoản hoặc mã khách (dùng sau identify/authenticate)
 const byViewer = { keyGenerator: (req: Request) => (req.user ? `user:${req.user.id}` : `guest:${req.guestId ?? "anon"}`), validate: { keyGeneratorIpFallback: false } };
 // Xem đáp án từng câu: ôn cả đề dài vẫn đủ, gom đáp án hàng loạt thì bị chặn
-export const answerRevealLimiter = makeLimiter({ limit: 300, windowMs: 10 * 60 * 1000, message: "Bạn xem đáp án quá nhanh.", ...byViewer });
+export const answerRevealLimiter = makeLimiter({ limit: 600, windowMs: 10 * 60 * 1000, message: "Bạn xem đáp án quá nhanh.", ...byViewer });
 // Chấm bài: chấm đi chấm lại nhiều lần là cách dò đáp án
-export const gradeLimiter = makeLimiter({ limit: 40, windowMs: 10 * 60 * 1000, message: "Bạn chấm bài quá nhiều lần.", ...byViewer });
+export const gradeLimiter = makeLimiter({ limit: 80, windowMs: 10 * 60 * 1000, message: "Bạn chấm bài quá nhiều lần.", ...byViewer });
 
