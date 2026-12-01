@@ -28,7 +28,7 @@
 2. Admin replaces or deletes an exam whose question shares a bank picture: other exams still show it (Task 1).
 3. The cutover stops halfway and is run again: finished exams are not remapped twice (Task 6).
 4. An exam still being solved by AI, or never solved (`DEFAULT`), shares a question with a manually answered exam: solving it neither blanks nor overwrites the shared answer (Task 3).
-5. A user who bought an explanation in one exam is never charged again for that bank question, also under two simultaneous requests (Task 4).
+5. A user who bought an explanation in one exam opens the same question in another exam: it is charged there again, and never twice within one exam (Task 4).
 
 ---
 
@@ -89,17 +89,17 @@ Behaviour (spec table): `markPending` blanks only rows that are unlinked or whos
 - [ ] **Step 2:** Run them, they fail. **Step 3:** Implement. **Step 4:** Tests and typecheck pass.
 - [ ] **Step 5: Commit** `feat: keep shared answers when AI solves an exam`.
 
-### Task 4: Explanations and purchases follow the question
+### Task 4: Explanations follow the question, purchases stay per exam
 
 **Files:**
 - Modify: `backend/src/repositories/explanation.repository.ts`, `backend/src/services/explanation.service.ts`, `backend/src/services/explain-chat.service.ts`, `backend/src/services/explanation-feedback.service.ts`
 - Test: `backend/test/question-bank-explanation-db.test.ts`
 
-**Interfaces — Produces (same names, wider meaning):** `explanationRepository.find` returns the row's own explanation, else one saved for a row of the same bank question with the same answer. `hasPurchased(userId, examId, number)` and `purchasedNumbers(userId, examId)` count purchases and exam unlocks of any row of the same bank question. `bundleQuote` therefore prices only questions not owned.
+**Interfaces — Produces:** `explanationRepository.find` returns the row's own explanation, else one saved for a row of the same bank question with the same picture and answer. Changed on 2026-12-01 (owner's request): `hasPurchased`, `purchasedNumbers` and exam unlocks count only in the exam where they were bought.
 
-- [ ] **Step 1: Failing tests:** an explanation generated in exam 1 is returned in exam 2 without calling AI; after buying in exam 1, exam 2 lists the number as purchased and `explain` charges 0; unlocking exam 1 makes its shared questions free in exam 2 and lowers exam 2's bundle price; two simultaneous `explain` calls on exam 1 and exam 2 of one bank question charge at most once (the service takes the user row lock before checking ownership); a question with different answers is not shared.
+- [ ] **Step 1: Failing tests:** an explanation generated in exam 1 is returned in exam 2 without calling AI; a purchase or exam unlock in exam 1 gives nothing free in exam 2 and does not change its bundle price; a question with different answers does not share explanation text.
 - [ ] **Step 2:** Run them, they fail. **Step 3:** Implement; no new table. **Step 4:** Tests, existing explanation tests, typecheck pass.
-- [ ] **Step 5: Commit** `feat: share explanations and purchases per bank question`.
+- [ ] **Step 5: Commit** `feat: share explanations per bank question`.
 
 ### Task 5: Admin sees and confirms shared answers
 

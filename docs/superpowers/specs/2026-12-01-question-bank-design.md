@@ -106,7 +106,7 @@ Bảng mới (migration chỉ thêm):
 | Xoá đề | chỉ xoá dòng của đề; ảnh và câu kho giữ lại |
 | Chép đề giữa hai máy (`sync:exams`, `push:exams`) | mang theo bảng kho và ảnh kho |
 
-**Lượt đã mua:** đã mua lời giải một câu thì xem được câu kho đó ở mọi đề, không trả nữa; giá mở khoá cả đề chỉ tính các câu chưa sở hữu. Lượt mua cũ giữ nguyên, không hoàn credit.
+**Lượt đã mua** (đổi ngày 2026-12-01 theo yêu cầu chủ dự án): mua lời giải câu nào, hoặc mở khoá đề nào, thì chỉ xem được ở đúng đề đó; cùng câu gặp ở đề khác tính như câu chưa mua. Nội dung lời giải đã tạo được dùng lại giữa các đề (không gọi AI lần nữa).
 
 ### Dò kho khi tải đề (làm ngay sau giai đoạn 2)
 
@@ -147,7 +147,7 @@ Chỉ sau khi giai đoạn 2 chạy ổn: tạo câu kho riêng cho các dòng c
 
 ## Đã chốt với người dùng
 
-- Câu đã mua lời giải không phải trả lại khi gặp ở đề khác.
+- Lượt mua và mở khoá lời giải chỉ có hiệu lực ở đề đã mua.
 - Đợt này chỉ admin thấy "câu này có trong N đề", chưa hiện cho sinh viên.
 - Tải đề mới thì tự dò kho ngay (2026-12-01), không đợi chạy công cụ định kỳ.
 
