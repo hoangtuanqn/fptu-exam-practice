@@ -8,6 +8,8 @@ Ngày: 2026-12-01. Trạng thái: đã duyệt (2026-12-01). Phạm vi đợt n�
 
 Mục tiêu: mỗi môn có một kho câu hỏi; mỗi câu lưu **một lần** (một ảnh, một đáp án, một chủ đề, một lời giải); đề thi chỉ **tham chiếu** tới câu trong kho.
 
+**Luật vào kho** (chủ dự án chốt 2026-12-01): chỉ đề thi FE trắc nghiệm từ 20 câu. Các môn tiếng Anh đọc / viết / nghe (ENG, ENH, ENM, ENT, ENW), đề PE, quiz và đề dưới 20 câu không vào kho; câu đã nối trước đó được gỡ bằng `npm run bank -- release` (trả về ảnh, đáp án và chữ cái trong lịch sử của chính đề đó). Định nghĩa duy nhất: `backend/src/constants/question-bank.ts`.
+
 Số đo trên dữ liệu local (so chữ trùng khít, nên là con số tối thiểu): khoảng 1/4 ảnh câu hỏi là bản lặp; nhiều môn lặp trên 50%; khoảng 180 câu trùng đang có đáp án khác nhau giữa các đề.
 
 ## Mục tiêu / không phải mục tiêu / phản mục tiêu

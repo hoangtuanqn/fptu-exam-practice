@@ -17,6 +17,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 6. Before saying a change is done, run the checks in the `verify-changes` skill and report honestly what was and was not verified (the project has no automated tests yet).
 7. Reuse before writing: check `frontend/src/shared` and `backend/src/utils|middlewares` first (see `fepass-conventions`).
 8. Frontend and backend ship separately: keep API changes additive (see `architecture-rules`).
+9. Question bank: only FE multiple-choice exams with 20 or more questions go into it. English reading/writing/listening subjects (ENG, ENH, ENM, ENT, ENW), PE, quizzes and smaller exams never do. The one source of this rule is `backend/src/constants/question-bank.ts`; change it only when the owner asks, then run `npm run bank -- release` and `verify`.
 
 ## Skills in `.claude/skills`
 
