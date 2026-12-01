@@ -1,7 +1,11 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import { storageDir } from "../configs/env";
 import { prisma } from "../configs/prisma";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
 import type { AiAnswers, BankGroup, GroupsFile } from "../rules/requests/question-bank.request";
+import { resolveInside } from "../utils/exam-zip";
 import { letterMapOf, mapAnswer, resolveBankAnswer, type LetterMap } from "../utils/question-bank";
 
 /** Một câu trong questions.json: đầu vào của công cụ dò câu trùng. */
@@ -29,6 +33,7 @@ export interface ApplyReport {
   created: number; // câu mới trong kho
   linked: number; // câu của đề vừa được nối
   unchanged: number; // nhóm không có gì phải ghi
+  detached: number[]; // câu của đề bị gỡ liên kết vì ảnh hoặc môn đã đổi sau khi nối
   skipped: { key: string; why: SkipReason }[];
   needsReview: ReviewItem[];
 }
@@ -45,7 +50,7 @@ interface GroupResult {
 const letter = (i: number) => String.fromCharCode(65 + i);
 const index = (l: string) => l.charCodeAt(0) - 65;
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
-const isPermutation = (order: number[], n: number) => order.length === n && new Set(order).size === n && order.every((v) => v < n);
+const isPermutation = (order: number[], n: number) => order.length === n && new Set(order).size === n && order.every((v) => v >= 0 && v < n);
 const TX_TIMEOUT_MS = 30_000;
 
 /** Đáp án của một bản đổi sang chữ cái khác; chữ không có trên ảnh (dữ liệu sai) thì bản đó không được tính. */
@@ -56,6 +61,32 @@ const mapped = (answer: string, map: LetterMap) => {
     return "";
   }
 };
+
+/** Dấu nội dung của ảnh đang lưu; null = không đọc được. */
+async function fileMd5(imagePath: string) {
+  const abs = resolveInside(storageDir, imagePath);
+  return abs ? fs.readFile(abs).then((b) => createHash("md5").update(b).digest("hex"), () => null) : null;
+}
+
+/** Đáp án viết theo thứ tự phương án `from` đổi sang thứ tự `to`, ghép theo chữ của phương án; không ghép được thì rỗng. */
+function remapByText(answer: string, from: string[], to: string[]) {
+  if (from.length !== to.length) return "";
+  const order = from.map((o) => to.indexOf(o));
+  return isPermutation(order, to.length) ? mapped(answer, letterMapOf(order)) : "";
+}
+
+/** Câu đã nối nhưng ảnh (đường dẫn hoặc nội dung) hay môn đã đổi: liên kết cũ không còn đúng. */
+async function staleLinks() {
+  const [linked, logs] = await Promise.all([repo.linkedWithSubjects(), repo.allLogs()]);
+  const logOf = new Map(logs.map((l) => [l.examQuestionId, l]));
+  const stale: { id: number; why: "picture" | "subject" }[] = [];
+  for (const q of linked) {
+    const log = logOf.get(q.id);
+    if (q.exam.subjectCode?.toUpperCase() !== q.bankQuestion!.subjectCode) stale.push({ id: q.id, why: "subject" });
+    else if (log && (log.oldImagePath !== q.imagePath || (log.imageMd5 && (await fileMd5(q.imagePath)) !== log.imageMd5))) stale.push({ id: q.id, why: "picture" });
+  }
+  return { linked, logOf, stale };
+}
 
 const mostCommon = (values: (string | null)[]) => {
   const counts = new Map<string, number>();
@@ -79,12 +110,13 @@ function candidatesOf(group: BankGroup, members: Map<number, Member>) {
 }
 
 /** Ghi một nhóm (hoặc chỉ tính, khi dryRun). `elsewhere` = câu của đề -> khoá nhóm trong cùng tệp, để không cho hai nhóm ghi một câu kho. */
-async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Map<number, string>, dryRun: boolean): Promise<GroupResult> {
-  const members = new Map((await repo.members(db, group.members.map((m) => m.questionId))).map((q) => [q.id, q]));
+async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Map<number, string>, stale: Set<number>, dryRun: boolean): Promise<GroupResult> {
+  const found = await repo.members(db, group.members.map((m) => m.questionId));
+  const members = new Map(found.map((q) => [q.id, stale.has(q.id) ? { ...q, bankQuestionId: null } : q]));
   for (const m of group.members) {
     const row = members.get(m.questionId);
     if (!row) return { skipped: "missing-question" };
-    if (row.imagePath !== m.imagePath) return { skipped: "image-changed" };
+    if (row.imagePath !== m.imagePath || (await fileMd5(row.imagePath)) !== m.imageMd5) return { skipped: "image-changed" };
     if (row.exam.subjectCode?.toUpperCase() !== group.subject) return { skipped: "wrong-subject" };
   }
   const n = group.options.length;
@@ -92,7 +124,8 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
 
   const linkedIds = [...new Set(group.members.flatMap((m) => members.get(m.questionId)!.bankQuestionId ?? []))];
   if (linkedIds.length > 1) return { skipped: "regroup" };
-  const bank = linkedIds.length ? await repo.findById(db, linkedIds[0]!) : await repo.findByKey(db, group.subject, group.key);
+  const row = linkedIds.length ? await repo.findById(db, linkedIds[0]!) : await repo.findByKey(db, group.subject, group.key);
+  const bank = row && { ...row, questions: row.questions.filter((q) => !stale.has(q.id)) };
   if (bank && (bank.subjectCode !== group.subject || bank.questions.some((q) => (elsewhere.get(q.id) ?? group.key) !== group.key))) return { skipped: "regroup" };
 
   // Câu kho đã có đề trỏ tới giữ nguyên ảnh và thứ tự phương án: đổi chữ cái của nhóm sang chữ cái trong kho
@@ -118,12 +151,18 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
     return { answer: mapped(row.answer, letterMapOf(orderInBank(m.order))), source: row.exam.answerSource };
   });
   const resolved = resolveBankAnswer(copies);
-  let next = { answer: resolved.answer, answerSource: resolved.source as string, status: "OK" };
+  // Chọn đáp án sửa tay bị số đông phản đối, hoặc có đáp án thật mà không chữ nào nằm trên ảnh: để người xem lại
+  const unusable = !resolved.answer && [...members.values()].some((m) => m.answer.trim() && (m.exam.answerSource === "MANUAL" || m.exam.answerSource === "AI"));
+  let next = { answer: resolved.answer, answerSource: resolved.source as string, status: resolved.doubt || unusable ? "NEEDS_REVIEW" : "OK" };
   let review: ReviewItem | undefined;
   if (resolved.conflict) {
-    const given = ai[group.key] ? mapped(ai[group.key]!.answer, letterMapOf(toBank)) : "";
+    const solved = ai[group.key] ? remapByText(ai[group.key]!.answer, ai[group.key]!.options, group.options) : "";
+    const given = solved ? mapped(solved, letterMapOf(toBank)) : "";
+    // Đáp án AI đã giữ viết theo phương án của câu kho: câu kho không còn đề nào sẽ nhận thứ tự mới nên phải đổi chữ theo
+    const earlier = bank && bank.status === "NEEDS_REVIEW" && bank.answerSource === "AI" && bank.answer ? bank.answer : "";
+    const kept = earlier && !pinned ? remapByText(earlier, bank!.options as string[], group.options) : earlier;
     if (given) next = { answer: given, answerSource: "AI", status: "NEEDS_REVIEW" };
-    else if (bank && bank.status === "NEEDS_REVIEW" && bank.answerSource === "AI" && bank.answer) next = { answer: bank.answer, answerSource: "AI", status: "NEEDS_REVIEW" };
+    else if (kept) next = { answer: kept, answerSource: "AI", status: "NEEDS_REVIEW" };
     else {
       next = { answer: "", answerSource: "DEFAULT", status: "NEEDS_REVIEW" };
       const canonical = group.members.find((m) => m.questionId === group.canonical)!;
@@ -137,14 +176,18 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
   const fresh = group.members.filter((m) => members.get(m.questionId)!.bankQuestionId === null);
   const same = !!bank && fresh.length === 0 && bank.answer === next.answer && bank.answerSource === next.answerSource && bank.status === next.status && bank.topic === topic;
   const result: GroupResult = { created: !bank, linked: fresh.length, unchanged: same, review };
-  if (dryRun || same) return result;
+  if (dryRun) return result;
+  // Liên kết ghi trước khi có cột dấu nội dung ảnh: bổ sung dấu cho nhật ký (không tính là thay đổi)
+  const logged = new Map((await repo.logs(db, group.members.map((m) => m.questionId))).map((l) => [l.examQuestionId, l]));
+  for (const m of group.members) if (members.get(m.questionId)!.bankQuestionId !== null && logged.get(m.questionId)?.imageMd5 === null) await repo.setLogMd5(db, m.questionId, m.imageMd5);
+  if (same) return result;
 
   const data = { ...next, topic, ...(pinned ? {} : picture) };
   const bankId = bank ? (await repo.update(db, bank.id, data), bank.id) : (await repo.create(db, { ...picture, ...data, subjectCode: group.subject, matchKey: group.key })).id;
   for (const m of fresh) {
     const row = members.get(m.questionId)!;
     await repo.link(db, row.id, bankId);
-    await repo.saveLog(db, { bankQuestionId: bankId, examQuestionId: row.id, oldImagePath: row.imagePath, oldAnswer: row.answer, letterMap: JSON.stringify(letterMapOf(orderInBank(m.order))), reason: m.reason });
+    await repo.saveLog(db, { bankQuestionId: bankId, examQuestionId: row.id, oldImagePath: row.imagePath, oldAnswer: row.answer, letterMap: JSON.stringify(letterMapOf(orderInBank(m.order))), reason: m.reason, imageMd5: m.imageMd5 });
   }
   return result;
 }
@@ -157,10 +200,13 @@ export const questionBankService = {
 
   /** Ghi các nhóm vào kho, mỗi nhóm một transaction: dừng giữa chừng rồi chạy lại thì làm tiếp. Chỉ ghi cột bank_question_id của đề. */
   async apply(file: GroupsFile, ai: AiAnswers, { dryRun }: { dryRun: boolean }): Promise<ApplyReport> {
-    const report: ApplyReport = { created: 0, linked: 0, unchanged: 0, skipped: [], needsReview: [] };
+    const detached = (await staleLinks()).stale.map((s) => s.id).sort((a, b) => a - b);
+    const report: ApplyReport = { created: 0, linked: 0, unchanged: 0, detached, skipped: [], needsReview: [] };
+    const stale = new Set(detached);
+    if (!dryRun && detached.length) await prisma.$transaction((tx) => repo.unlink(tx, detached), { timeout: TX_TIMEOUT_MS });
     const elsewhere = new Map(file.groups.flatMap((g) => g.members.map((m) => [m.questionId, g.key] as const)));
     for (const group of file.groups) {
-      const r = dryRun ? await applyGroup(prisma, group, ai, elsewhere, true) : await prisma.$transaction((tx) => applyGroup(tx, group, ai, elsewhere, false), { timeout: TX_TIMEOUT_MS });
+      const r = dryRun ? await applyGroup(prisma, group, ai, elsewhere, stale, true) : await prisma.$transaction((tx) => applyGroup(tx, group, ai, elsewhere, stale, false), { timeout: TX_TIMEOUT_MS });
       if (r.skipped) {
         report.skipped.push({ key: group.key, why: r.skipped });
         continue;
@@ -174,14 +220,16 @@ export const questionBankService = {
   },
 
   async verify() {
-    const [eligible, linked, orphans, logs] = await Promise.all([repo.eligibleQuestions(), repo.linkedWithSubjects(), repo.unlinkedBankIds(), repo.loggedPairs()]);
+    const [eligible, unused, links] = await Promise.all([repo.eligibleQuestions(), repo.countUnusedBank(), staleLinks()]);
+    const { linked, logOf, stale } = links;
     const unlinked = eligible.filter((q) => q.bankQuestionId === null).map((q) => q.id);
-    const logged = new Set(logs.map((l) => `${l.examQuestionId}:${l.bankQuestionId}`));
+    const changed = new Set(stale.filter((s) => s.why === "picture").map((s) => s.id));
     const problems = [
       ...linked.filter((q) => q.exam.subjectCode?.toUpperCase() !== q.bankQuestion!.subjectCode).map((q) => `exam question ${q.id}: subject differs from bank question ${q.bankQuestionId}`),
-      ...orphans.map((b) => `bank question ${b.id}: no exam question links to it`),
-      ...linked.filter((q) => !logged.has(`${q.id}:${q.bankQuestionId}`)).map((q) => `exam question ${q.id}: linked without a merge log row`),
+      ...linked.filter((q) => changed.has(q.id)).map((q) => `exam question ${q.id}: picture changed since it was linked`),
+      ...linked.filter((q) => logOf.get(q.id)?.bankQuestionId !== q.bankQuestionId).map((q) => `exam question ${q.id}: linked without a merge log row`),
     ];
-    return { eligible: eligible.length, linked: eligible.length - unlinked.length, unlinked, problems };
+    // Câu kho không còn đề nào trỏ tới được giữ lại (xoá đề, đổi ảnh): chỉ đếm, không phải lỗi
+    return { eligible: eligible.length, linked: eligible.length - unlinked.length, unlinked, unused, problems };
   },
 };

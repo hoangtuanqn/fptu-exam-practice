@@ -1,12 +1,27 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { createThrowawayDb, DB_SKIP_REASON, DB_TESTS_ENABLED, type ThrowawayDb } from "./helpers/test-db";
 
 // Kho câu hỏi với MySQL thật trên database dùng một lần (TEST_DB=1). Module đụng DB được import động sau khi đổi DATABASE_URL.
+// Ảnh thật trong thư mục tạm: apply so nội dung ảnh, không chỉ đường dẫn
+const STORAGE = fs.mkdtempSync(path.join(os.tmpdir(), "fepass-bank-"));
+process.env.STORAGE_DIR = STORAGE;
+const draw = (rel: string, content = rel) => {
+  const abs = path.join(STORAGE, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content);
+};
+const md5 = (rel: string) => createHash("md5").update(fs.readFileSync(path.join(STORAGE, rel))).digest("hex");
+
 const load = async () => ({
   prisma: (await import("../src/configs/prisma")).prisma,
   bank: (await import("../src/services/question-bank.service")).questionBankService,
   admin: (await import("../src/services/admin.exam.service")).adminExamService,
+  exams: (await import("../src/repositories/exam.repository")).examRepository,
 });
 type Mods = Awaited<ReturnType<typeof load>>;
 
@@ -19,7 +34,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
   /** Một đề mới: câu thứ i có số i + 1 và ảnh riêng của đề. */
   const exam = async (subjectCode: string | null, answerSource: string, questions: Q[]) => {
     const threadId = `t${++threads}`;
-    return m.prisma.exam.create({
+    const made = await m.prisma.exam.create({
       data: {
         threadId,
         title: `${subjectCode ?? "none"} ${threadId}`,
@@ -33,6 +48,8 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
       },
       include: { questions: { orderBy: { number: "asc" } } },
     });
+    for (const q of made.questions) draw(q.imagePath);
+    return made;
   };
 
   before(async () => {
@@ -46,6 +63,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
   after(async () => {
     await m?.prisma.$disconnect();
     await db?.drop();
+    fs.rmSync(STORAGE, { recursive: true, force: true });
   });
 
   it("exports only real questions of exams that have a subject, with the subject upper-cased", async () => {
@@ -58,7 +76,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
 
   // ----- apply + verify
   type Row = { id: number; imagePath: string };
-  const member = (q: Row, order: number[] = [0, 1], reason = "text") => ({ questionId: q.id, imagePath: q.imagePath, order, reason });
+  const member = (q: Row, order: number[] = [0, 1], reason = "text") => ({ questionId: q.id, imagePath: q.imagePath, imageMd5: fs.existsSync(path.join(STORAGE, q.imagePath)) ? md5(q.imagePath) : "0".repeat(32), order, reason });
   const group = (key: string, members: ReturnType<typeof member>[], extra: Record<string, unknown> = {}) => ({ key, subject: "TST101", canonical: members[0]!.questionId, stem: `stem ${key}`, options: ["yes", "no"], choose: 1, members, ...extra });
   const file = (...groups: ReturnType<typeof group>[]) => ({ version: 1 as const, groups }) as never;
   const apply = (f: never, ai: Record<string, unknown> = {}, dryRun = false) => m.bank.apply(f, ai as never, { dryRun });
@@ -89,7 +107,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const r1 = await apply(f);
     assert.deepEqual(r1.needsReview, [{ key: "k1", subject: "TST101", imagePath: a.imagePath, options: ["yes", "no"], choose: 1, candidates: [{ answer: "A", source: "AI", exams: 1 }, { answer: "B", source: "AI", exams: 1 }] }]);
     assert.deepEqual(pick((await banks())[0]!), ["", "DEFAULT", "NEEDS_REVIEW"]);
-    const r2 = await apply(f, { k1: { answer: "B", reason: "slide", source: "course" } });
+    const r2 = await apply(f, { k1: { answer: "B", reason: "slide", source: "course", options: ["yes", "no"] } });
     assert.deepEqual(r2.needsReview, []);
     assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
     const r3 = await apply(f);
@@ -101,7 +119,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const a = await first("TST101", "AI", { answer: "A" });
     const b = await first("TST101", "AI", { answer: "B" });
     const f = file(group("k1", [member(a), member(b)]));
-    await apply(f, { k1: { answer: "B", reason: "r", source: "s" } });
+    await apply(f, { k1: { answer: "B", reason: "r", source: "s", options: ["yes", "no"] } });
     await m.prisma.examQuestion.update({ where: { id: b.id }, data: { answer: "A" } });
     await apply(f);
     assert.deepEqual(pick((await banks())[0]!), ["A", "AI", "OK"]);
@@ -191,19 +209,95 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     assert.ok(detail.questions.every((q) => !("bankQuestion" in q)));
   });
 
+  it("skips a copy found by key whose options are not the stored ones", async () => {
+    const a = await first("TST101", "AI");
+    await apply(file(group("k1", [member(a)])));
+    const b = await first("TST101", "AI");
+    assert.deepEqual((await apply(file(group("k1", [member(b)], { options: ["maybe", "yes"] })))).skipped, [{ key: "k1", why: "regroup" }]);
+  });
+
   it("verify passes after a full run and names what is wrong otherwise", async () => {
     const a = await first("TST101", "AI");
     const b = await first("TST101", "AI");
     await apply(file(group("k1", [member(a)])));
     const partial = await m.bank.verify();
-    assert.deepEqual([partial.eligible, partial.linked, partial.unlinked, partial.problems], [2, 1, [b.id], []]);
+    assert.deepEqual([partial.eligible, partial.linked, partial.unlinked, partial.problems, partial.unused], [2, 1, [b.id], [], 0]);
     await apply(file(group("k1", [member(a)]), group("k2", [member(b)])));
-    assert.deepEqual(await m.bank.verify(), { eligible: 2, linked: 2, unlinked: [], problems: [] });
+    assert.deepEqual(await m.bank.verify(), { eligible: 2, linked: 2, unlinked: [], unused: 0, problems: [] });
     await m.prisma.bankMergeLog.deleteMany({ where: { examQuestionId: a.id } });
     await m.prisma.exam.updateMany({ where: { questions: { some: { id: b.id } } }, data: { subjectCode: "OTH101" } });
     await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: "orphan", imagePath: "x", answerSource: "DEFAULT", stem: "", options: [], chooseCount: 1 } });
-    const { problems } = await m.bank.verify();
-    assert.equal(problems.length, 3);
-    for (const word of [/subject/, /no exam question/, /merge log/]) assert.ok(problems.some((p) => word.test(p)), String(word));
+    const { problems, unused } = await m.bank.verify();
+    assert.equal(unused, 1); // a bank question without exams is kept, not an error
+    assert.equal(problems.length, 2);
+    for (const word of [/subject/, /merge log/]) assert.ok(problems.some((p) => word.test(p)), String(word));
+  });
+
+  // ----- after linking: pictures change, answers come from elsewhere
+  it("detaches a question whose picture was replaced and never takes its answer", async () => {
+    const a = await first("TST101", "MANUAL", { answer: "A" });
+    await apply(file(group("k1", [member(a)])));
+    draw("exams/new/Q.webp", "another question");
+    await m.prisma.examQuestion.update({ where: { id: a.id }, data: { imagePath: "exams/new/Q.webp", answer: "B" } });
+    assert.match((await m.bank.verify()).problems.join(), /picture changed/);
+    const r = await apply(file(group("k2", [member({ id: a.id, imagePath: "exams/new/Q.webp" })], { options: ["left", "right"] })));
+    assert.deepEqual([r.detached, r.created, r.linked, r.skipped], [[a.id], 1, 1, []]);
+    const [old, fresh] = await banks();
+    assert.deepEqual([old!.answer, old!.questions.length, fresh!.matchKey, fresh!.answer], ["A", 0, "k2", "B"]);
+    assert.deepEqual((await m.bank.verify()).problems, []);
+  });
+
+  it("does not let a copy overwritten in place rewrite the other copies' answer", async () => {
+    const a = await first("TST101", "AI", { answer: "A" });
+    const b = await first("TST101", "AI", { answer: "A" });
+    await apply(file(group("k1", [member(a), member(b)])));
+    draw(a.imagePath, "same question, options swapped on the picture");
+    await m.prisma.examQuestion.update({ where: { id: a.id }, data: { answer: "B" } });
+    const r = await apply(file(group("k1", [member(a, [1, 0]), member(b)], { canonical: b.id })));
+    assert.deepEqual([r.detached, r.linked, r.skipped], [[a.id], 1, []]);
+    assert.deepEqual(pick((await banks())[0]!), ["A", "AI", "OK"]);
+  });
+
+  it("skips a picture that changed between export and apply, even under the same name", async () => {
+    const a = await first("TST101", "AI");
+    const g = group("k1", [member(a)]);
+    draw(a.imagePath, "redrawn");
+    assert.deepEqual((await apply(file(g))).skipped, [{ key: "k1", why: "image-changed" }]);
+  });
+
+  it("unlinks a question when the admin uploads a new picture for it", async () => {
+    const e = await exam("TST101", "AI", [{}]);
+    const q = e.questions[0]!;
+    await apply(file(group("k1", [member(q)])));
+    await m.exams.saveUploadedQuestions(m.prisma, e.id, [{ number: 1, name: "Q1", imagePath: "exams/x/Q1-new.webp" }], [1], []);
+    assert.equal((await m.prisma.examQuestion.findUniqueOrThrow({ where: { id: q.id } })).bankQuestionId, null);
+  });
+
+  it("reads an AI answer through the option texts it was given for", async () => {
+    const a = await first("TST101", "AI", { answer: "A" });
+    const b = await first("TST101", "AI", { answer: "B" });
+    const f = file(group("k1", [member(a), member(b)]));
+    await apply(f, { k1: { answer: "A", reason: "r", source: "s", options: ["no", "yes"] } }); // "A" meant "no"
+    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+    const r = await apply(f, { k1: { answer: "A", reason: "r", source: "s", options: ["maybe", "yes"] } });
+    assert.deepEqual([pick((await banks())[0]!), r.needsReview], [["B", "AI", "NEEDS_REVIEW"], []]); // unusable answer: the stored one stays
+  });
+
+  it("moves a kept AI answer with its option when an unused bank question is adopted again", async () => {
+    const a = await first("TST101", "AI", { answer: "A" });
+    const b = await first("TST101", "AI", { answer: "B" });
+    await apply(file(group("k1", [member(a), member(b)])), { k1: { answer: "A", reason: "r", source: "s", options: ["yes", "no"] } });
+    await m.prisma.exam.deleteMany();
+    const c = await first("TST101", "AI", { answer: "A" });
+    const d = await first("TST101", "AI", { answer: "B" });
+    await apply(file(group("k1", [member(c), member(d)], { options: ["no", "yes"] })));
+    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+  });
+
+  it("flags an outvoted manual answer and an answer no picture letter can hold", async () => {
+    const [a, b, c] = [await first("TST101", "MANUAL", { answer: "B" }), await first("TST101", "AI", { answer: "A" }), await first("TST101", "AI", { answer: "A" })];
+    const d = await first("TST101", "MANUAL", { answer: "E" });
+    await apply(file(group("k1", [member(a), member(b), member(c)]), group("k2", [member(d)])));
+    assert.deepEqual((await banks()).map(pick), [["B", "MANUAL", "NEEDS_REVIEW"], ["", "DEFAULT", "NEEDS_REVIEW"]]);
   });
 });

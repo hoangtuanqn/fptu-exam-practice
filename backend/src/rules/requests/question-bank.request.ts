@@ -7,6 +7,7 @@ const MAX_OPTIONS = 12;
 const member = z.object({
   questionId: z.number().int().positive(),
   imagePath: z.string().min(1).max(255),
+  imageMd5: z.string().min(1).max(300), // nội dung ảnh lúc dò nhóm
   order: z.array(z.number().int().min(0)).max(MAX_OPTIONS),
   reason: z.enum(["single", "bytes", "text", "ai"]),
 });
@@ -22,7 +23,7 @@ const group = z.object({
 });
 
 export const groupsFileSchema = z.object({ version: z.literal(1), groups: z.array(group) });
-export const aiAnswersSchema = z.record(z.string(), z.object({ answer: z.string().regex(/^[A-L]( [A-L])*$/), reason: z.string(), source: z.string() }));
+export const aiAnswersSchema = z.record(z.string(), z.object({ answer: z.string().regex(/^[A-L]( [A-L])*$/), reason: z.string(), source: z.string(), options: z.array(z.string()).max(MAX_OPTIONS) }));
 
 export type BankGroup = z.infer<typeof group>;
 export type GroupsFile = z.infer<typeof groupsFileSchema>;

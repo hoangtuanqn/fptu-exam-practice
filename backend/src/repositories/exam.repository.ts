@@ -276,7 +276,7 @@ export const examRepository = {
     await db.$executeRaw`
       INSERT INTO exam_questions (exam_id, number, name, image_path, source_image, answer)
       VALUES ${Prisma.join(values)} AS new
-      ON DUPLICATE KEY UPDATE image_path = new.image_path, source_image = new.source_image, image_hash = NULL`;
+      ON DUPLICATE KEY UPDATE image_path = new.image_path, source_image = new.source_image, image_hash = NULL, bank_question_id = NULL`;
     if (answers.length) {
       const cases = answers.map(([n, a]) => Prisma.sql`WHEN ${n} THEN ${a}`);
       await db.$executeRaw`UPDATE exam_questions SET answer = CASE number ${Prisma.join(cases, " ")} END WHERE exam_id = ${examId} AND number IN (${Prisma.join(answers.map(([n]) => n))})`;

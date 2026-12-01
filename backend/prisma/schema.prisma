@@ -377,6 +377,7 @@ model BankMergeLog {
   oldAnswer      String   @map("old_answer") @db.VarChar(20)
   letterMap      String   @map("letter_map") @db.VarChar(120) // JSON object: letter on the exam's picture -> letter on the bank picture
   reason         String   @db.VarChar(10)
+  imageMd5       String?  @map("image_md5") @db.Char(32) // content of the picture at linking time; null = linked before this column
   createdAt      DateTime @default(now()) @map("created_at")
 
   bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)

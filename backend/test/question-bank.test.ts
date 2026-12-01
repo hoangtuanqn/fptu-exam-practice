@@ -65,7 +65,8 @@ describe("resolveBankAnswer", () => {
   });
 
   it("takes the one manual answer over the majority", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["A", "AI"], ["A", "AI"])), { answer: "B", source: "MANUAL", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["A", "AI"], ["A", "AI"])), { answer: "B", source: "MANUAL", conflict: false, doubt: true });
+    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["B", "AI"], ["A", "AI"])), { answer: "B", source: "MANUAL", conflict: false });
   });
 
   it("takes a clear majority when nothing is manual", () => {

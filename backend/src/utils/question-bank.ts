@@ -45,6 +45,7 @@ export interface BankAnswer {
   answer: string;
   source: "MANUAL" | "AI" | "DEFAULT";
   conflict: boolean;
+  doubt?: true; // đáp án sửa tay được chọn dù ít bản hơn một đáp án khác: người cần xem lại
 }
 
 const COUNTED = new Set(["MANUAL", "AI"]); // DEFAULT là đáp án tạm, PENDING và FAILED chưa có đáp án thật
@@ -65,7 +66,11 @@ export function resolveBankAnswer(copies: readonly AnswerCopy[]): BankAnswer {
     return texts.size === 1 ? [...texts][0]! : key;
   };
   if (votes.size === 1) return { answer: written(counted[0]!.answer), source: manual.size ? "MANUAL" : "AI", conflict: false };
-  if (manual.size === 1) return { answer: written([...manual][0]!), source: "MANUAL", conflict: false };
+  if (manual.size === 1) {
+    const key = [...manual][0]!;
+    const outvoted = Math.max(...votes.values()) > votes.get(key)!;
+    return { answer: written(key), source: "MANUAL", conflict: false, ...(outvoted && { doubt: true as const }) };
+  }
   if (manual.size === 0) {
     const [first, second] = [...votes.entries()].sort((a, b) => b[1] - a[1]);
     if (first![1] > second![1]) return { answer: written(first![0]), source: "AI", conflict: false };

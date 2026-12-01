@@ -36,10 +36,11 @@ async function main() {
     if (out) await fs.writeFile(out, JSON.stringify(report, null, 1));
     const why = new Map<string, number>();
     for (const s of report.skipped) why.set(s.why, (why.get(s.why) ?? 0) + 1);
-    console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${file.groups.length} nhóm: ${report.created} câu kho mới, ${report.linked} câu của đề được nối, ${report.unchanged} nhóm không đổi, ${report.needsReview.length} nhóm cần giải đáp án, ${report.skipped.length} nhóm bỏ qua${why.size ? ` (${[...why].map(([k, n]) => `${k}: ${n}`).join(", ")})` : ""}`);
+    console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${file.groups.length} nhóm: ${report.created} câu kho mới, ${report.linked} câu của đề được nối, ${report.unchanged} nhóm không đổi, ${report.detached.length} câu bị gỡ liên kết vì ảnh hoặc môn đã đổi, ${report.needsReview.length} nhóm cần giải đáp án, ${report.skipped.length} nhóm bỏ qua${why.size ? ` (${[...why].map(([k, n]) => `${k}: ${n}`).join(", ")})` : ""}`);
   } else if (mode === "verify") {
     const r = await questionBankService.verify();
     console.log(`Câu thuộc diện vào kho: ${r.eligible}, đã nối: ${r.linked}, chưa nối: ${r.unlinked.length}${r.unlinked.length ? ` (${r.unlinked.slice(0, 20).join(", ")}${r.unlinked.length > 20 ? "..." : ""})` : ""}`);
+    console.log(`Câu kho không còn đề nào dùng (được giữ lại): ${r.unused}`);
     console.log(`Lỗi: ${r.problems.length}`);
     for (const p of r.problems.slice(0, 50)) console.log(`  ${p}`);
     if (r.unlinked.length || r.problems.length) process.exitCode = 1;
