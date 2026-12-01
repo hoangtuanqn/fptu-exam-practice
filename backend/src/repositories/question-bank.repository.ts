@@ -1,13 +1,39 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../configs/prisma";
+import type { Db } from "./wallet.repository";
 
 // Câu được vào kho: câu hỏi thật (không phải tài liệu tham khảo) của đề đã có mã môn
 export const BANK_ELIGIBLE = { isReference: false, exam: { AND: [{ subjectCode: { not: null } }, { subjectCode: { not: "" } }] } };
+
+const withLinks = { questions: { orderBy: { id: "asc" as const }, select: { id: true } } };
 
 export const questionBankRepository = {
   eligibleQuestions: () =>
     prisma.examQuestion.findMany({
       where: BANK_ELIGIBLE,
       orderBy: { id: "asc" },
-      select: { id: true, number: true, imagePath: true, exam: { select: { threadId: true, subjectCode: true, createdAt: true } } },
+      select: { id: true, number: true, imagePath: true, bankQuestionId: true, exam: { select: { threadId: true, subjectCode: true, createdAt: true } } },
     }),
+
+  members: (db: Db, ids: number[]) =>
+    db.examQuestion.findMany({
+      where: { ...BANK_ELIGIBLE, id: { in: ids } },
+      select: { id: true, examId: true, imagePath: true, answer: true, topic: true, imageHash: true, bankQuestionId: true, exam: { select: { subjectCode: true, answerSource: true } } },
+    }),
+
+  findById: (db: Db, id: number) => db.bankQuestion.findUnique({ where: { id }, include: withLinks }),
+  findByKey: (db: Db, subjectCode: string, matchKey: string) => db.bankQuestion.findUnique({ where: { subjectCode_matchKey: { subjectCode, matchKey } }, include: withLinks }),
+  logs: (db: Db, examQuestionIds: number[]) => db.bankMergeLog.findMany({ where: { examQuestionId: { in: examQuestionIds } } }),
+
+  create: (db: Db, data: Prisma.BankQuestionCreateInput) => db.bankQuestion.create({ data, select: { id: true } }),
+  update: (db: Db, id: number, data: Prisma.BankQuestionUpdateInput) => db.bankQuestion.update({ where: { id }, data, select: { id: true } }),
+  link: (db: Db, examQuestionId: number, bankQuestionId: number) => db.examQuestion.update({ where: { id: examQuestionId }, data: { bankQuestionId }, select: { id: true } }),
+  // Dòng nhật ký cũ của cùng câu (nối, gỡ rồi nối lại) được ghi đè
+  saveLog: (db: Db, data: Omit<Prisma.BankMergeLogUncheckedCreateInput, "id" | "createdAt">) =>
+    db.bankMergeLog.upsert({ where: { examQuestionId: data.examQuestionId }, create: data, update: data, select: { id: true } }),
+
+  // ----- kiểm tra sau khi ghi
+  linkedWithSubjects: () => prisma.examQuestion.findMany({ where: { bankQuestionId: { not: null } }, select: { id: true, bankQuestionId: true, exam: { select: { subjectCode: true } }, bankQuestion: { select: { subjectCode: true } } } }),
+  unlinkedBankIds: () => prisma.bankQuestion.findMany({ where: { questions: { none: {} } }, select: { id: true } }),
+  loggedPairs: () => prisma.bankMergeLog.findMany({ select: { examQuestionId: true, bankQuestionId: true } }),
 };
