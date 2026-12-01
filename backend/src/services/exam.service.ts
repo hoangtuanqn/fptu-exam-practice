@@ -16,8 +16,18 @@ import { storageDir } from "../configs/env";
 import { resolveInside } from "../utils/exam-zip";
 import { fileUrlOf, toAttachmentDto } from "../utils/file-url";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
+import { questionBankRepository } from "../repositories/question-bank.repository";
+import { reorders } from "../utils/bank-history";
+import type { LetterMap } from "../utils/question-bank";
 
 const imageUrlOf = fileUrlOf;
+
+/** Câu đã chuyển sang ảnh kho có thứ tự phương án khác ảnh cũ của đề. */
+async function reorderedRows(questions: { id: number; bankQuestionId: number | null }[]) {
+  const linked = questions.filter((q) => q.bankQuestionId !== null).map((q) => q.id);
+  const logs = linked.length ? await questionBankRepository.appliedLogs(linked) : [];
+  return new Set(logs.filter((l) => reorders(JSON.parse(l.letterMap) as LetterMap)).map((l) => l.examQuestionId));
+}
 
 export const examService = {
   // Người dùng bấm "Thử lại" trên đề FAILED (có thời gian chờ giữa hai lần để không đốt token)
@@ -92,6 +102,7 @@ export const examService = {
     const exam = await examRepository.findDetail(id);
     if (!exam) throw AppError.notFound(EXAM_NOT_FOUND);
     void topicLabelerService.ensure(id); // đề còn câu chưa có chủ đề: gắn nền, kết quả về qua realtime
+    const reordered = await reorderedRows(exam.questions);
     return {
       id: exam.id,
       title: exam.title,
@@ -105,6 +116,7 @@ export const examService = {
         correct: q.answer.split(/\s+/).filter(Boolean),
         isReference: q.isReference,
         topic: q.topic, // chủ đề theo syllabus môn (null nếu chưa gắn)
+        ...(reordered.has(q.id) && { optionsReordered: true as const }), // bình luận cũ có thể ghi theo thứ tự phương án trước
       })),
       // Tệp đính kèm không phải ảnh; đề chỉ có tệp thì questions rỗng
       attachments: exam.attachments.map((a) => toAttachmentDto(exam.id, a)),

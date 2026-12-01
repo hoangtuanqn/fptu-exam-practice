@@ -58,7 +58,7 @@ export const examRepository = {
     prisma.exam.findUnique({
       where: { id },
       include: {
-        questions: { orderBy: { number: "asc" }, select: { number: true, imagePath: true, answer: true, isReference: true, topic: true } },
+        questions: { orderBy: { number: "asc" }, select: { id: true, number: true, imagePath: true, answer: true, isReference: true, topic: true, bankQuestionId: true } },
         attachments: { orderBy: { id: "asc" }, select: { id: true, name: true, filePath: true, mime: true, sizeBytes: true } },
       },
     }),

@@ -8,6 +8,7 @@ export interface Question {
   correct: string[]; // đáp án đúng từ ans.txt, ví dụ ["A"] hoặc ["A","B","C"]; rỗng = không có đáp án
   topic?: string | null; // chủ đề theo syllabus môn học (null/không có = chưa gắn)
   isReference?: boolean; // tài liệu tham khảo (trang công thức...), không phải câu hỏi: không làm, không chấm, nằm trong mục "Tài liệu"
+  optionsReordered?: boolean; // ảnh câu đã đổi thứ tự phương án so với trước: bình luận cũ có thể ghi theo thứ tự cũ
 }
 
 // practice: trả lời xong câu nào hiện kết quả câu đó; exam: nộp bài mới chấm điểm

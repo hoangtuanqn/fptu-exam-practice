@@ -11,6 +11,7 @@ export interface LightboxItem {
   name: string;
   question?: number; // đích thảo luận: câu (dương) hoặc tệp ảnh đính kèm (-id); không có thì không có khung thảo luận
   poll?: boolean; // ảnh câu hỏi thật: có bình chọn đáp án
+  reordered?: boolean; // thứ tự phương án đã đổi: khung thảo luận ghi chú cho bình luận cũ
 }
 
 // Khung thảo luận theo câu / tệp (chỉ trang xem trước / xem đề, không bao giờ ở màn làm bài)
@@ -190,6 +191,7 @@ export function ImageLightbox({ items, index, onIndex, onClose, discussion }: { 
             question={item.question!}
             position={item.question! < 0 ? item.name : `Ảnh ${index + 1}/${items.length}`}
             poll={!!item.poll}
+            reordered={item.reordered}
             onChanged={discussion.onChanged}
             onUnavailable={() => setUnavailable(true)}
             onHide={() => setPanelOpen(false)}
