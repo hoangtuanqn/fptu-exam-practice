@@ -246,8 +246,8 @@ function Preview({ exam }: { exam: ImportedExam }) {
 
 const pageLabel = (q: Question) => `Ảnh ${q.number}`;
 
-// Tên tệp ảnh của trang (phần cuối đường dẫn, bỏ query)
-const fileName = (q: Question) => decodeURIComponent(q.imageUrl.split("?")[0]!.split("/").pop() ?? `Q${q.number}`);
+// Tên tệp ảnh của trang trong file zip (đuôi theo loại ảnh tải về, xem downloadAll.ts)
+const fileName = (q: Question) => `Q${q.number}`;
 
 // Tệp đính kèm không phải ảnh (zip, pdf, video...): một hàng ở đầu trang, trước các ảnh: biểu tượng tròn, tên đậm, dung lượng, nút tải ở cuối hàng. Bấm cả hàng là tải về
 function ArchiveRow({ a }: { a: ExamAttachment }) {

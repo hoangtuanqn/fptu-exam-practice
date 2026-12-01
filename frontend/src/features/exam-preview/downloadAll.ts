@@ -21,7 +21,11 @@ export async function downloadAllAsZip(zipName: string, items: Item[]) {
   const blobs = await Promise.all(items.map((i) => (i.protectedImage ? fetchImageBlob(i.url) : fetchProtectedFile(i.url))));
   const taken = new Set<string>();
   const files: Zippable = {};
-  for (const [k, item] of items.entries()) files[uniqueName(taken, safeFileName(item.name, `file-${k + 1}`))] = [new Uint8Array(await blobs[k]!.arrayBuffer()), { level: 0 }];
+  for (const [k, item] of items.entries()) {
+    // Ảnh câu hỏi không có tên tệp: lấy đuôi theo loại ảnh máy chủ trả về
+    const ext = item.protectedImage ? `.${blobs[k]!.type.split("/")[1]?.replace("jpeg", "jpg") || "webp"}` : "";
+    files[uniqueName(taken, safeFileName(item.name, `file-${k + 1}`) + ext)] = [new Uint8Array(await blobs[k]!.arrayBuffer()), { level: 0 }];
+  }
   // shortcut: nén trong bộ nhớ tab (đề PE vài chục MB là ổn), chuyển sang fflate Zip streaming nếu có đề hàng trăm MB
   const zip = zipSync(files);
   const blobUrl = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
