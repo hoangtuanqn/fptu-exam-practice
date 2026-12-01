@@ -36,9 +36,9 @@ const AttemptsCell = ({ e }: { e: LibraryExam }) =>
     <>{attemptsText(e)}</>
   );
 
-// Mở trang xem đề chỉ đọc (bấm tên đề vẫn là vào làm bài)
+// Mở trang xem trước (bấm tên đề vẫn là vào làm bài)
 const ViewLink = ({ examId }: { examId: string }) => (
-  <Link to={`/exam/${examId}/view`} className={buttonClass({ size: "sm", variant: "text" })}>
+  <Link to={`/exam/${examId}/preview`} className={buttonClass({ size: "sm", variant: "text" })}>
     <Eye size={15} /> Xem đề
   </Link>
 );

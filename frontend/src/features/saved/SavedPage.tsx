@@ -45,7 +45,7 @@ function SavedCard({ q, onZoom, onRemove }: { q: SavedQuestion; onZoom: (q: Save
             </div>
           )}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-            <Link to={`/exam/${q.examId}/view?q=${q.number}`} className={buttonClass({ size: "sm" })}>
+            <Link to={`/exam/${q.examId}/preview?target=${q.number}`} className={buttonClass({ size: "sm" })}>
               <ExternalLink size={15} /> Mở đề
             </Link>
             <Button size="sm" variant="text" onClick={() => onRemove(q)}>
