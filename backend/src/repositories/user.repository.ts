@@ -107,12 +107,6 @@ export const userRepository = {
   updatePassword: (id: string, password: string, db: Db = prisma) => db.user.update({ where: { id }, data: { password } }),
 
   // Cộng/trừ nguyên tử ở DB (không đọc-rồi-ghi) và trả về số dư mới
-  // Khóa dòng người dùng tới hết transaction. Câu đọc khóa chạy TRƯỚC mọi câu đọc thường, nên các câu đọc sau thấy dữ liệu
-  // mà transaction vừa nhả khóa đã ghi (update của Prisma đọc thường trước khi khóa nên không dùng được cho việc này).
-  lock: async (db: Db, id: string) => {
-    await db.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
-  },
-
   incrementBalance: async (db: Db, id: string, amount: number) => {
     const { balance } = await db.user.update({
       where: { id },

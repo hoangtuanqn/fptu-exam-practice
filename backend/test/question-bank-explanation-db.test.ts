@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { createThrowawayDb, DB_SKIP_REASON, DB_TESTS_ENABLED, type ThrowawayDb } from "./helpers/test-db";
 
-// Lời giải và lượt mua đi theo câu kho: mua một lần xem ở mọi đề (TEST_DB=1). AI tắt: mọi lời giải đã lưu sẵn.
+// Nội dung lời giải dùng chung theo câu kho, còn lượt mua và mở khóa chỉ có hiệu lực ở đúng đề đã mua (TEST_DB=1). AI tắt: mọi lời giải đã lưu sẵn.
 process.env.ANTHROPIC_API_KEY = "";
 
 const load = async () => ({
@@ -69,33 +69,22 @@ describe("question bank explanations (throwaway MySQL)", { skip: DB_TESTS_ENABLE
     assert.equal(await balance(), 1000);
   });
 
-  it("charges a shared question once, whichever exam it is opened from", async () => {
+  it("counts a purchase only in the exam it was made in", async () => {
     await saved(one, 1);
-    await saved(one, 2);
-    await saved(two, 2);
     assert.equal((await explain(one, 1)).charged, PRICE);
-    assert.deepEqual((await m.service.info(actor(), userId, two)).purchased, [1]);
-    assert.equal((await explain(two, 1)).charged, 0);
-    assert.equal(await balance(), 1000 - PRICE);
-    assert.equal((await explain(two, 2)).charged, PRICE); // câu riêng vẫn tính tiền
+    assert.deepEqual((await m.service.info(actor(), userId, two)).purchased, []);
+    assert.equal((await explain(two, 1)).charged, PRICE);
+    assert.equal((await explain(one, 1)).charged, 0);
+    assert.equal(await balance(), 1000 - 2 * PRICE);
   });
 
-  it("makes an unlocked exam's shared questions free elsewhere and cheaper to unlock", async () => {
+  it("counts a whole-exam unlock only in that exam", async () => {
     await saved(one, 1);
     const before = (await m.service.info(actor(), userId, two)).bundle;
     const bundle = (await m.service.info(actor(), userId, one)).bundle;
     await m.settings.setMany({ "ai.anthropicApiKey": "test-key" }); // mở khóa cần AI sẵn sàng; không câu nào gọi AI
     await m.service.unlock(actor(), userId, one, bundle.price);
-    const after_ = (await m.service.info(actor(), userId, two)).bundle;
-    assert.deepEqual([before.remaining, after_.remaining], [2, 1]);
-    assert.ok(after_.price < before.price);
-    assert.equal((await explain(two, 1)).charged, 0);
-  });
-
-  it("charges at most once when two exams open the question at the same moment", async () => {
-    await saved(one, 1);
-    const results = await Promise.all([explain(one, 1), explain(two, 1)]);
-    assert.deepEqual(results.map((r) => r.charged).sort((a, b) => a - b), [0, PRICE]);
-    assert.equal(await balance(), 1000 - PRICE);
+    assert.deepEqual((await m.service.info(actor(), userId, two)).bundle, before);
+    assert.equal((await explain(two, 1)).charged, PRICE);
   });
 });
