@@ -127,13 +127,35 @@ remapAnswersJson(answers: Record<string,string[]>, maps)           // practice s
 bankImagePath(subject: string, id: number, md5: string): string    // bank/<SUBJECT>/<id>-<md5 first 8>.webp
 ```
 
-Per bank question: copy its picture to `bankImagePath` (flag `wx`; existing identical file is fine) and store the new path. Then one transaction per exam over its linked rows with `applied_at IS NULL`: for rows whose letter map is not the identity, rewrite `exam_attempts.details`, `practice_sessions.answers`, `exam_question_votes.answers`, bodies of `auto_vote` comments (`"A, C"` form) and `PENDING` `answer_reports`; delete that row's explanation; set the row's `image_path`, answer (bank answer when status `OK` and not empty, else its own answer rewritten) and topic (bank topic when set); set `applied_at`. Refuses to start when `bank verify` has problems. The report records, per attempt, correct/wrong counts and the chosen option texts before the change; `cutover-verify` recomputes them from the new letters and the bank options and lists differences.
+Per bank question: copy its picture to `bankImagePath` (flag `wx`; existing identical file is fine) and store the new path. Then one transaction per exam over its linked rows with `applied_at IS NULL`: for rows whose letter map is not the identity, rewrite `exam_attempts.details`, `practice_sessions.answers`, `exam_question_votes.answers`, bodies of `auto_vote` comments (`"A, C"` form) and `PENDING` `answer_reports`; delete that row's explanation (also when only the row's answer changes); set the row's `image_path`, answer (bank answer when status `OK` and not empty, else its own answer rewritten) and topic (bank topic when set); set `applied_at`. Refuses to start when `bank verify` has problems. The report records, per attempt, correct/wrong counts and the chosen option texts before the change; `cutover-verify` recomputes them from the new letters and the bank options and lists differences.
 
 - [ ] **Step 1: Failing tests:** pure remaps (identity, swap, multi-letter, comment body); DB: two exams with reversed options, attempts, a session, a vote and an auto comment: after cutover both show the bank path and answer, exam 2's history letters are swapped, outcomes unchanged, `cutover-verify` clean; second run changes nothing; a run interrupted after exam 1 finishes exam 2 only; `--dry-run` writes no row and no file; a `NEEDS_REVIEW` question keeps each row's own answer.
 - [ ] **Step 2:** Run them, they fail. **Step 3:** Implement. **Step 4:** Tests and typecheck pass.
 - [ ] **Step 5: Commit** `feat: cut exams over to the question bank`.
 
-### Task 7: Run on the local data
+### Task 7: Note on comments of reordered questions
+
+**Files:**
+- Modify: `backend/src/repositories/question-bank.repository.ts`, `backend/src/services/exam.service.ts` (`getDetail`), `frontend/src/features/practice/types.ts`, the comment panel in `frontend/src/features/exam-comments/`
+- Test: `backend/test/question-bank-cutover-db.test.ts`
+
+**Interfaces — Produces:** optional question field `optionsReordered?: true` on the exam detail: the row has an applied merge log whose letter map is not the identity.
+
+- [ ] **Step 1:** Failing test: after cutover the reordered exam's question has the field, the other exam's does not. **Step 2:** Run, fails.
+- [ ] **Step 3:** Implement; the comment panel shows `Thứ tự đáp án của câu này đã thay đổi, bình luận cũ có thể ghi theo thứ tự trước` above the comments of such a question.
+- [ ] **Step 4:** Tests, typecheck, frontend build pass. **Step 5: Commit** `feat: note reordered options above old comments`.
+
+### Task 8: Exam sync carries the bank
+
+**Files:**
+- Modify: `backend/scripts/sync-exams.ts`, `backend/scripts/lib/exam-bundle.ts`
+- Test: `backend/test/exam-bundle.test.ts`, `backend/test/question-bank-sync-db.test.ts`
+
+Behaviour: the bundle holds the bank questions used by the exported exams (without ids) and, per linked question, its bank key `(subjectCode, matchKey)` and merge log fields. Import copies the `bank/` files (never overwriting), finds each bank question by that key or creates it, then links the new rows and writes their logs; an existing target bank question is not changed. Old bundles import as today.
+
+- [ ] **Step 1:** Failing tests: export from one throwaway database and import into another that already holds an unrelated bank question with the same id: rows link to the right bank question, a second import adds nothing, `bank verify` is clean. **Step 2:** Run, fails. **Step 3:** Implement. **Step 4:** Pass. **Step 5: Commit** `feat: carry the question bank in exam sync`.
+
+### Task 9: Run on the local data
 
 **Files:** none in git.
 
