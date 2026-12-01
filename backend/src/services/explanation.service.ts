@@ -39,6 +39,13 @@ export async function subjectOfExam(exam: ExplainQuestion["exam"]) {
 
 const isDuplicate = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 
+// Gọi đầu transaction trả phí: khóa dòng người dùng rồi mới kiểm tra, nên hai yêu cầu cùng lúc (kể cả từ hai đề chung câu)
+// chạy lần lượt và chỉ trừ tiền một lần
+async function alreadyOwned(tx: Prisma.TransactionClient, userId: string, examId: string, questionNumber: number) {
+  await userRepository.lock(tx, userId);
+  return explanationRepository.hasPurchased(userId, examId, questionNumber, tx);
+}
+
 // Chỉ khoe số người đã mua khi đủ lớn, để không phản tác dụng
 const SOCIAL_PROOF_MIN = 5;
 
@@ -138,20 +145,24 @@ export const explanationService = {
       try {
         if (useFreeTurn) {
           // Người dùng chủ động dùng lượt miễn phí: trừ 1 lượt (sắp hết hạn trước) và ghi nhận lượt xem cùng một transaction
-          await prisma.$transaction(async (tx) => {
+          viaTurn = await prisma.$transaction(async (tx) => {
+            if (await alreadyOwned(tx, userId, examId, questionNumber)) return false;
             if (!(await linkRewardService.consume(tx, userId, examId, questionNumber))) throw new AppError("Bạn không còn lượt giải thích miễn phí (có thể đã hết hạn)");
             await explanationRepository.createPurchase(tx, { userId, examId, questionNumber, price: 0, isTrial: false });
+            return true;
           });
-          viaTurn = true;
         } else {
           trial = ai.explainPrice > 0 && (await explanationRepository.trialsUsed(userId)) < (await promoSettingService.get()).freeTrials;
-          await prisma.$transaction(async (tx) => {
+          const bought = await prisma.$transaction(async (tx) => {
+            if (await alreadyOwned(tx, userId, examId, questionNumber)) return false;
             if (ai.explainPrice > 0 && !trial) {
               await walletService.charge(tx, { userId, amount: ai.explainPrice, type: "EXPLAIN_CHARGE", note: `Giải thích AI: ${question.exam.title}, câu ${questionNumber}` });
             }
             await explanationRepository.createPurchase(tx, { userId, examId, questionNumber, price: trial ? 0 : ai.explainPrice, isTrial: trial });
+            return true;
           });
-          charged = trial ? 0 : ai.explainPrice;
+          trial = trial && bought;
+          charged = !bought || trial ? 0 : ai.explainPrice;
         }
       } catch (err) {
         trial = false;
