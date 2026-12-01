@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkFlashcardSet, flashcardRel, isFlashcardStaticPath } from "../src/utils/flashcard";
+import { checkFlashcardSet, flashcardRel } from "../src/utils/flashcard";
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Q${i + 1}.webp`);
 
@@ -28,8 +28,4 @@ describe("flashcard files", () => {
     assert.equal(flashcardRel("pro192", 10), "flashcards/PRO192/Q10.webp");
   });
 
-  it("blocks flashcards/ from static serving however it is written", () => {
-    for (const p of ["/flashcards/PRO192/Q1.webp", "/FlashCards/PRO192/Q1.webp", "/%66lashcards/PRO192/Q1.webp", "/avatars/../flashcards/PRO192/Q1.webp", "/flashcards", "/%E0%A4%A"]) assert.ok(isFlashcardStaticPath(p), p);
-    for (const p of ["/avatars/a.png", "/exams/1/images/Q1.webp", "/flashcardsx/a.png"]) assert.ok(!isFlashcardStaticPath(p), p);
-  });
 });

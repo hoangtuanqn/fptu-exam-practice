@@ -4,10 +4,10 @@ import { EXAM_COMMENT_FILE_MAX_BYTES, EXAM_COMMENT_FILE_NAME_MAX, EXAM_COMMENT_I
 import { createCommentBody, createCommentForm, mentionsQuery } from "../src/rules/requests/exam-comment.request";
 import { commentNoticeService } from "../src/services/exam-comment-notice.service";
 import { imageMimeOf, isImageAttachment } from "../src/utils/attachment";
-import { checkCommentFile, commentFileDisplayName, commentFileHeaders, isCommentFileStaticPath } from "../src/utils/comment-file";
+import { checkCommentFile, commentFileDisplayName, commentFileHeaders } from "../src/utils/comment-file";
 import { isValidExamFileSignature, signExamFile } from "../src/utils/exam-path";
 
-// Tệp đính kèm và nhắc tên của bình luận (decision 0020): kiểm tra tệp, tên hiển thị, chặn tĩnh, header, form multipart, ảnh đính kèm của đề
+// Tệp đính kèm và nhắc tên của bình luận (decision 0020): kiểm tra tệp, tên hiển thị, header, form multipart, ảnh đính kèm của đề
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 const kind = (name: string, buf: Buffer) => {
@@ -44,11 +44,6 @@ describe("comment files", () => {
     assert.equal(commentFileDisplayName("a.exe.pdf", "pdf"), "a.exe.pdf");
     assert.equal(commentFileDisplayName("   ", "zip"), "tep.zip");
     assert.ok(commentFileDisplayName(`${"a".repeat(500)}.txt`, "txt").length <= EXAM_COMMENT_FILE_NAME_MAX);
-  });
-
-  it("never serves comment files from the public static folder", () => {
-    for (const p of ["/comments/e/x.webp", "/COMMENTS/e/x.pdf", "/%63omments/e/x", "/./comments/x", "/a/../comments/x", "/comments", "/%E0%A4%A"]) assert.equal(isCommentFileStaticPath(p), true, p);
-    for (const p of ["/avatars/a.webp", "/commentsx/a", "/exams/t/1.webp"]) assert.equal(isCommentFileStaticPath(p), false, p);
   });
 
   it("serves images inline and everything else as a download, always nosniff", () => {

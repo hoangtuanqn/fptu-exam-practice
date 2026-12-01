@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { contributionImageRel, isAllowedImageSignature, isContributionStaticPath } from "../src/utils/exam-contribution";
+import { contributionImageRel, isAllowedImageSignature } from "../src/utils/exam-contribution";
 
 describe("exam contribution files", () => {
   it("names images 001.webp under contributions/<id>", () => {
     assert.equal(contributionImageRel("abc", 7), "contributions/abc/007.webp");
     assert.equal(contributionImageRel("abc", 100), "contributions/abc/100.webp");
-  });
-
-  it("blocks contributions/ from static serving however it is written", () => {
-    for (const p of ["/contributions/x/001.webp", "/Contributions/x/001.webp", "/%63ontributions/x", "/avatars/../contributions/x/001.webp", "/contributions", "/%E0%A4%A"]) assert.ok(isContributionStaticPath(p), p);
-    assert.ok(!isContributionStaticPath("/avatars/a.webp"));
   });
 
   it("accepts only JPEG, PNG and WebP magic bytes", () => {

@@ -1,4 +1,3 @@
-import path from "node:path";
 import { CONTRIBUTION_STORAGE_DIR } from "../constants/exam-contribution";
 
 /** Tên ảnh thứ `index` (đếm từ 1): 001.webp, 002.webp ... */
@@ -17,14 +16,3 @@ export function isAllowedImageSignature(buf: Buffer): boolean {
 
 /** Byte đầu là WebP (RIFF....WEBP) */
 export const isWebpSignature = (buf: Buffer) => buf.length >= 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP";
-
-const STATIC_PREFIX = new RegExp(`^/${CONTRIBUTION_STORAGE_DIR}(?:/|$)`, "i");
-
-/** Đường dẫn tĩnh (req.path) thuộc contributions/: giải mã, chuẩn hoá rồi mới so. Lỗi giải mã coi như thuộc (chặn). */
-export function isContributionStaticPath(p: string): boolean {
-  try {
-    return STATIC_PREFIX.test(path.posix.normalize(`/${decodeURIComponent(p).replace(/\\/g, "/")}`));
-  } catch {
-    return true;
-  }
-}
