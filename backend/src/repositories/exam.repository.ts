@@ -215,6 +215,8 @@ export const examRepository = {
 
   countQuestions: (examId: string) => prisma.examQuestion.count({ where: { examId } }),
 
+  isImageUsed: async (imagePath: string) => !!(await prisma.examQuestion.findFirst({ where: { imagePath }, select: { id: true } })),
+
   // Đề chỉ có tệp (0 câu) coi là xong khi đã ghi tệp đính kèm (ghi một lần ở cuối lượt lấy đề)
   isComplete: async (exam: { id: string; totalQuestions: number }) =>
     (await prisma.examQuestion.count({ where: { examId: exam.id } })) >= exam.totalQuestions &&

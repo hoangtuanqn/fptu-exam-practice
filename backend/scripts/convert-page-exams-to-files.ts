@@ -47,7 +47,7 @@ async function candidates(only: string[] | null) {
 }
 
 async function convert(e: Awaited<ReturnType<typeof candidates>>["picked"][number]) {
-  const moved: { from: string; to: string }[] = [];
+  const moved: { from: string; to: string; shared: boolean }[] = [];
   const rows: { name: string; filePath: string; mime: string; sizeBytes: number; sourceUrl: string }[] = [];
   try {
     for (const q of e.questions) {
@@ -59,8 +59,9 @@ async function convert(e: Awaited<ReturnType<typeof candidates>>["picked"][numbe
       const to = resolveInside(storageDir, rel)!;
       await fs.mkdir(path.dirname(to), { recursive: true });
       const size = (await fs.stat(from)).size; // ảnh thiếu thì ném lỗi: không chuyển nửa chừng
-      await fs.rename(from, to);
-      moved.push({ from, to });
+      const shared = !q.imagePath.startsWith(`${EXAM_STORAGE_DIR}/${e.threadId}/`); // ảnh dùng chung (bank/...): chép, không được dời
+      await (shared ? fs.copyFile(from, to) : fs.rename(from, to));
+      moved.push({ from, to, shared });
       rows.push({ name, filePath: rel, mime: attachmentType(name)?.mime ?? "application/octet-stream", sizeBytes: size, sourceUrl: "" });
     }
     await prisma.$transaction(async (tx) => {
@@ -69,7 +70,7 @@ async function convert(e: Awaited<ReturnType<typeof candidates>>["picked"][numbe
       await tx.exam.update({ where: { id: e.id }, data: { totalQuestions: 0, answerSource: "DEFAULT", aiReport: null } });
     });
   } catch (err) {
-    for (const m of moved.reverse()) await fs.rename(m.to, m.from).catch(() => undefined); // trả ảnh về chỗ cũ
+    for (const m of moved.reverse()) await (m.shared ? fs.rm(m.to, { force: true }) : fs.rename(m.to, m.from)).catch(() => undefined); // trả ảnh về chỗ cũ
     throw err;
   }
   await fs.rmdir(path.join(storageDir, EXAM_STORAGE_DIR, e.threadId, "images")).catch(() => undefined); // chỉ xoá khi đã rỗng

@@ -47,6 +47,12 @@ export const examService = {
     if (!ok) throw AppError.notFound(EXAM_NOT_FOUND);
   },
 
+  // Ảnh dùng chung (bank/...): chủ kho có ít nhất một đề dùng ảnh đó, hoặc admin với ảnh đang được dùng
+  async assertBankFileAccess(actor: Actor, imagePath: string) {
+    const ok = actor.isAdmin ? await examRepository.isImageUsed(imagePath) : await userExamRepository.hasImage(actor.owner, imagePath);
+    if (!ok) throw AppError.notFound(EXAM_NOT_FOUND);
+  },
+
   async listMine(owner: Owner, query: PaginationQuery & { subject?: string }) {
     const { items, total } = await userExamRepository.list(owner, query);
     // Khách chưa có lịch sử làm bài nên không cần thống kê

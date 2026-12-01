@@ -21,6 +21,9 @@ export const userExamRepository = {
   // Đề (theo threadId) có trong kho của chủ này không: một truy vấn, không cần tra id đề trước
   hasThread: async (owner: Owner, threadId: string) => !!(await prisma.userExam.findFirst({ where: { ...ownedWhere(owner), exam: { threadId } }, select: { id: true } })),
 
+  // Có đề nào trong kho của chủ này hiện đúng ảnh đó không (ảnh dùng chung của kho câu hỏi)
+  hasImage: async (owner: Owner, imagePath: string) => !!(await prisma.userExam.findFirst({ where: { ...ownedWhere(owner), exam: { questions: { some: { imagePath } } } }, select: { id: true } })),
+
   // Lần mở đầu tiên thôi; đã có mốc thì không ghi lại
   markOpened: (owner: Owner, examId: string) => prisma.userExam.updateMany({ where: { ...whereOf(owner), examId, openedAt: null }, data: { openedAt: new Date() } }),
 

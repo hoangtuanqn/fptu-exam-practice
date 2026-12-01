@@ -341,6 +341,7 @@ model ExamQuestion {
 
   @@unique([examId, number])
   @@index([bankQuestionId])
+  @@index([imagePath], map: "exam_questions_image_path_idx")
   @@map("exam_questions")
 }
 
@@ -379,6 +380,7 @@ model BankMergeLog {
   reason         String   @db.VarChar(10)
   imageMd5       String?  @map("image_md5") @db.Char(32) // content of the picture at linking time; null = linked before this column
   createdAt      DateTime @default(now()) @map("created_at")
+  appliedAt      DateTime? @map("applied_at") // cutover done for this row: its picture, answer and history follow the bank
 
   bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
 
