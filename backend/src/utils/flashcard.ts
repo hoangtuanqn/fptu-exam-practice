@@ -1,4 +1,3 @@
-import path from "node:path";
 import { FLASHCARD_MAX_CARDS, FLASHCARD_STORAGE_DIR } from "../constants/flashcard";
 
 // shortcut: ảnh luôn là .webp đặt tên Q<số>; muốn nhận định dạng khác thì lưu tên tệp vào DB.
@@ -8,16 +7,6 @@ export const FLASHCARD_FILE_RE = /^Q[1-9]\d{0,3}\.webp$/;
 /** Đường dẫn tương đối trong STORAGE_DIR (dùng "/"), cũng là thứ được ký. */
 export const flashcardRel = (subjectCode: string, number: number) => `${FLASHCARD_STORAGE_DIR}/${subjectCode.toUpperCase()}/${flashcardFileName(number)}`;
 
-const STATIC_PREFIX = new RegExp(`^/${FLASHCARD_STORAGE_DIR}(?:/|$)`, "i");
-
-/** Đường dẫn tĩnh (req.path) thuộc flashcards/: giải mã, chuẩn hoá rồi mới so để không lách được bằng mã hoá/viết hoa. Lỗi giải mã coi như thuộc (chặn). */
-export function isFlashcardStaticPath(p: string): boolean {
-  try {
-    return STATIC_PREFIX.test(path.posix.normalize(`/${decodeURIComponent(p).replace(/\\/g, "/")}`));
-  } catch {
-    return true;
-  }
-}
 
 export interface FlashcardSet {
   cards: { number: number; answer: string }[];

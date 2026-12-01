@@ -6,6 +6,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import opentype from "opentype.js";
+import { measure, pathToD, textD } from "../src/utils/glyph-text";
 import { MASCOT_SVG, MASCOT_XMAS_SVG } from "../../frontend/src/shared/ui/mascot-art";
 
 /** `--theme=xmas`: dựng bản Giáng sinh (Cóc đội nón, tuyết, dải ruy băng); bản gốc không đổi khi không có cờ này */
@@ -14,6 +15,7 @@ export const XMAS = process.argv.includes("--theme=xmas");
 const FONT_DIR = path.resolve(__dirname, "../assets/fonts");
 
 export type Font = opentype.Font;
+export { measure, pathToD, textD }; // các script dựng ảnh khác vẫn nhập từ đây
 export interface Fonts {
   medium: Font;
   semibold: Font;
@@ -47,45 +49,6 @@ export const COLOR = {
 };
 
 /** Độ rộng của chuỗi chữ (đơn vị ảnh) khi xếp bằng text() */
-export function measure(font: Font, str: string, size: number, spacing = 0) {
-  const scale = size / font.unitsPerEm;
-  const gap = spacing * size;
-  const glyphs = Array.from(str.normalize("NFC")).map((ch) => font.charToGlyph(ch));
-  return glyphs.reduce((w, g) => w + (g.advanceWidth ?? 0) * scale + gap, 0) - gap;
-}
-
-/** Chuyển Path commands thành chuỗi SVG d an toàn, tránh lỗi NaN của opentype.js khi làm tròn số float nhỏ */
-export function pathToD(p: opentype.Path, decimals = 2): string {
-  const round = (n: number) => Number(n.toFixed(decimals));
-  let d = "";
-  for (const cmd of p.commands) {
-    if (cmd.type === "M") d += `M${round(cmd.x)} ${round(cmd.y)}`;
-    else if (cmd.type === "L") d += `L${round(cmd.x)} ${round(cmd.y)}`;
-    else if (cmd.type === "Q") d += `Q${round(cmd.x1!)} ${round(cmd.y1!)} ${round(cmd.x)} ${round(cmd.y)}`;
-    else if (cmd.type === "C") d += `C${round(cmd.x1!)} ${round(cmd.y1!)} ${round(cmd.x2!)} ${round(cmd.y2!)} ${round(cmd.x)} ${round(cmd.y)}`;
-    else if (cmd.type === "Z") d += "Z";
-  }
-  return d;
-}
-
-/**
- * Xếp chữ từng ký tự một thành <path> (không qua bộ xử lý GSUB của opentype.js vì nó chưa hỗ trợ một số bảng của Inter);
- * chuỗi ở dạng NFC nên dấu tiếng Việt là ký tự dựng sẵn.
- */
-export function textD(font: Font, str: string, size: number, x: number, y: number, opts: { anchor?: "start" | "middle"; spacing?: number } = {}) {
-  const scale = size / font.unitsPerEm;
-  const gap = (opts.spacing ?? 0) * size; // spacing tính bằng em
-  const glyphs = Array.from(str.normalize("NFC")).map((ch) => font.charToGlyph(ch));
-  const width = measure(font, str, size, opts.spacing ?? 0);
-  let cx = opts.anchor === "middle" ? x - width / 2 : x;
-  let d = "";
-  for (const g of glyphs) {
-    d += pathToD(g.getPath(cx, y, size), 2);
-    cx += (g.advanceWidth ?? 0) * scale + gap;
-  }
-  return d;
-}
-
 export function text(font: Font, str: string, size: number, x: number, y: number, fill: string, opts: { anchor?: "start" | "middle"; spacing?: number; opacity?: number } = {}) {
   return `<path d="${textD(font, str, size, x, y, opts)}" fill="${fill}"${opts.opacity !== undefined ? ` opacity="${opts.opacity}"` : ""}/>`;
 }

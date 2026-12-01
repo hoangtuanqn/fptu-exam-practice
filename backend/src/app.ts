@@ -5,10 +5,7 @@ import { env, storageDir } from "./configs/env";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middlewares";
 import { examFilesRouter } from "./middlewares/examFiles.middlewares";
 import rootRouter from "./routes/root.routes";
-import { isAttachmentStaticPath } from "./utils/attachment";
-import { isCommentFileStaticPath } from "./utils/comment-file";
-import { isContributionStaticPath } from "./utils/exam-contribution";
-import { isFlashcardStaticPath } from "./utils/flashcard";
+import { isPublicStaticPath } from "./utils/public-static";
 
 // Tách app khỏi việc listen để dễ test
 export const createApp = () => {
@@ -24,18 +21,11 @@ export const createApp = () => {
   // Ảnh đề (exams/...) cần danh tính và đề phải thuộc kho của người xem; các tệp khác (ví dụ ảnh đại diện) đi tiếp xuống static bên dưới
   app.use("/api/v1/files", examFilesRouter);
 
-  // Tệp tĩnh còn lại. Cho phép trang web ở origin khác nhúng (helmet mặc định chỉ cho cùng origin)
+  // Tệp tĩnh còn lại: chỉ ảnh đại diện. Cho phép trang web ở origin khác nhúng (helmet mặc định chỉ cho cùng origin)
   app.use(
     "/api/v1/files",
     (req, res, next) => {
-      // Tệp đính kèm (pdf, zip...) chỉ đi qua /exams/:id/attachments/:id để có Content-Type/Disposition an toàn
-      if (isAttachmentStaticPath(req.path)) return notFoundHandler(req, res, next);
-      // Ảnh flashcard chỉ phát qua /api/v1/flashcards/images (link ký): không cho đoán URL tĩnh để qua mặt khoá Pro
-      if (isFlashcardStaticPath(req.path)) return notFoundHandler(req, res, next);
-      // Ảnh đóng góp đề thi chỉ admin xem qua /api/v1/admin/exam-contributions/:id/images/:index
-      if (isContributionStaticPath(req.path)) return notFoundHandler(req, res, next);
-      // Tệp đính kèm của bình luận chỉ phát qua /api/v1/exams/:id/comment-files/:fileId (link ký, header an toàn)
-      if (isCommentFileStaticPath(req.path)) return notFoundHandler(req, res, next);
+      if (!isPublicStaticPath(req.path)) return notFoundHandler(req, res, next);
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       next();
     },

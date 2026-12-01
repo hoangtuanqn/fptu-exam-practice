@@ -44,17 +44,6 @@ export function commentFileDisplayName(raw: string, kind: CommentFileKind) {
 export const commentFileRel = (examId: string, random: string, kind: CommentFileKind) => `${COMMENT_FILES_STORAGE_DIR}/${examId}/${random}.${kind === "image" ? "webp" : kind}`;
 export const commentFilesDirRel = (examId: string) => `${COMMENT_FILES_STORAGE_DIR}/${examId}`;
 
-const STATIC_PREFIX = new RegExp(`^/${COMMENT_FILES_STORAGE_DIR}(?:/|$)`, "i");
-
-/** Đường dẫn tĩnh (req.path) thuộc comments/: giải mã, chuẩn hoá rồi mới so. Lỗi giải mã coi như thuộc (chặn). */
-export function isCommentFileStaticPath(p: string): boolean {
-  try {
-    return STATIC_PREFIX.test(path.posix.normalize(`/${decodeURIComponent(p).replace(/\\/g, "/")}`));
-  } catch {
-    return true;
-  }
-}
-
 /** Header khi phát tệp: ảnh (luôn là WebP đã chuyển) mở ngay, mọi loại khác luôn tải về; nosniff và chặn mọi nội dung chạy được. */
 export function commentFileHeaders(name: string, mime: string) {
   const isImage = mime === COMMENT_FILE_MIME.image;

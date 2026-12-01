@@ -35,6 +35,9 @@ const fresh = <T>(id: string, result: T): T => {
 };
 
 export const userRepository = {
+  /** Mọi tài khoản (chỉ id và email): để tra mã mờ trên ảnh bị phát tán. */
+  idsAndEmails: () => prisma.user.findMany({ select: { id: true, email: true } }),
+
   findById: (id: string, db: Db = prisma) => db.user.findUnique({ where: { id }, select: publicUserSelect }),
 
   // Có password: chỉ dùng nội bộ (đăng nhập, đổi mật khẩu)
