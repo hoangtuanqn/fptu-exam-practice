@@ -32,6 +32,28 @@ describe("mapAnswer", () => {
   });
 });
 
+// Câu ghép nối / sắp xếp lưu đáp án theo vị trí: thứ tự (và chữ lặp) là một phần của đáp án
+describe("sequence answers", () => {
+  const eight = letterMapOf([0, 1, 2, 3, 4, 5, 6, 7]);
+
+  it("stay exactly as stored when the option order does not change", () => {
+    assert.equal(mapAnswer("H C G D F E B A", eight), "H C G D F E B A");
+    assert.equal(mapAnswer("F A", eight), "F A");
+    assert.equal(mapAnswer("F D B I E J H G A C", eight), "F D B I E J H G A C"); // letters of the matched list, not of the options
+  });
+
+  it("keep their positions when the letters are rewritten", () => {
+    assert.equal(mapAnswer("D A A", { A: "B", B: "A", C: "C", D: "D" }), "D B B");
+    assert.throws(() => mapAnswer("C A B", { A: "B", B: "A" }));
+  });
+
+  it("are kept by the bank, and two different orders disagree", () => {
+    assert.deepEqual(resolveBankAnswer(copies(["H C G D", "AI"], ["H C G D", "AI"])), { answer: "H C G D", source: "AI", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["F A", "AI"])), { answer: "F A", source: "AI", conflict: false });
+    assert.equal(resolveBankAnswer(copies(["C A B", "AI"], ["B A C", "AI"])).conflict, true);
+  });
+});
+
 describe("resolveBankAnswer", () => {
   it("has no answer when only temporary or empty answers exist", () => {
     assert.deepEqual(resolveBankAnswer(copies(["A", "DEFAULT"], ["B", "PENDING"], ["", "AI"])), { answer: "", source: "DEFAULT", conflict: false });

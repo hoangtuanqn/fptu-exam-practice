@@ -13,15 +13,27 @@ export function letterMapOf(order: readonly number[]): LetterMap {
   return Object.fromEntries(order.map((to, from) => [letter(from), letter(to)]));
 }
 
-/** "B A" -> chữ cái trong kho, xếp theo bảng chữ cái. Bảng rỗng thì giữ chữ cái; chữ không có trên ảnh thì báo lỗi. */
+const split = (answer: string) => answer.split(/\s+/).filter(Boolean);
+const asSet = (letters: readonly string[]) => [...new Set(letters)].sort().join(" ");
+
+// Đáp án ghép nối / sắp xếp: có chữ lặp, hoặc từ ba chữ trở lên không theo bảng chữ cái. Thứ tự là một phần của đáp án.
+const isSequence = (letters: readonly string[]) => new Set(letters).size < letters.length || (letters.length > 2 && letters.some((l, i) => i > 0 && l < letters[i - 1]!));
+
+/**
+ * Chữ cái của một bản đổi sang chữ cái trong kho. Không đổi gì (bảng rỗng hoặc giữ nguyên vị trí) thì giữ nguyên văn đáp án;
+ * đổi chữ thì đáp án thường xếp theo bảng chữ cái, đáp án theo thứ tự giữ vị trí. Chữ không có trên ảnh thì báo lỗi,
+ * trừ đáp án theo thứ tự không đổi chữ (chữ có thể chỉ danh sách ghép nối, không phải phương án).
+ */
 export function mapAnswer(answer: string, map: LetterMap): string {
-  const identity = Object.keys(map).length === 0;
-  const letters = answer.split(/\s+/).filter(Boolean).map((l) => {
-    const to = identity ? l : map[l];
-    if (!to) throw new Error(`Letter ${l} is not on the picture`);
-    return to;
-  });
-  return [...new Set(letters)].sort().join(" ");
+  const letters = split(answer);
+  const sequence = isSequence(letters);
+  const entries = Object.entries(map);
+  const unchanged = entries.every(([from, to]) => from === to);
+  const missing = entries.length > 0 && !(unchanged && sequence) ? letters.find((l) => !map[l]) : undefined;
+  if (missing) throw new Error(`Letter ${missing} is not on the picture`);
+  if (unchanged) return letters.join(" ");
+  const moved = letters.map((l) => map[l]!);
+  return sequence ? moved.join(" ") : asSet(moved);
 }
 
 export interface AnswerCopy {
@@ -36,21 +48,27 @@ export interface BankAnswer {
 }
 
 const COUNTED = new Set(["MANUAL", "AI"]); // DEFAULT là đáp án tạm, PENDING và FAILED chưa có đáp án thật
-const normalize = (answer: string) => [...new Set(answer.split(/\s+/).filter(Boolean))].sort().join(" ");
+// Khoá so sánh: đáp án thường không kể thứ tự, đáp án theo thứ tự phải trùng từng vị trí
+const keyOf = (letters: readonly string[]) => (isSequence(letters) ? letters.join(" ") : asSet(letters));
 
 /** Một đáp án sửa tay thắng; không ai sửa tay thì đa số rõ ràng thắng; còn lại là mâu thuẫn, phải giải. */
 export function resolveBankAnswer(copies: readonly AnswerCopy[]): BankAnswer {
-  const counted = copies.map((c) => ({ source: c.source, answer: normalize(c.answer) })).filter((c) => c.answer && COUNTED.has(c.source));
+  const counted = copies.map((c) => ({ source: c.source, text: split(c.answer).join(" "), answer: keyOf(split(c.answer)) })).filter((c) => c.answer && COUNTED.has(c.source));
   if (counted.length === 0) return { answer: "", source: "DEFAULT", conflict: false };
 
   const votes = new Map<string, number>();
   for (const c of counted) votes.set(c.answer, (votes.get(c.answer) ?? 0) + 1);
   const manual = new Set(counted.filter((c) => c.source === "MANUAL").map((c) => c.answer));
-  if (votes.size === 1) return { answer: counted[0]!.answer, source: manual.size ? "MANUAL" : "AI", conflict: false };
-  if (manual.size === 1) return { answer: [...manual][0]!, source: "MANUAL", conflict: false };
+  // Đáp án thắng: các bản ghi giống hệt nhau thì giữ nguyên văn, khác cách viết thì ghi theo khoá
+  const written = (key: string) => {
+    const texts = new Set(counted.filter((c) => c.answer === key).map((c) => c.text));
+    return texts.size === 1 ? [...texts][0]! : key;
+  };
+  if (votes.size === 1) return { answer: written(counted[0]!.answer), source: manual.size ? "MANUAL" : "AI", conflict: false };
+  if (manual.size === 1) return { answer: written([...manual][0]!), source: "MANUAL", conflict: false };
   if (manual.size === 0) {
     const [first, second] = [...votes.entries()].sort((a, b) => b[1] - a[1]);
-    if (first![1] > second![1]) return { answer: first![0], source: "AI", conflict: false };
+    if (first![1] > second![1]) return { answer: written(first![0]), source: "AI", conflict: false };
   }
   return { answer: "", source: "DEFAULT", conflict: true };
 }
