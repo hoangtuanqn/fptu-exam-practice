@@ -232,6 +232,8 @@ export interface ExamQuestionAdmin {
   mediaUrl: string | null;
   answer: string;
   isReference: boolean;
+  examCount?: number | null; // câu này có trong bao nhiêu đề (null = chưa vào kho; máy chủ cũ không trả về)
+  needsReview?: boolean; // đáp án trong kho câu hỏi đang chờ duyệt
 }
 
 // Gợi ý của AI khi giải lại một câu (chưa ghi DB)

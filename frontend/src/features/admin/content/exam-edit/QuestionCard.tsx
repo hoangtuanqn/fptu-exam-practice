@@ -35,6 +35,8 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
           {isReference && <Badge tone="warning">Tài liệu tham khảo</Badge>}
           {dirty && <Badge tone="info">Đã sửa</Badge>}
           {missing && !dirty && <Badge tone="danger">Chưa có đáp án</Badge>}
+          {typeof q.examCount === "number" && <Badge tone="info">Có trong {q.examCount} đề</Badge>}
+          {q.needsReview && <Badge tone="warning">Đáp án kho cần duyệt</Badge>}
         </div>
         <div className="flex items-center gap-3">
           {dirty && (
