@@ -241,14 +241,6 @@ export interface ExamQuestionAdmin {
   needsReview?: boolean; // đáp án trong kho câu hỏi đang chờ duyệt
 }
 
-// Gợi ý của AI khi giải lại một câu (chưa ghi DB)
-export interface QuestionResolve {
-  number: number;
-  answer: string; // ví dụ "C" hoặc "A C"; rỗng nếu không có
-  notQuestion: boolean; // AI cho rằng ảnh này không phải câu hỏi
-  report: string;
-}
-
 export interface ExamAdminDetail {
   id: string;
   title: string;
@@ -259,7 +251,6 @@ export interface ExamAdminDetail {
   subjectCode?: string | null; // máy chủ cũ không trả về
   aiReport: string | null;
   createdAt: string;
-  solving: boolean;
   usage: {
     userExams: number;
     attempts: number;
@@ -576,13 +567,8 @@ export const adminApi = {
       limit: PAGE_SIZE,
     }),
   examDetail: (id: string) => http.get<ExamAdminDetail>(`/admin/exams/${id}`),
-  resolveQuestion: (id: string, number: number) =>
-    http.post<QuestionResolve>(
-      `/admin/exams/${id}/questions/${number}/resolve`,
-    ),
   saveExamQuestions: (id: string, changes: QuestionChange[]) =>
     http.patch<ExamAdminDetail>(`/admin/exams/${id}/questions`, { changes }),
-  solveExam: (id: string) => http.post<null>(`/admin/exams/${id}/solve`),
   examReport: (id: string) =>
     http.get<{ id: string; title: string; aiReport: string | null }>(
       `/admin/exams/${id}/report`,

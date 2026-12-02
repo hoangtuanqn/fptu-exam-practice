@@ -1,19 +1,15 @@
 import { useMemo } from "react";
-import { Loader2, RotateCcw, Sparkles, X } from "lucide-react";
-import type { ExamQuestionAdmin, QuestionResolve } from "@/features/admin/api/admin.api";
+import { RotateCcw, X } from "lucide-react";
+import type { ExamQuestionAdmin } from "@/features/admin/api/admin.api";
 import { Badge } from "@/shared/ui/Badge";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { lettersOf } from "./answers";
 
-export function QuestionCard({ q, answer, isReference, dirty, disabled, solving, aiNote, onSolve, onToggle, onClear, onReference, onReset, onZoom, onApprove }: {
+export function QuestionCard({ q, answer, isReference, dirty, onToggle, onClear, onReference, onReset, onZoom, onApprove }: {
   q: ExamQuestionAdmin;
   answer: string;
   isReference: boolean;
   dirty: boolean;
-  disabled: boolean;
-  solving: boolean; // đang nhờ AI giải lại câu này
-  aiNote?: QuestionResolve; // gợi ý gần nhất của AI cho câu này
-  onSolve: () => void;
   onToggle: (letter: string) => void;
   onClear: () => void;
   onReference: (v: boolean) => void;
@@ -39,7 +35,7 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
           {typeof q.examCount === "number" && <Badge tone="info">Có trong {q.examCount} đề</Badge>}
           {q.needsReview && <Badge tone="warning">Đáp án kho cần duyệt</Badge>}
           {q.needsReview && !dirty && !isReference && q.answer && (
-            <button type="button" onClick={onApprove} disabled={disabled} className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition hover:border-amber-400 disabled:opacity-50">
+            <button type="button" onClick={onApprove} className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition hover:border-amber-400 disabled:opacity-50">
               Duyệt đáp án
             </button>
           )}
@@ -50,16 +46,6 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
               <RotateCcw size={12} /> Hoàn tác
             </button>
           )}
-          <button
-            type="button"
-            onClick={onSolve}
-            disabled={disabled || solving}
-            title="Nhờ AI giải lại câu này (chỉ gợi ý, bấm Lưu mới ghi)"
-            className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800 transition hover:border-brand-400 disabled:opacity-50"
-          >
-            {solving ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-            {solving ? "AI đang giải…" : "Giải lại câu này"}
-          </button>
         </div>
       </div>
 
@@ -77,7 +63,7 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
                   <button
                     key={l}
                     type="button"
-                    disabled={disabled}
+                   
                     aria-pressed={on}
                     onClick={() => onToggle(l)}
                     className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-bold transition active:scale-95 disabled:opacity-40 ${
@@ -89,7 +75,7 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
                 );
               })}
               {picked.length > 0 && (
-                <button type="button" disabled={disabled} onClick={onClear} className="ml-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600">
+                <button type="button" onClick={onClear} className="ml-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600">
                   <X size={12} /> Xoá
                 </button>
               )}
@@ -97,16 +83,8 @@ export function QuestionCard({ q, answer, isReference, dirty, disabled, solving,
             <p className="mt-1.5 text-xs text-slate-500">Bấm nhiều chữ cho câu có nhiều đáp án đúng.</p>
           </div>
         )}
-        {aiNote && (
-          <details className="rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-xs text-slate-600">
-            <summary className="cursor-pointer font-medium text-brand-900">
-              {aiNote.notQuestion ? "AI cho rằng đây không phải câu hỏi" : aiNote.answer ? `AI gợi ý: ${aiNote.answer} (đã điền vào bản nháp, chưa lưu)` : "AI chưa đưa ra được đáp án"}
-            </summary>
-            {aiNote.report && <p className="mt-1.5 whitespace-pre-wrap leading-relaxed">{aiNote.report}</p>}
-          </details>
-        )}
         <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-500">
-          <input type="checkbox" checked={isReference} disabled={disabled} onChange={(e) => onReference(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+          <input type="checkbox" checked={isReference} onChange={(e) => onReference(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
           Đây là ảnh tài liệu tham khảo, không phải câu hỏi (không chấm điểm)
         </label>
       </div>

@@ -278,11 +278,6 @@ export function useQuiz() {
     setAnswerSource("FAILED");
   }
 
-  // Người dùng bấm "Thử lại": quay về trạng thái chờ AI
-  function waitForAnswers() {
-    setAnswerSource("PENDING");
-  }
-
   function cancelPending() {
     pending?.questions.forEach((q) => URL.revokeObjectURL(q.imageUrl));
     setPending(null);
@@ -358,7 +353,6 @@ export function useQuiz() {
     unlockTrial,
     applyAnswers,
     markFailed,
-    waitForAnswers,
     mode,
     pending,
     choosing,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, Check, ClipboardPaste, Loader2, Save, Search, X } from "lucide-react";
-import { adminApi, type ExamQuestionAdmin, type QuestionChange, type QuestionResolve } from "@/features/admin/api/admin.api";
+import { adminApi, type ExamQuestionAdmin, type QuestionChange } from "@/features/admin/api/admin.api";
 import { errorMessage } from "@/shared/api/errors";
 import { useToast } from "@/shared/context/ToastContext";
 import { useApi } from "@/shared/hooks/useApi";
@@ -43,8 +43,7 @@ export default function ExamEditPage() {
   const [zoom, setZoom] = useState<ExamQuestionAdmin | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [solvingNo, setSolvingNo] = useState<number | null>(null); // câu đang nhờ AI giải (mỗi lần một câu để không dồn token)
-  const [aiNotes, setAiNotes] = useState<Record<number, QuestionResolve>>({});
+
 
   const original = useMemo(() => new Map((data?.questions ?? []).map((q) => [q.number, q])), [data]);
 
@@ -93,24 +92,6 @@ export default function ExamEditPage() {
     else set.add(letter);
     patch(q.number, { answer: [...set].sort().join(" ") });
   };
-
-  async function solveOne(q: ExamQuestionAdmin) {
-    if (!(await confirm({ title: `Giải lại câu ${q.number} bằng AI?`, message: "App sẽ gọi AI giải câu này một lần (tốn một lượt gọi AI). Kết quả chỉ là gợi ý điền vào bản nháp, bạn bấm Lưu mới ghi.", confirmLabel: "Giải lại" }))) return;
-    setSolvingNo(q.number);
-    try {
-      const r = await adminApi.resolveQuestion(examId, q.number);
-      setAiNotes((prev) => ({ ...prev, [q.number]: r }));
-      if (r.notQuestion) toast.error(`Câu ${q.number}: AI cho rằng đây không phải câu hỏi`);
-      else if (r.answer) {
-        patch(q.number, { answer: normalize(r.answer) }); // chỉ điền vào bản nháp, admin duyệt rồi bấm Lưu
-        toast.success(`Câu ${q.number}: AI gợi ý ${r.answer}`);
-      } else toast.error(`Câu ${q.number}: AI chưa đưa ra được đáp án`);
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setSolvingNo(null);
-    }
-  }
 
   async function save() {
     // Câu dùng chung nhiều đề: đáp án sửa ở đây đổi ở mọi đề đó
@@ -200,7 +181,6 @@ export default function ExamEditPage() {
     );
   if (error || !data) return <ErrorBox message={error ?? "Không tải được đề"} onRetry={reload} />;
 
-  const locked = data.solving;
   const attachments = data.attachments ?? [];
   // Đề không có câu hỏi (đề tài liệu, chỉ có tệp) là đề hợp lệ: không có thanh công cụ câu hỏi, chỉ quản lý tệp
   if (data.questions.length === 0)
@@ -210,7 +190,7 @@ export default function ExamEditPage() {
           <Link to="/admin/exams" className="panel-back-link">
             <ArrowLeft size={15} /> Danh sách đề
           </Link>
-          <MoreMenu downloading={false} locked={locked} onDelete={() => setDeleting(true)} />
+          <MoreMenu downloading={false} onDelete={() => setDeleting(true)} />
         </div>
         <ExamInfo exam={data} answered={0} gradable={0} onSaved={reload} />
         <AttachmentManager examId={examId} attachments={attachments} onChanged={reload} />
@@ -234,8 +214,6 @@ export default function ExamEditPage() {
       </Link>
       <ExamInfo exam={data} answered={answered} gradable={gradable.length} onSaved={reload} />
       {attachments.length > 0 && <AttachmentManager examId={examId} attachments={attachments} onChanged={reload} />}
-
-      {locked && <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">AI đang giải đề này, chờ AI xong rồi mới sửa tay được.</div>}
 
       {/* Thanh công cụ dính khi cuộn */}
       <div className="sticky top-16 z-20 -mx-1 mb-4 rounded-2xl border border-slate-200 bg-surface-container-lowest/90 p-3 shadow-soft backdrop-blur">
@@ -269,7 +247,7 @@ export default function ExamEditPage() {
               <Search size={14} />
             </Button>
           </form>
-          <Button size="sm" disabled={locked} onClick={() => setPasting(true)}>
+          <Button size="sm" onClick={() => setPasting(true)}>
             <ClipboardPaste size={14} /> Dán đáp án
           </Button>
           <div className="ml-auto flex items-center gap-2">
@@ -278,11 +256,11 @@ export default function ExamEditPage() {
                 Bỏ thay đổi
               </Button>
             )}
-            <Button variant="primary" disabled={saving || changes.length === 0 || locked} onClick={() => void save()}>
+            <Button variant="primary" disabled={saving || changes.length === 0} onClick={() => void save()}>
               {saving ? <Loader2 size={15} className="animate-spin" /> : changes.length ? <Save size={15} /> : <Check size={15} />}
               {changes.length ? `Lưu ${changes.length} thay đổi` : "Đã lưu"}
             </Button>
-            <MoreMenu downloading={downloading} locked={locked} onDownload={() => void download()} onDelete={() => setDeleting(true)} />
+            <MoreMenu downloading={downloading} onDownload={() => void download()} onDelete={() => setDeleting(true)} />
           </div>
         </div>
         {changes.length > 0 && data.answerSource !== "MANUAL" && <p className="mt-2 text-xs text-slate-500">Sau khi lưu, nguồn đáp án của đề chuyển thành “Chỉnh tay”. Lời giải AI của các câu đổi đáp án sẽ được xoá để AI viết lại theo đáp án mới.</p>}
@@ -303,10 +281,6 @@ export default function ExamEditPage() {
                 answer={v.answer}
                 isReference={v.isReference}
                 dirty={isDirty(q)}
-                disabled={locked}
-                solving={solvingNo === q.number}
-                aiNote={aiNotes[q.number]}
-                onSolve={() => void solveOne(q)}
                 onToggle={(l) => toggle(q, l)}
                 onClear={() => patch(q.number, { answer: "" })}
                 onReference={(r) => patch(q.number, { isReference: r })}

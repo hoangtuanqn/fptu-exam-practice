@@ -6,7 +6,7 @@ const ENABLED_ITEM = '[role="menuitem"]:not(:disabled)';
 
 // Nút "…" trên thanh công cụ: tải đề, xoá đề (ít dùng nên gom vào menu)
 // onDownload bỏ trống (đề không có câu hỏi) thì ẩn mục tải đề
-export function MoreMenu({ downloading, locked, onDownload, onDelete }: { downloading: boolean; locked: boolean; onDownload?: () => void; onDelete: () => void }) {
+export function MoreMenu({ downloading, onDownload, onDelete }: { downloading: boolean; onDownload?: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -86,7 +86,7 @@ export function MoreMenu({ downloading, locked, onDownload, onDelete }: { downlo
                 </span>
               </button>
             )}
-            <button type="button" role="menuitem" disabled={locked} title={locked ? "Chờ AI giải xong" : undefined} onClick={run(onDelete)} className={`${item} text-error`}>
+            <button type="button" role="menuitem" onClick={run(onDelete)} className={`${item} text-error`}>
               <Trash2 size={16} className="shrink-0" /> Xoá đề
             </button>
           </div>
