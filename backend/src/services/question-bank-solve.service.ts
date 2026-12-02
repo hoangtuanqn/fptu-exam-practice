@@ -29,6 +29,7 @@ export interface SolveReport {
   written: number; // đáp án đổi và đã ghi (không phải chạy thử)
   same: number; // trùng đáp án đang có
   different: number; // khác đáp án đang có (đã ghi nếu không phải chạy thử)
+  changed: { id: number; from: string; fromSource: string; to: string; reason: string }[]; // every answer that differs from the stored one
   review: { id: number; current: string; currentSource: string; proposed: string; why: string; reason: string }[];
   byCurrentSource: Record<string, { same: number; different: number; review: number }>;
 }
@@ -51,7 +52,7 @@ export const questionBankSolveService = {
 
   /** Ghi kết quả: câu chắc chắn và hợp lệ thì ghi đè đáp án; còn lại vào danh sách chờ kiểm tra. dryRun: chỉ đếm. */
   async applySolved(results: Record<string, Solved>, { dryRun }: { dryRun: boolean }): Promise<SolveReport> {
-    const report: SolveReport = { total: 0, written: 0, same: 0, different: 0, review: [], byCurrentSource: {} };
+    const report: SolveReport = { total: 0, written: 0, same: 0, different: 0, changed: [], review: [], byCurrentSource: {} };
     const rows = new Map((await prisma.bankQuestion.findMany({ where: { id: { in: Object.keys(results).map(Number) } }, select: { id: true, answer: true, answerSource: true, options: true, chooseCount: true } })).map((q) => [q.id, q]));
     for (const [key, r] of Object.entries(results)) {
       const q = rows.get(Number(key));
@@ -73,6 +74,7 @@ export const questionBankSolveService = {
         continue;
       }
       report.different++;
+      report.changed.push({ id: q.id, from: q.answer, fromSource: q.answerSource, to: answer, reason: r.reason });
       bucket.different++;
       if (dryRun) continue;
       await prisma.$transaction((tx) => bankWrite.setBankAnswer(tx, q.id, answer), { timeout: BANK_TX_TIMEOUT_MS });

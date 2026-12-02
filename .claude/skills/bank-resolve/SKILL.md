@@ -34,6 +34,7 @@ Source of the lessons: `tool-paper-fepass` (`RULES.md` section 4, `rules/CURRICU
 2. `npm run bank -- solve-export --subject=<CODE> --out=<file>`; split into batches of about 17 questions (work files go under `tools/normalize/work/resolve/<CODE>/`, git-ignored).
 3. One Haiku agent per batch (project memory: Haiku or Sonnet only). Each agent opens the question picture, searches the documents and writes `{id: {answer, confident, docs, reason}}`. `docs` is true only when the course documents support the answer.
 4. Merge, then `npm run bank -- solve-apply --file=<merged> --dry-run --report=<report>`, read the counts, then run it without `--dry-run`. Treat `confident` with `docs: false` as not confident.
+4b. Read the `changed` list of the dry run before writing. A change over a MANUAL answer is written only when its reason quotes the slide; if the reason says "reasoned", "inferred" or "not verbatim", set that question to `confident: false` so it goes to the report (MMK101 Q13666 was held back this way).
 5. The report lists id, current answer, proposed answer, reason for every doubtful question: list only the doubtful ones, plain list, never a table. Give it to the owner.
 6. Writes go through `question-bank-write.service` (`bankWrite.setBankAnswer`), which also fixes linked exam rows and drops their stale explanations.
 
