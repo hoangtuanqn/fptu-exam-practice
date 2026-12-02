@@ -55,7 +55,7 @@ export const questionBankRepository = {
     db.bankQuestion.findMany({
       where: { subjectCode },
       orderBy: { id: "asc" },
-      select: { id: true, subjectCode: true, imagePath: true, figurePath: true, stem: true, options: true, chooseCount: true, answer: true, answerSource: true, status: true },
+      select: { id: true, subjectCode: true, imagePath: true, figurePath: true, stem: true, options: true, chooseCount: true, answer: true, status: true },
     }),
   findById: (db: Db, id: number) => db.bankQuestion.findUnique({ where: { id }, include: withLinks }),
   findByKey: (db: Db, subjectCode: string, matchKey: string) => db.bankQuestion.findUnique({ where: { subjectCode_matchKey: { subjectCode, matchKey } }, include: withLinks }),

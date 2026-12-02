@@ -140,7 +140,7 @@ describe("explanation feedback reward (throwaway MySQL)", { skip: DB_TESTS_ENABL
     const t = `sh${++shared}`;
     const make = (threadId: string) => m.prisma.exam.create({ data: { threadId, title: `TST102 ${threadId}`, sourceUrl: "", subjectCode: "TST102", totalQuestions: 20, answerSource: "AI", questions: { create: [{ number: 1, name: "q1", imagePath: `bank/TST102/${t}.webp`, sourceImage: "s", answer: "A" }] } }, include: { questions: true } });
     const [first, second] = [await make(`${t}a`), await make(`${t}b`)];
-    const bank = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST102", matchKey: t, imagePath: `bank/TST102/${t}.webp`, answer: "A", answerSource: "AI", stem: "s", options: ["x", "y"], chooseCount: 1 } });
+    const bank = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST102", matchKey: t, imagePath: `bank/TST102/${t}.webp`, answer: "A", stem: "s", options: ["x", "y"], chooseCount: 1 } });
     for (const q of [first.questions[0]!, second.questions[0]!]) {
       await m.prisma.examQuestion.update({ where: { id: q.id }, data: { bankQuestionId: bank.id } });
       await m.prisma.bankMergeLog.create({ data: { bankQuestionId: bank.id, examQuestionId: q.id, oldImagePath: q.imagePath, oldAnswer: "A", letterMap: "{}", reason: "text", appliedAt: new Date() } });

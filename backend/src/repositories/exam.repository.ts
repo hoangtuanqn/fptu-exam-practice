@@ -5,6 +5,7 @@ import type { Db } from "./wallet.repository";
 import { toSkipTake, type PaginationQuery } from "../utils/pagination";
 import { classifyKind } from "../utils/exam-kind";
 import { subjectCodeFromTitle } from "../utils/subject-code";
+import { USABLE_ANSWER_SOURCES } from "../constants/exam";
 
 // PENDING = AI đang phân tích đáp án (đề đã dùng được, chỉ chưa chấm được)
 export type AnswerSource = "PENDING" | "FAILED" | "DEFAULT" | "AI" | "MANUAL";
@@ -127,7 +128,7 @@ export const examRepository = {
   async listAll(query: PaginationQuery & { q?: string; kind?: ExamKind; source?: string }) {
     const { q, kind, source } = query;
     const where: Prisma.ExamWhereInput = {
-      answerSource: source,
+      answerSource: source === "ANSWERED" ? { in: [...USABLE_ANSWER_SOURCES] } : source,
       // Đề cũ chưa phân loại (kind null) tính là FE, cùng quy tắc với danh mục
       ...(kind && (kind === "FE" ? { OR: [{ kind: "FE" }, { kind: null }] } : { kind })),
       ...(q && { AND: [{ OR: [{ title: { contains: q } }, { threadId: { contains: q } }, { subjectCode: { contains: q } }] }] }),
@@ -290,7 +291,7 @@ export const examRepository = {
     await db.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
   },
 
-  // Đề còn nhãn "chưa có đáp án" (DEFAULT/FAILED) nhưng mọi câu (đủ số câu, trừ tài liệu tham khảo) đã nối kho và kho có đáp án thật (AI/MANUAL, không phải đáp án tạm) thì làm được trên web: đổi sang AI.
+  // Đề còn nhãn "chưa có đáp án" (DEFAULT/FAILED) nhưng mọi câu (đủ số câu, trừ tài liệu tham khảo) đã nối kho và kho có đáp án (không phải đáp án tạm của đề) thì làm được trên web: đổi sang AI.
   // Không truyền examIds = kiểm tra mọi đề. Trả về số đề đã đổi.
   promoteAnswered: async (db: Db, examIds?: string[]) =>
     examIds && !examIds.length ? 0 : db.$executeRaw`UPDATE exams e SET e.answer_source = 'AI'
@@ -300,7 +301,7 @@ export const examRepository = {
         AND NOT EXISTS (
           SELECT 1 FROM exam_questions q LEFT JOIN bank_questions b ON b.id = q.bank_question_id
           WHERE q.exam_id = e.id AND q.is_reference = 0
-            AND (q.answer IS NULL OR q.answer = '' OR b.id IS NULL OR b.answer = '' OR b.answer_source NOT IN ('AI', 'MANUAL')))`,
+            AND (q.answer IS NULL OR q.answer = '' OR b.id IS NULL OR b.answer = ''))`,
 };
 
 // Hai lượt nhập cùng một thread chạy gần nhau: lượt đến sau chạm unique `thread_id`

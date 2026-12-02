@@ -30,8 +30,8 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     });
   type Q = { id: number; imagePath: string; answer: string };
   /** Một câu kho nối các câu của đề; map = bảng đổi chữ của từng câu; applied = đã chuyển đổi (dòng đề theo đúng kho). */
-  const link = async (rows: [Q, Record<string, string>][], bank: { answer?: string; status?: string; answerSource?: string; topic?: string } = {}, applied = false) => {
-    const b = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: `k${++n}`, imagePath: rows[0]![0].imagePath, answer: bank.answer ?? "A", answerSource: bank.answerSource ?? "AI", status: bank.status ?? "OK", topic: bank.topic ?? null, stem: "s", options: ["x", "y", "z"], chooseCount: 1 } });
+  const link = async (rows: [Q, Record<string, string>][], bank: { answer?: string; status?: string; topic?: string } = {}, applied = false) => {
+    const b = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: `k${++n}`, imagePath: rows[0]![0].imagePath, answer: bank.answer ?? "A", status: bank.status ?? "OK", topic: bank.topic ?? null, stem: "s", options: ["x", "y", "z"], chooseCount: 1 } });
     for (const [q, map] of rows) {
       await m.prisma.examQuestion.update({ where: { id: q.id }, data: { bankQuestionId: b.id } });
       await m.prisma.bankMergeLog.create({ data: { bankQuestionId: b.id, examQuestionId: q.id, oldImagePath: q.imagePath, oldAnswer: q.answer, letterMap: JSON.stringify(map), reason: "text", appliedAt: applied ? new Date() : null } });
@@ -89,7 +89,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     await change(one.id, 1, "B");
     assert.deepEqual([await answerOf(a.id), await answerOf(b.id)], ["B", "A"]);
     const bank = await bankOf(id);
-    assert.deepEqual([bank.answer, bank.answerSource, bank.status], ["B", "MANUAL", "OK"]);
+    assert.deepEqual([bank.answer, bank.status], ["B", "OK"]);
     assert.equal(await explanations(), 0);
     const sources = await m.prisma.exam.findMany({ where: { id: { in: [one.id, two.id] } }, select: { id: true, answerSource: true } });
     assert.deepEqual(sources.map((e) => e.answerSource).sort(), ["AI", "MANUAL"]);
@@ -166,31 +166,31 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
   it("blanks only the answers no other exam provides when an exam goes to AI", async () => {
     const one = await exam(["A", "A", "A"], "DEFAULT");
     const [a, b, c] = one.questions;
-    await link([[a!, identity]], { answer: "B", answerSource: "MANUAL" });
-    await link([[b!, identity]], { answer: "", answerSource: "DEFAULT" });
+    await link([[a!, identity]], { answer: "B" });
+    await link([[b!, identity]], { answer: "" });
     await m.exams.markPending(one.id);
     assert.deepEqual([await answerOf(a!.id), await answerOf(b!.id), await answerOf(c!.id)], ["A", "", ""]);
   });
 
-  it("takes the AI answer for its own questions and for questions nobody has answered", async () => {
+  it("takes the AI answer only for questions nobody has answered, even when only this exam uses the answer", async () => {
     const one = await exam(["A", "", "A"], "PENDING");
     const two = await exam([""], "DEFAULT");
     const [a, b, c] = one.questions;
-    const own = await link([[a!, identity]], { answer: "A", answerSource: "AI" });
-    const empty = await link([[b!, identity], [two.questions[0]!, swapped]], { answer: "", answerSource: "DEFAULT" });
+    const own = await link([[a!, identity]], { answer: "A" });
+    const empty = await link([[b!, identity], [two.questions[0]!, swapped]], { answer: "" });
     await explain(one.id, 3);
     const r = await solve(one.id, ["C", "B", "A"]);
-    assert.deepEqual([await answerOf(a!.id), await answerOf(b!.id), await answerOf(two.questions[0]!.id), await answerOf(c!.id)], ["C", "B", "A", "A"]);
-    assert.deepEqual([(await bankOf(own)).answer, (await bankOf(empty)).answer, (await bankOf(empty)).answerSource], ["C", "B", "AI"]);
-    assert.deepEqual([r.proposals, await explanations()], [0, 1]); // câu 3 không đổi đáp án nên giữ lời giải
+    assert.deepEqual([await answerOf(a!.id), await answerOf(b!.id), await answerOf(two.questions[0]!.id), await answerOf(c!.id)], ["A", "B", "A", "A"]);
+    assert.deepEqual([(await bankOf(own)).answer, (await bankOf(own)).status, (await bankOf(empty)).answer], ["A", "NEEDS_REVIEW", "B"]);
+    assert.deepEqual([r.proposals, await explanations()], [1, 1]); // câu 3 không đổi đáp án nên giữ lời giải
     assert.equal((await m.prisma.exam.findUniqueOrThrow({ where: { id: one.id } })).answerSource, "AI");
   });
 
   it("keeps a shared or manual answer and only proposes a change", async () => {
     const one = await exam(["A", "A"], "DEFAULT");
     const two = await exam(["B", "C"], "MANUAL");
-    const shared = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "B", answerSource: "MANUAL" });
-    const agreed = await link([[one.questions[1]!, identity], [two.questions[1]!, identity]], { answer: "C", answerSource: "AI" });
+    const shared = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "B" });
+    const agreed = await link([[one.questions[1]!, identity], [two.questions[1]!, identity]], { answer: "C" });
     await m.exams.markPending(one.id);
     const r = await solve(one.id, ["C", "C"]);
     assert.deepEqual([await answerOf(one.questions[0]!.id), await answerOf(two.questions[0]!.id), await answerOf(one.questions[1]!.id)], ["B", "B", "C"]);
@@ -199,7 +199,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
 
   it("keeps shared answers when solving fails", async () => {
     const one = await exam(["", "A"], "PENDING");
-    await link([[one.questions[0]!, identity]], { answer: "B", answerSource: "MANUAL" });
+    await link([[one.questions[0]!, identity]], { answer: "B" });
     await solve(one.id, ["", ""], "FAILED");
     const rows = await m.prisma.examQuestion.findMany({ where: { examId: one.id }, orderBy: { number: "asc" } });
     assert.deepEqual(rows.map((q) => q.answer), ["B", ""]); // câu 1 lấy lại đáp án kho, câu 2 trống như trước
@@ -223,7 +223,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
   it("never writes other exams while the answer is waiting for review", async () => {
     const [x, y, z] = [await exam(["A"], "MANUAL"), await exam(["C"], "MANUAL"), await exam(["A"], "DEFAULT")];
     const [a, b, c] = [x.questions[0]!, y.questions[0]!, z.questions[0]!];
-    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "", answerSource: "DEFAULT", status: "NEEDS_REVIEW" });
+    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "", status: "NEEDS_REVIEW" });
     await explain(x.id, 1);
     await m.exams.markPending(z.id);
     await solve(z.id, ["B"]);
@@ -234,7 +234,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
   it("never leaves a never-solved exam its placeholder when the shared answer is waiting for review", async () => {
     const [other, solved, failed] = [await exam(["C"], "MANUAL"), await exam(["A"], "DEFAULT"), await exam(["A"], "DEFAULT")];
     const [a, b, c] = [other.questions[0]!, solved.questions[0]!, failed.questions[0]!];
-    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "C", answerSource: "MANUAL", status: "NEEDS_REVIEW" });
+    const id = await link([[a, identity], [b, identity], [c, identity]], { answer: "C", status: "NEEDS_REVIEW" });
     await solve(solved.id, ["B"]); // admin bấm giải: không qua markPending
     await m.exams.markPending(failed.id);
     assert.equal(await answerOf(c.id), "");
@@ -243,11 +243,11 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     assert.deepEqual([(await bankOf(id)).answer, (await bankOf(id)).status], ["C", "NEEDS_REVIEW"]);
   });
 
-  it("does not refill an answer an admin cleared", async () => {
+  it("fills an empty shared answer, even one an admin cleared", async () => {
     const [one, two] = [await exam([""], "DEFAULT"), await exam([""], "MANUAL")];
-    const id = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "", answerSource: "MANUAL" });
+    const id = await link([[one.questions[0]!, identity], [two.questions[0]!, identity]], { answer: "" });
     await solve(one.id, ["B"]);
-    assert.deepEqual([await answerOf(one.questions[0]!.id), await answerOf(two.questions[0]!.id), (await bankOf(id)).answer, (await bankOf(id)).status], ["", "", "", "NEEDS_REVIEW"]);
+    assert.deepEqual([await answerOf(one.questions[0]!.id), await answerOf(two.questions[0]!.id), (await bankOf(id)).answer, (await bankOf(id)).status], ["B", "B", "B", "OK"]);
   });
 
   /** Giữ khoá một câu kho lâu hơn hạn transaction mặc định (5 giây) trong lúc `work` chạy. */
@@ -268,7 +268,7 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
 
   it("waits for a busy database instead of losing the AI result", async () => {
     const one = await exam([""], "PENDING");
-    const id = await link([[one.questions[0]!, identity]], { answer: "", answerSource: "DEFAULT" });
+    const id = await link([[one.questions[0]!, identity]], { answer: "" });
     await whileBusy(id, () => solve(one.id, ["B"]));
     assert.equal(await answerOf(one.questions[0]!.id), "B");
   });

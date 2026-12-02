@@ -171,18 +171,18 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
   const resolved = resolveBankAnswer(copies);
   // Chọn đáp án sửa tay bị số đông phản đối, hoặc có đáp án thật mà không chữ nào nằm trên ảnh: để người xem lại
   const unusable = !resolved.answer && [...members.values()].some((m) => m.answer.trim() && (m.exam.answerSource === "MANUAL" || m.exam.answerSource === "AI"));
-  let next = { answer: resolved.answer, answerSource: resolved.source as string, status: resolved.doubt || unusable ? "NEEDS_REVIEW" : "OK" };
+  let next = { answer: resolved.answer, status: resolved.doubt || unusable ? "NEEDS_REVIEW" : "OK" };
   let review: ReviewItem | undefined;
   if (resolved.conflict) {
     const solved = ai[group.key] ? remapByText(ai[group.key]!.answer, ai[group.key]!.options, group.options) : "";
     const given = solved ? mapped(solved, letterMapOf(toBank)) : "";
     // Đáp án AI đã giữ viết theo phương án của câu kho: câu kho không còn đề nào sẽ nhận thứ tự mới nên phải đổi chữ theo
-    const earlier = bank && bank.status === "NEEDS_REVIEW" && bank.answerSource === "AI" && bank.answer ? bank.answer : "";
+    const earlier = bank && bank.status === "NEEDS_REVIEW" && bank.answer ? bank.answer : "";
     const retained = earlier && !pinned ? remapByText(earlier, bank!.options as string[], group.options) : earlier;
-    if (given) next = { answer: given, answerSource: "AI", status: "NEEDS_REVIEW" };
-    else if (retained) next = { answer: retained, answerSource: "AI", status: "NEEDS_REVIEW" };
+    if (given) next = { answer: given, status: "NEEDS_REVIEW" };
+    else if (retained) next = { answer: retained, status: "NEEDS_REVIEW" };
     else {
-      next = { answer: "", answerSource: "DEFAULT", status: "NEEDS_REVIEW" };
+      next = { answer: "", status: "NEEDS_REVIEW" };
       const canonical = group.members.find((m) => m.questionId === group.canonical)!;
       review = { key: group.key, subject: group.subject, imagePath: canonical.imagePath, options: group.options, choose: group.choose, candidates: candidatesOf(group, members) };
     }
@@ -197,7 +197,7 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
       const row = members.get(m.questionId)!;
       return !cut.has(m.questionId) && COUNTED.has(row.exam.answerSource) && !!row.answer.trim() && answerKey(copies[i]!.answer) !== answerKey(kept.answer);
     });
-    next = { answer: kept.answer, answerSource: kept.answerSource, status: disagrees ? "NEEDS_REVIEW" : kept.status };
+    next = { answer: kept.answer, status: disagrees ? "NEEDS_REVIEW" : kept.status };
     review = undefined;
   }
 
@@ -205,7 +205,7 @@ async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Ma
   const topic = kept ? kept.topic : ((pinned ? pinned.topic : null) ?? canonical.topic ?? mostCommon([...members.values()].map((m) => m.topic)));
   const picture = { imagePath: canonical.imagePath, imageHash: canonical.imageHash, stem: group.stem, options: group.options, chooseCount: group.choose };
   const fresh = group.members.filter((m) => members.get(m.questionId)!.bankQuestionId === null);
-  const same = !!bank && fresh.length === 0 && bank.answer === next.answer && bank.answerSource === next.answerSource && bank.status === next.status && bank.topic === topic;
+  const same = !!bank && fresh.length === 0 && bank.answer === next.answer && bank.status === next.status && bank.topic === topic;
   const result: GroupResult = { created: !bank, linked: fresh.length, unchanged: same, review };
   if (dryRun) return result;
   // Liên kết ghi trước khi có cột dấu nội dung ảnh: bổ sung dấu cho nhật ký (không tính là thay đổi)

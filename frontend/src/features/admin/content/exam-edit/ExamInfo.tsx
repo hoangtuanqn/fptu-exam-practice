@@ -20,8 +20,8 @@ const SOURCE: Record<AnswerSource, [string, Tone]> = {
   PENDING: ["AI đang giải", "info"],
   FAILED: ["AI lỗi, chưa có đáp án", "danger"],
   DEFAULT: ["Chưa có đáp án", "danger"],
-  AI: ["AI giải", "success"],
-  MANUAL: ["Chỉnh tay", "info"],
+  AI: ["Đã có đáp án", "success"],
+  MANUAL: ["Đã có đáp án", "success"],
 };
 
 // Khối "Thông tin đề": tên, loại đề, môn học (đổi là lưu ngay) và tình trạng đáp án

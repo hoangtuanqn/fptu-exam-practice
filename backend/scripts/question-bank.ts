@@ -8,7 +8,7 @@
  *   npm run bank -- cutover --report=cutover.jsonl
  *   npm run bank -- cutover-verify --report=cutover.jsonl
  *   npm run bank -- solve-export --subject=<mã môn> --out=<tệp>     câu kho của một môn, không kèm đáp án hiện có, để model ngoài giải
- *   npm run bank -- solve-apply --file=<tệp> [--dry-run] [--report=<tệp>]     ghi đáp án đã giải: câu chắc chắn ghi đè (cả đáp án chỉnh tay), câu chưa chắc vào danh sách chờ kiểm tra
+ *   npm run bank -- solve-apply --file=<tệp> [--dry-run] [--report=<tệp>]     ghi đáp án đã giải: câu chắc chắn ghi đè đáp án đang có, câu chưa chắc vào danh sách chờ kiểm tra
  *   npm run bank -- promote-exams     đề còn nhãn chưa có đáp án mà mọi câu đã có đáp án thì chuyển sang làm được trên web
  *   npm run bank -- release [--dry-run]     gỡ khỏi kho các đề không đạt luật (xem src/constants/question-bank.ts)
  *
@@ -64,7 +64,6 @@ async function main() {
     const out = args.get("report");
     if (out) await fs.writeFile(out, JSON.stringify(r, null, 1));
     console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${r.total} câu: ${r.same} trùng đáp án đang có, ${r.different} khác (${r.written} đã ghi), ${r.review.length} chờ kiểm tra`);
-    for (const [source, c] of Object.entries(r.byCurrentSource)) console.log(`  đáp án hiện có là ${source}: ${c.same} trùng, ${c.different} khác, ${c.review} chờ kiểm tra`);
   } else if (mode === "verify") {
     const r = await questionBankService.verify();
     console.log(`Câu thuộc diện vào kho: ${r.eligible}, đã nối: ${r.linked}, chưa nối: ${r.unlinked.length}${r.unlinked.length ? ` (${r.unlinked.slice(0, 20).join(", ")}${r.unlinked.length > 20 ? "..." : ""})` : ""}`);
