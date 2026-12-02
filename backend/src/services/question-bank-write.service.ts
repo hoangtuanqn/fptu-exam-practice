@@ -44,6 +44,7 @@ export const bankWrite = {
     if (row.bankQuestionId === null) {
       await repo.updateRows(db, [row.id], { answer });
       await repo.deleteExplanations(db, [row]);
+      await examRepository.promoteAnswered(db, [examId]);
       return [examId];
     }
     const rows = await repo.bankRows(db, [row.bankQuestionId]);
@@ -53,7 +54,9 @@ export const bankWrite = {
     // lời giải viết theo đáp án cũ bị bỏ; dòng không đổi đáp án thì lời giải còn đúng
     await writeRows(db, rows.map((r) => ({ ...r, to: r.id === row.id ? answer : translate(bankAnswer, invert(mapOf(r.id))) })));
     if (closeReports) await answerReportRepository.closePending(db, rows, REPORT_CLOSED_NOTE);
-    return unique(rows.map((r) => r.examId));
+    const examIds = unique(rows.map((r) => r.examId));
+    await examRepository.promoteAnswered(db, examIds);
+    return examIds;
   },
 
   /**
@@ -66,7 +69,9 @@ export const bankWrite = {
     const mapOf = await lettersOf(db, rows);
     await repo.update(db, bankQuestionId, { answer, answerSource: "AI", status: "OK" });
     await writeRows(db, rows.map((r) => ({ ...r, to: translate(answer, invert(mapOf(r.id))) })));
-    return unique(rows.map((r) => r.examId));
+    const examIds = unique(rows.map((r) => r.examId));
+    await examRepository.promoteAnswered(db, examIds);
+    return examIds;
   },
 
   /**
