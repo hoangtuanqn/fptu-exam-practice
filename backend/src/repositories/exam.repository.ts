@@ -290,6 +290,18 @@ export const examRepository = {
     if (references.length) await db.examQuestion.updateMany({ where: { examId, number: { in: references } }, data: { isReference: true } });
     await db.exam.update({ where: { id: examId }, data: { answerSource: source, aiReport: report } });
   },
+
+  // Đề còn nhãn "chưa có đáp án" (DEFAULT/FAILED) nhưng mọi câu (đủ số câu, trừ tài liệu tham khảo) đã nối kho và kho có đáp án (không phải đáp án tạm của đề) thì làm được trên web: đổi sang AI.
+  // Không truyền examIds = kiểm tra mọi đề. Trả về số đề đã đổi.
+  promoteAnswered: async (db: Db, examIds?: string[]) =>
+    examIds && !examIds.length ? 0 : db.$executeRaw`UPDATE exams e SET e.answer_source = 'AI'
+      WHERE e.answer_source IN ('DEFAULT', 'FAILED') AND e.total_questions > 0
+        ${examIds ? Prisma.sql`AND e.id IN (${Prisma.join(examIds)})` : Prisma.empty}
+        AND e.total_questions = (SELECT COUNT(*) FROM exam_questions q WHERE q.exam_id = e.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM exam_questions q LEFT JOIN bank_questions b ON b.id = q.bank_question_id
+          WHERE q.exam_id = e.id AND q.is_reference = 0
+            AND (q.answer IS NULL OR q.answer = '' OR b.id IS NULL OR b.answer = ''))`,
 };
 
 // Hai lượt nhập cùng một thread chạy gần nhau: lượt đến sau chạm unique `thread_id`

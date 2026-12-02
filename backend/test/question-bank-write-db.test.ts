@@ -58,6 +58,27 @@ describe("question bank writes (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? fa
     await db?.drop();
   });
 
+  it("moves an exam without answers to AI once every question is linked to a bank question with a real answer", async () => {
+    const fresh = async (source: string) =>
+      m.prisma.exam.create({
+        data: { threadId: `p${++n}`, title: `TST101 p${n}`, sourceUrl: "", subjectCode: "TST101", answerSource: source, totalQuestions: 2, questions: { create: [1, 2].map((i) => ({ number: i, name: `Q${i}`, imagePath: `exams/p${n}/Q${i}.webp`, sourceImage: "", answer: "A" })) } },
+        include: { questions: { orderBy: { number: "asc" } } },
+      });
+    const sourceOf = async (id: string) => (await m.prisma.exam.findUniqueOrThrow({ where: { id } })).answerSource;
+    const linked = await fresh("DEFAULT");
+    const loose = await fresh("DEFAULT"); // đáp án A tạm, chưa nối kho: không được coi là đã có đáp án
+    const [q1, q2] = linked.questions;
+    const first = await link([[q1!, identity]], { answer: "" });
+    await link([[q2!, identity]], { answer: "" });
+    await m.prisma.$transaction((tx) => m.write.setBankAnswer(tx, first, "B"));
+    assert.equal(await sourceOf(linked.id), "DEFAULT", "one question is still unanswered");
+    const second = (await m.prisma.examQuestion.findUniqueOrThrow({ where: { id: q2!.id } })).bankQuestionId!;
+    await m.prisma.$transaction((tx) => m.write.setBankAnswer(tx, second, "C"));
+    assert.equal(await sourceOf(linked.id), "AI");
+    assert.equal(await m.exams.promoteAnswered(m.prisma), 0);
+    assert.equal(await sourceOf(loose.id), "DEFAULT");
+  });
+
   it("applies an admin's answer to every exam, in each exam's own letters before the cutover", async () => {
     const one = await exam(["A"]);
     const two = await exam(["B"]);
