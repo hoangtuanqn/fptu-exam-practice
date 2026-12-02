@@ -354,6 +354,7 @@ model ExamQuestionText {
   options        Json?
   chooseCount    Int?    @map("choose_count") @db.TinyInt
   hasFigure      Boolean @default(false) @map("has_figure")
+  figurePath     String? @map("figure_path") @db.VarChar(255) // the figure saved as its own file (figures/...)
   source         String  @db.VarChar(10) // READ (typed while redrawing) or OCR
   checkState     String? @map("check_state") @db.VarChar(12) // agreed, doubt, sonnet... from the reading check; null = not checked
 
@@ -376,6 +377,7 @@ model BankQuestion {
   stem         String   @db.Text
   options      Json
   chooseCount  Int      @map("choose_count") @db.TinyInt
+  figurePath   String?  @map("figure_path") @db.VarChar(255) // the figure of the picture saved as its own file (figures/...); null = no figure
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
