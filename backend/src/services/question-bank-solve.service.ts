@@ -20,6 +20,7 @@ export interface SolveItem {
 export interface Solved {
   answer: string; // "A" hoặc "A C"
   confident: boolean;
+  docs?: boolean; // false: the course documents do not cover it, so the answer is general knowledge and stays unconfirmed
   reason: string;
 }
 
@@ -59,7 +60,7 @@ export const questionBankSolveService = {
       const bucket = (report.byCurrentSource[q.answerSource] ??= { same: 0, different: 0, review: 0 });
       const letters = r.answer.trim().split(/\s+/).filter(Boolean);
       const options = optionsOf(q.options).length;
-      const why = !r.confident ? "unsure" : !LETTERS.test(r.answer.trim()) ? "bad-letters" : options && letters.some((l) => l.charCodeAt(0) - 64 > options) ? "letter-out-of-range" : q.chooseCount && letters.length !== q.chooseCount ? "wrong-count" : "";
+      const why = !r.confident || r.docs === false ? "unsure" : !LETTERS.test(r.answer.trim()) ? "bad-letters" : options && letters.some((l) => l.charCodeAt(0) - 64 > options) ? "letter-out-of-range" : q.chooseCount && letters.length !== q.chooseCount ? "wrong-count" : "";
       if (why) {
         bucket.review++;
         report.review.push({ id: q.id, current: q.answer, currentSource: q.answerSource, proposed: r.answer, why, reason: r.reason });
