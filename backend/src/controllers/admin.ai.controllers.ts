@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
-import { HTTP_STATUS } from "../constants/httpStatus";
 import { getValidated } from "../middlewares/validate.middlewares";
-import type { ListAdminExamsQuery, QuestionParam, UpdateExamBody, UpdateExamQuestionsBody, UuidParam } from "../rules/requests/admin.request";
+import type { ListAdminExamsQuery, UpdateExamBody, UpdateExamQuestionsBody, UuidParam } from "../rules/requests/admin.request";
 import type { UpdateAiBody } from "../rules/requests/setting.request";
 import { ResponseClient } from "../rules/response";
 import { adminExamService } from "../services/admin.exam.service";
@@ -20,12 +19,6 @@ export const adminAiController = {
   async listExams(_req: Request, res: Response) {
     const { items, meta } = await adminExamService.list(getValidated<ListAdminExamsQuery>(res, "query"));
     res.json(new ResponseClient({ data: items, meta }));
-  },
-
-  async solve(_req: Request, res: Response) {
-    const { id } = getValidated<UuidParam>(res, "params");
-    await adminExamService.solve(id);
-    res.status(HTTP_STATUS.ACCEPTED).json(new ResponseClient({ message: "AI đang giải lại đáp án, có thể mất vài phút" }));
   },
 
   async report(_req: Request, res: Response) {
@@ -52,12 +45,6 @@ export const adminAiController = {
     const { id } = getValidated<UuidParam>(res, "params");
     const data = await adminExamService.saveQuestions(req.user!.id, id, getValidated<UpdateExamQuestionsBody>(res));
     res.json(new ResponseClient({ message: "Đã lưu đáp án", data }));
-  },
-
-  // AI giải lại MỘT câu: chỉ trả gợi ý, không ghi DB (admin xem rồi lưu bằng nút Lưu như khi sửa tay)
-  async resolveQuestion(_req: Request, res: Response) {
-    const { id, number } = getValidated<QuestionParam>(res, "params");
-    res.json(new ResponseClient({ data: await adminExamService.resolveQuestion(id, number) }));
   },
 
   async updateExam(req: Request, res: Response) {

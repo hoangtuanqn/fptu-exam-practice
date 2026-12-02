@@ -14,64 +14,19 @@ import { questionBankRepository } from "../repositories/question-bank.repository
 import { BANK_TX_TIMEOUT_MS, bankWrite } from "./question-bank-write.service";
 import { AppError } from "../rules/error";
 import { toMeta } from "../utils/pagination";
-import { aiSettingService } from "./ai-setting.service";
-import { aiReady } from "../constants/ai";
-import { solveExam } from "./ai/exam-solver.service";
 import { examCommentFileService } from "./exam-comment-file.service";
-import { examSolveService } from "./exam-solve.service";
 import { subjectCodeFromTitle } from "../utils/subject-code";
 import { buildExamZip, ExamZipTooLarge, withTrustedAnswers } from "../utils/exam-zip";
-import { AI_NOT_SOLVABLE_MESSAGE, EXAM_ZIP_MAX_BYTES, EXAM_ZIP_MAX_QUESTIONS, isAiSolvable } from "../constants/exam";
+import { EXAM_ZIP_MAX_BYTES, EXAM_ZIP_MAX_QUESTIONS } from "../constants/exam";
 import { HTTP_STATUS } from "../constants/httpStatus";
 
 export const adminExamService = {
   async list(query: ListAdminExamsQuery) {
     const { items, total } = await examRepository.listAll(query);
     return {
-      items: items.map((e) => ({
-        ...e,
-        solving: examSolveService.isBusy(e.id) || e.answerSource === "PENDING",
-        solveError: examSolveService.lastError(e.id),
-      })),
+      items,
       meta: toMeta(query, total),
     };
-  },
-
-  // Bắt đầu nhờ AI giải lại và trả về ngay (việc này có thể mất vài phút); admin theo dõi ở danh sách
-  async solve(id: string) {
-    const ai = await aiSettingService.get();
-    if (!aiReady(ai)) throw new AppError("Chưa bật AI hoặc chưa có khóa API ở Quản trị → AI giải đáp án");
-    if (!(await examRepository.findByThreadIdOfId(id))) throw AppError.notFound("Không tìm thấy đề");
-    if ((await examRepository.countQuestions(id)) === 0) throw new AppError("Đề này không có câu hỏi để AI giải");
-    const meta = await examRepository.findAnswerSource(id);
-    if (!meta || !isAiSolvable(meta)) throw new AppError(AI_NOT_SOLVABLE_MESSAGE);
-    if (!examSolveService.enqueue(id)) throw AppError.conflict("Đề này đang được AI giải");
-  },
-
-  /**
-   * AI giải lại MỘT câu để admin đối chiếu, không dùng bình luận. Dùng đúng bộ prompt giải đề
-   * (base + module môn, đã cache) nên chất lượng như khi giải cả đề, nhưng chỉ gửi ảnh của đúng câu này nên rẻ hơn nhiều.
-   * Không ghi đáp án vào DB: trả gợi ý để admin duyệt rồi lưu. commentsRefreshed/commentsCount/commentsNote giữ cho giao diện cũ.
-   */
-  async resolveQuestion(id: string, number: number) {
-    const ai = await aiSettingService.get();
-    if (!aiReady(ai)) throw new AppError("Chưa bật AI hoặc chưa có khóa API ở Quản trị → AI giải đáp án");
-    const exam = await examRepository.findForSolve(id);
-    if (!exam) throw AppError.notFound("Không tìm thấy đề");
-    if (!isAiSolvable(exam)) throw new AppError(AI_NOT_SOLVABLE_MESSAGE);
-    const q = exam.questions.find((x) => x.number === number);
-    if (!q) throw AppError.notFound("Không tìm thấy câu này");
-    if (exam.answerSource === "PENDING" || examSolveService.isBusy(id)) throw AppError.conflict("AI đang giải cả đề này, chờ xong rồi giải lại từng câu");
-
-    try {
-      const r = await solveExam(ai, {
-        title: exam.title,
-        questions: [{ number: q.number, name: q.name, file: path.join(storageDir, q.imagePath) }],
-      });
-      return { number, answer: r.answers[0] ?? "", notQuestion: r.notQuestions.includes(number), report: r.report, commentsRefreshed: false, commentsCount: null, commentsNote: null };
-    } catch (err) {
-      throw new AppError(`AI chưa giải được câu này: ${(err as Error).message}`);
-    }
   },
 
   async report(id: string) {
@@ -97,7 +52,6 @@ export const adminExamService = {
       ...info,
       attachments: attachments.map((a) => toAttachmentDto(id, a)), // cùng dạng với GET đề công khai
       usage: { userExams, attempts, unlocks, purchases }, // mức độ đang được dùng: để cân nhắc trước khi xoá
-      solving: examSolveService.isBusy(id) || exam.answerSource === "PENDING",
       // examCount: câu này có trong bao nhiêu đề (null = chưa vào kho); needsReview: đáp án trong kho chờ admin duyệt
       questions: questions.map(({ imagePath, bankQuestion, ...q }) => ({ ...q, imageUrl: fileUrlOf(imagePath), examCount: bankQuestion ? (examCounts.get(bankQuestion.id) ?? null) : null, needsReview: bankQuestion?.status === "NEEDS_REVIEW" })),
     };
@@ -125,7 +79,6 @@ export const adminExamService = {
    * Đề chuyển sang nguồn "Chỉnh tay" để không bị AI ghi đè nhầm khi chưa chủ ý.
    */
   async saveQuestions(adminId: string, id: string, { changes }: UpdateExamQuestionsBody) {
-    if (examSolveService.isBusy(id)) throw AppError.conflict("AI đang giải đề này, hãy chờ AI xong rồi sửa");
     const exam = await examRepository.findAdminDetail(id);
     if (!exam) throw AppError.notFound("Không tìm thấy đề");
     const byNumber = new Map(exam.questions.map((q) => [q.number, q]));
@@ -177,7 +130,6 @@ export const adminExamService = {
    * Lượt lấy đề cũ giữ lại nhưng không còn gắn với đề. Xoá luôn thư mục ảnh; thread đó có thể được lấy lại từ đầu.
    */
   async remove(adminId: string, id: string) {
-    if (examSolveService.isBusy(id)) throw AppError.conflict("AI đang giải đề này, hãy chờ AI xong rồi xoá");
     const exam = await prisma.exam.findUnique({ where: { id }, select: { threadId: true } });
     if (!exam) throw AppError.notFound("Không tìm thấy đề");
     await examRepository.deleteById(id);

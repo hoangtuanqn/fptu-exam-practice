@@ -57,7 +57,7 @@ import { uploadExamFile, uploadExamFiles, uploadExamImages } from "../middleware
 import { adminExamUploadController } from "../controllers/admin.exam-upload.controllers";
 import { attachmentParam, examGapFilter, examGapsQuery, renameAttachmentBody, replaceAttachmentBody, updateExamImagesBody, uploadExamBody } from "../rules/requests/exam-upload.request";
 import { paginationQuery } from "../utils/pagination";
-import { adjustBalanceBody, listAdminExamsQuery, uuidParam, listUsersQuery, questionParam, resetPasswordBody, updateExamBody, updateExamQuestionsBody, updateUserBody } from "../rules/requests/admin.request";
+import { adjustBalanceBody, listAdminExamsQuery, uuidParam, listUsersQuery, resetPasswordBody, updateExamBody, updateExamQuestionsBody, updateUserBody } from "../rules/requests/admin.request";
 
 const adminRouter = Router();
 
@@ -176,8 +176,6 @@ adminRouter.get("/exams/:id", validate(uuidParam, "params"), adminAiController.e
 adminRouter.patch("/exams/:id", validate(uuidParam, "params"), validate(updateExamBody), adminAiController.updateExam);
 adminRouter.delete("/exams/:id", validate(uuidParam, "params"), adminAiController.removeExam);
 adminRouter.patch("/exams/:id/questions", validate(uuidParam, "params"), validate(updateExamQuestionsBody), adminAiController.saveQuestions);
-adminRouter.post("/exams/:id/questions/:number/resolve", validate(questionParam, "params"), adminAiController.resolveQuestion);
-adminRouter.post("/exams/:id/solve", validate(uuidParam, "params"), adminAiController.solve);
 adminRouter.get("/exams/:id/report", validate(uuidParam, "params"), adminAiController.report);
 adminRouter.get("/exams/:id/download", validate(uuidParam, "params"), adminAiController.downloadExam);
 

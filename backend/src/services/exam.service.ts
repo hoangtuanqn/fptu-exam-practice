@@ -8,7 +8,6 @@ import { topicLabelerService } from "./ai/topic-labeler.service";
 import { catalogService } from "./catalog.service";
 import { planService } from "./plan.service";
 import { PRO_BENEFITS } from "../constants/plan";
-import { examSolveService } from "./exam-solve.service";
 import { AppError } from "../rules/error";
 import { isMember, type Actor, type Owner } from "../utils/actor";
 import { answerShape, failedMessage, toAnswersPayload } from "../utils/exam-answers";
@@ -18,18 +17,11 @@ import { questionImageUrl, toAttachmentDto } from "../utils/file-url";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
 
 export const examService = {
-  // Người dùng bấm "Thử lại" trên đề FAILED (có thời gian chờ giữa hai lần để không đốt token)
   // Đề được mở xem (trang xem trước): để Kho đề bỏ chấm "chưa xem"
   async markOpened(actor: Actor, id: string) {
     await userExamRepository.markOpened(actor.owner, id);
   },
 
-  async retrySolve(actor: Actor, id: string) {
-    await this.assertAccess(actor, id);
-    const result = await examSolveService.retry(id);
-    if (result === "cooldown") throw AppError.conflict("Vừa thử lại xong, vui lòng đợi ít phút rồi thử lại");
-    return { result };
-  },
   // Đề nhập xong (hoặc đã có sẵn) đều vào kho của người nhập: thành viên hoặc khách
   addToLibrary: (owner: Owner, examId: string, db?: Db, viaPro = false) => userExamRepository.add(owner, examId, db, viaPro),
 
@@ -86,7 +78,6 @@ export const examService = {
       else if (trial) return trial;
     }
     await this.assertAccess(actor, id);
-    await examSolveService.upgradeIfNeeded(id);
     const exam = await examRepository.findDetail(id);
     if (!exam) throw AppError.notFound(EXAM_NOT_FOUND);
     void topicLabelerService.ensure(id); // đề còn câu chưa có chủ đề: gắn nền, kết quả về qua realtime

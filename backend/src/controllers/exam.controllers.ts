@@ -56,11 +56,6 @@ export const examController = {
     res.json(new ResponseClient({ data: { ok: true } }));
   },
 
-  async retrySolve(req: Request, res: Response) {
-    const { id } = getValidated<UuidParam>(res, "params");
-    res.json(new ResponseClient({ data: await examService.retrySolve(actorOf(req), id) }));
-  },
-
   // Stream tệp (sendFile hỗ trợ Range cho video). nosniff đã có từ helmet; đặt lại cho chắc vì đây là nội dung từ bên ngoài.
   async attachment(req: Request, res: Response) {
     const { examId, attachmentId } = getValidated<AttachmentParam>(res, "params");
