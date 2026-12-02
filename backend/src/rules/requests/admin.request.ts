@@ -18,7 +18,7 @@ export const listUsersQuery = paginationQuery.extend({
 export const listAdminExamsQuery = paginationQuery.extend({
   q: z.string().trim().max(100).optional(),
   kind: z.enum(["FE", "PE", "QUIZ", "OTHER"]).optional(),
-  source: z.enum(["PENDING", "FAILED", "DEFAULT", "AI", "MANUAL"]).optional(),
+  source: z.enum(["PENDING", "FAILED", "DEFAULT", "AI", "MANUAL", "ANSWERED"]).optional(), // ANSWERED = AI or MANUAL
 });
 export type ListAdminExamsQuery = z.infer<typeof listAdminExamsQuery>;
 

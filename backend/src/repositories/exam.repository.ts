@@ -5,6 +5,7 @@ import type { Db } from "./wallet.repository";
 import { toSkipTake, type PaginationQuery } from "../utils/pagination";
 import { classifyKind } from "../utils/exam-kind";
 import { subjectCodeFromTitle } from "../utils/subject-code";
+import { USABLE_ANSWER_SOURCES } from "../constants/exam";
 
 // PENDING = AI đang phân tích đáp án (đề đã dùng được, chỉ chưa chấm được)
 export type AnswerSource = "PENDING" | "FAILED" | "DEFAULT" | "AI" | "MANUAL";
@@ -127,7 +128,7 @@ export const examRepository = {
   async listAll(query: PaginationQuery & { q?: string; kind?: ExamKind; source?: string }) {
     const { q, kind, source } = query;
     const where: Prisma.ExamWhereInput = {
-      answerSource: source,
+      answerSource: source === "ANSWERED" ? { in: [...USABLE_ANSWER_SOURCES] } : source,
       // Đề cũ chưa phân loại (kind null) tính là FE, cùng quy tắc với danh mục
       ...(kind && (kind === "FE" ? { OR: [{ kind: "FE" }, { kind: null }] } : { kind })),
       ...(q && { AND: [{ OR: [{ title: { contains: q } }, { threadId: { contains: q } }, { subjectCode: { contains: q } }] }] }),
