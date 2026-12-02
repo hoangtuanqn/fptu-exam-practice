@@ -338,11 +338,28 @@ model ExamQuestion {
   groupMemberships QuestionGroupMember[]
   fsrsCards        UserQuestionCard[]
   fsrsLogs         UserReviewLog[]
+  text             ExamQuestionText?
 
   @@unique([examId, number])
   @@index([bankQuestionId])
   @@index([imagePath], map: "exam_questions_image_path_idx")
   @@map("exam_questions")
+}
+
+// Text read from the picture of an exam question. A figure stays inside the picture itself: the picture to open is exam_questions.image_path
+model ExamQuestionText {
+  examQuestionId Int     @id @map("exam_question_id")
+  text           String  @db.MediumText
+  stem           String? @db.Text
+  options        Json?
+  chooseCount    Int?    @map("choose_count") @db.TinyInt
+  hasFigure      Boolean @default(false) @map("has_figure")
+  source         String  @db.VarChar(10) // READ (typed while redrawing) or OCR
+  checkState     String? @map("check_state") @db.VarChar(12) // agreed, doubt, sonnet... from the reading check; null = not checked
+
+  question ExamQuestion @relation(fields: [examQuestionId], references: [id], onDelete: Cascade)
+
+  @@map("exam_question_texts")
 }
 
 // One question of a subject, shared by every exam that asks it (docs/superpowers/specs/2026-12-01-question-bank-design.md)
