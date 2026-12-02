@@ -119,7 +119,7 @@ An toàn tiền bạc:
 - Có thể bật tra Google (grounding) theo bước 4 của prompt. Khóa gửi qua header, không nằm trong URL/log.
 - Người dùng không bị trừ thêm phí vì AI.
 - `GET /admin/exams`, `POST /admin/exams/:id/solve` (chạy nền, trả 202), `GET /admin/exams/:id/report`: trang **Đề thi** của quản trị để xem nguồn đáp án và nhờ AI giải lại (dùng cho đề cũ hoặc khi AI lỗi). Đề đã có đáp án rồi (người dùng lấy lại) thì không giải lại.
-- **Không bắt người dùng chờ AI:** đề đang chờ AI mở được ngay với `answer_source = PENDING` (đáp án rỗng, chưa chấm được). AI giải **nền** qua hàng đợi riêng (`services/exam-solve.service.ts`, tối đa 2 đề cùng lúc). Giao diện hiện "AI đang phân tích đáp án…" và hỏi `GET /exams/:id/answers` mỗi 5 giây; có đáp án thì gắn vào bài đang làm, câu đã chọn giữ nguyên. Trong lúc chờ mọi câu tạm cho chọn nhiều (chưa biết loại câu).
+- **Đáp án có sẵn từ lúc nhập đề:** hệ thống không còn nhờ AI giải đề (đã gỡ). Đề cũ còn `answer_source = PENDING` (đáp án rỗng, chưa chấm được) được đưa về `DEFAULT` khi admin cập nhật ảnh hoặc đáp án của đề đó.
 - **Chấm điểm:** nộp bài lúc AI chưa xong thì bảng điểm hiển thị đang chờ rồi tự chuyển sang điểm thật; bài chỉ được lưu vào lịch sử khi đã có đáp án (server cũng từ chối `409` nếu gửi sớm, để không ghi điểm sai).
 - **Phục hồi:** server tắt giữa chừng thì khi khởi động các đề còn `PENDING` được xếp lại hàng. AI lỗi: đề chuyển sang đáp án tạm `A` (`DEFAULT`) để không ai chờ mãi, lý do ghi ở `ai_report`; giải lại ở trang Đề thi của quản trị.
 
