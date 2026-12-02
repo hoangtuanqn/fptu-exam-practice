@@ -370,7 +370,6 @@ model BankQuestion {
   matchKey     String   @map("match_key") @db.Char(40) // stable key of the grouping tool
   imagePath    String   @map("image_path") @db.VarChar(255)
   answer       String   @default("") @db.VarChar(20) // letters in the option order of imagePath
-  answerSource String   @map("answer_source") @db.VarChar(10) // MANUAL, AI or DEFAULT (no answer)
   status       String   @default("OK") @db.VarChar(12) // OK or NEEDS_REVIEW
   topic        String?  @db.VarChar(255)
   imageHash    Bytes?   @map("image_hash") @db.VarBinary(192)

@@ -49,7 +49,7 @@ export const bankWrite = {
     const rows = await repo.bankRows(db, [row.bankQuestionId]);
     const mapOf = await lettersOf(db, rows);
     const bankAnswer = translate(answer, mapOf(row.id));
-    await repo.update(db, row.bankQuestionId, { answer: bankAnswer, answerSource: "MANUAL", status: "OK" });
+    await repo.update(db, row.bankQuestionId, { answer: bankAnswer, status: "OK" });
     // lời giải viết theo đáp án cũ bị bỏ; dòng không đổi đáp án thì lời giải còn đúng
     await writeRows(db, rows.map((r) => ({ ...r, to: r.id === row.id ? answer : translate(bankAnswer, invert(mapOf(r.id))) })));
     if (closeReports) await answerReportRepository.closePending(db, rows, REPORT_CLOSED_NOTE);
@@ -57,21 +57,21 @@ export const bankWrite = {
   },
 
   /**
-   * Đặt đáp án (nguồn AI, đã duyệt) cho một câu kho và mọi dòng đề trỏ tới nó, ghi đè cả đáp án chỉnh tay: dùng khi giải lại cả môn.
+   * Đặt đáp án đã duyệt cho một câu kho và mọi dòng đề trỏ tới nó, ghi đè cả đáp án chỉnh tay: dùng khi giải lại cả môn.
    * Lời giải của dòng thật sự đổi đáp án bị bỏ (viết theo đáp án cũ). Trả về các đề bị ảnh hưởng.
    */
   async setBankAnswer(db: Db, bankQuestionId: number, answer: string): Promise<string[]> {
     const rows = await repo.bankRows(db, [bankQuestionId]);
     if (!rows.length) return [];
     const mapOf = await lettersOf(db, rows);
-    await repo.update(db, bankQuestionId, { answer, answerSource: "AI", status: "OK" });
+    await repo.update(db, bankQuestionId, { answer, status: "OK" });
     await writeRows(db, rows.map((r) => ({ ...r, to: translate(answer, invert(mapOf(r.id))) })));
     return unique(rows.map((r) => r.examId));
   },
 
   /**
-   * Đáp án AI giải cả một đề (answers[i] là câu i + 1, rỗng = không giải được). Câu kho chưa có đáp án, hoặc đáp án AI mà
-   * chỉ đề này dùng, thì nhận đáp án mới; câu dùng chung hay sửa tay giữ nguyên, AI khác ý thì chờ admin duyệt.
+   * Đáp án AI giải cả một đề (answers[i] là câu i + 1, rỗng = không giải được). Chỉ câu kho chưa có đáp án mới
+   * nhận đáp án AI; câu đã có đáp án giữ nguyên, AI khác ý thì chờ admin duyệt.
    * Câu đang chờ duyệt: mỗi đề giữ đáp án riêng, nên đề này nhận đáp án AI vừa giải và không ghi sang đề khác.
    */
   async applyAiAnswers(db: Db, examId: string, answers: string[], references: number[] = []) {
@@ -88,16 +88,15 @@ export const bankWrite = {
       const mapOf = await lettersOf(db, rows);
       const own = rows.filter((r) => r.examId === examId);
       const solved = own.filter((r) => aiOf(r)).map((r) => translate(aiOf(r)!, mapOf(r.id)));
-      const alone = rows.length === own.length;
       const open = bank.status !== "OK";
-      const unanswered = !open && !bank.answer && bank.answerSource !== "MANUAL"; // admin đã xoá đáp án thì không điền lại
       const asSolved = own.filter((r) => aiOf(r) !== null).map((r) => ({ ...r, to: aiOf(r)! }));
-      if (unanswered || (bank.answerSource === "AI" && alone)) {
+      // AI chỉ điền câu kho chưa có đáp án, không bao giờ ghi đè đáp án đã có
+      if (!open && !bank.answer) {
         if (!solved[0]) {
-          if (unanswered) await writeRows(db, asSolved); // đề không giữ đáp án tạm
+          await writeRows(db, asSolved); // đề không giữ đáp án tạm
           continue; // AI không giải được: giữ như đang có
         }
-        await repo.update(db, bankId, { answer: solved[0], answerSource: "AI" });
+        await repo.update(db, bankId, { answer: solved[0] });
         await writeRows(db, rows.map((r) => ({ ...r, to: translate(solved[0]!, invert(mapOf(r.id))) })));
         for (const r of rows) examIds.add(r.examId);
         continue;

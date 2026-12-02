@@ -291,13 +291,13 @@ describe("question bank cutover (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? f
     await m.prisma.exam.update({ where: { id: later.id }, data: { answerSource: "MANUAL" } });
     const bank = async () => {
       const b = await m.prisma.bankQuestion.findFirstOrThrow({ where: { matchKey: "k1" } });
-      return [b.answer, b.answerSource, b.status, b.topic];
+      return [b.answer, b.status, b.topic];
     };
     await apply(group("k1", [member(row, [0, 1]), member(later.questions[0]!, [0, 1])]));
-    assert.deepEqual(await bank(), ["A", "AI", "NEEDS_REVIEW", "Ch1"]);
+    assert.deepEqual(await bank(), ["A", "NEEDS_REVIEW", "Ch1"]);
     assert.equal((await snapshot(one.id)).answers[0], "A");
     await apply(group("k1", [member(row, [0, 1])])); // chỉ còn bản đã chuyển: vẫn chờ người duyệt
-    assert.deepEqual(await bank(), ["A", "AI", "NEEDS_REVIEW", "Ch1"]);
+    assert.deepEqual(await bank(), ["A", "NEEDS_REVIEW", "Ch1"]);
   });
 
   it("treats a row linked again after its picture changed as not yet cut over", async () => {

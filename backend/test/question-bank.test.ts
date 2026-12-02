@@ -48,38 +48,38 @@ describe("sequence answers", () => {
   });
 
   it("are kept by the bank, and two different orders disagree", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["H C G D", "AI"], ["H C G D", "AI"])), { answer: "H C G D", source: "AI", conflict: false });
-    assert.deepEqual(resolveBankAnswer(copies(["F A", "AI"])), { answer: "F A", source: "AI", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["H C G D", "AI"], ["H C G D", "AI"])), { answer: "H C G D", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["F A", "AI"])), { answer: "F A", conflict: false });
     assert.equal(resolveBankAnswer(copies(["C A B", "AI"], ["B A C", "AI"])).conflict, true);
   });
 });
 
 describe("resolveBankAnswer", () => {
   it("has no answer when only temporary or empty answers exist", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["A", "DEFAULT"], ["B", "PENDING"], ["", "AI"])), { answer: "", source: "DEFAULT", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["A", "DEFAULT"], ["B", "PENDING"], ["", "AI"])), { answer: "", conflict: false });
   });
 
   it("treats the same letters in another order as the same answer", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["A C", "AI"], ["C A", "AI"])), { answer: "A C", source: "AI", conflict: false });
-    assert.deepEqual(resolveBankAnswer(copies(["B", "AI"], ["B", "MANUAL"])), { answer: "B", source: "MANUAL", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["A C", "AI"], ["C A", "AI"])), { answer: "A C", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["B", "AI"], ["B", "MANUAL"])), { answer: "B", conflict: false });
   });
 
   it("takes the one manual answer over the majority", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["A", "AI"], ["A", "AI"])), { answer: "B", source: "MANUAL", conflict: false, doubt: true });
-    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["B", "AI"], ["A", "AI"])), { answer: "B", source: "MANUAL", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["A", "AI"], ["A", "AI"])), { answer: "B", conflict: false, doubt: true });
+    assert.deepEqual(resolveBankAnswer(copies(["B", "MANUAL"], ["B", "AI"], ["A", "AI"])), { answer: "B", conflict: false });
   });
 
   it("takes a clear majority when nothing is manual", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["A", "AI"], ["A", "AI"], ["B", "AI"])), { answer: "A", source: "AI", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["A", "AI"], ["A", "AI"], ["B", "AI"])), { answer: "A", conflict: false });
   });
 
   it("reports a conflict for a tie or for manual answers that disagree", () => {
-    const conflict = { answer: "", source: "DEFAULT", conflict: true };
+    const conflict = { answer: "", conflict: true };
     assert.deepEqual(resolveBankAnswer(copies(["A", "AI"], ["B", "AI"])), conflict);
     assert.deepEqual(resolveBankAnswer(copies(["A", "MANUAL"], ["B", "MANUAL"], ["A", "AI"])), conflict);
   });
 
   it("ignores empty answers and temporary sources when counting", () => {
-    assert.deepEqual(resolveBankAnswer(copies(["A", "AI"], ["", "AI"], ["B", "DEFAULT"], ["B", "FAILED"])), { answer: "A", source: "AI", conflict: false });
+    assert.deepEqual(resolveBankAnswer(copies(["A", "AI"], ["", "AI"], ["B", "DEFAULT"], ["B", "FAILED"])), { answer: "A", conflict: false });
   });
 });

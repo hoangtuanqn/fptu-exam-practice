@@ -94,7 +94,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
   const file = (...groups: ReturnType<typeof group>[]) => ({ version: 1 as const, groups }) as never;
   const apply = (f: never, ai: Record<string, unknown> = {}, dryRun = false) => m.bank.apply(f, ai as never, { dryRun });
   const banks = () => m.prisma.bankQuestion.findMany({ orderBy: { id: "asc" }, include: { questions: { orderBy: { id: "asc" }, select: { id: true } }, mergeLog: { orderBy: { examQuestionId: "asc" } } } });
-  const pick = (b: { answer: string; answerSource: string; status: string }) => [b.answer, b.answerSource, b.status];
+  const pick = (b: { answer: string; status: string }) => [b.answer, b.status];
   const first = async (subject: string, source: string, q: Q = {}) => (await exam(subject, source, [q])).questions[0]!;
 
   it("joins two copies with reversed options into one bank question and logs the letter change", async () => {
@@ -104,7 +104,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     assert.deepEqual([report.created, report.linked, report.skipped, report.needsReview], [1, 2, [], []]);
     const [bank, ...rest] = await banks();
     assert.equal(rest.length, 0);
-    assert.deepEqual(pick(bank!), ["A", "AI", "OK"]);
+    assert.deepEqual(pick(bank!), ["A", "OK"]);
     assert.deepEqual([bank!.subjectCode, bank!.matchKey, bank!.imagePath, bank!.topic, bank!.chooseCount], ["TST101", "k1", a.imagePath, "Ch1", 1]);
     assert.deepEqual(bank!.options, ["yes", "no"]);
     assert.deepEqual(bank!.questions.map((q) => q.id), [a.id, b.id]);
@@ -119,13 +119,13 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const f = file(group("k1", [member(a), member(b)]));
     const r1 = await apply(f);
     assert.deepEqual(r1.needsReview, [{ key: "k1", subject: "TST101", imagePath: a.imagePath, options: ["yes", "no"], choose: 1, candidates: [{ answer: "A", source: "AI", exams: 1 }, { answer: "B", source: "AI", exams: 1 }] }]);
-    assert.deepEqual(pick((await banks())[0]!), ["", "DEFAULT", "NEEDS_REVIEW"]);
+    assert.deepEqual(pick((await banks())[0]!), ["", "NEEDS_REVIEW"]);
     const r2 = await apply(f, { k1: { answer: "B", reason: "slide", source: "course", options: ["yes", "no"] } });
     assert.deepEqual(r2.needsReview, []);
-    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+    assert.deepEqual(pick((await banks())[0]!), ["B", "NEEDS_REVIEW"]);
     const r3 = await apply(f);
     assert.deepEqual([r3.needsReview, r3.unchanged], [[], 1]);
-    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+    assert.deepEqual(pick((await banks())[0]!), ["B", "NEEDS_REVIEW"]);
   });
 
   it("returns to OK when the copies stop disagreeing", async () => {
@@ -135,7 +135,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     await apply(f, { k1: { answer: "B", reason: "r", source: "s", options: ["yes", "no"] } });
     await m.prisma.examQuestion.update({ where: { id: b.id }, data: { answer: "A" } });
     await apply(f);
-    assert.deepEqual(pick((await banks())[0]!), ["A", "AI", "OK"]);
+    assert.deepEqual(pick((await banks())[0]!), ["A", "OK"]);
   });
 
   it("ignores a stored answer that names an option the picture does not have", async () => {
@@ -143,7 +143,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const b = await first("TST101", "MANUAL", { answer: "E" });
     const r = await apply(file(group("k1", [member(a), member(b)])));
     assert.deepEqual([r.linked, r.needsReview], [2, []]);
-    assert.deepEqual(pick((await banks())[0]!), ["A", "AI", "OK"]);
+    assert.deepEqual(pick((await banks())[0]!), ["A", "OK"]);
   });
 
   it("writes nothing in a dry run", async () => {
@@ -239,7 +239,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     assert.deepEqual(await m.bank.verify(), { eligible: 2, linked: 2, unlinked: [], unused: 0, problems: [] });
     await m.prisma.bankMergeLog.deleteMany({ where: { examQuestionId: a.id } });
     await m.prisma.exam.updateMany({ where: { questions: { some: { id: b.id } } }, data: { subjectCode: "OTH101" } });
-    await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: "orphan", imagePath: "x", answerSource: "DEFAULT", stem: "", options: [], chooseCount: 1 } });
+    await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: "orphan", imagePath: "x", stem: "", options: [], chooseCount: 1 } });
     const { problems, unused } = await m.bank.verify();
     assert.equal(unused, 1); // a bank question without exams is kept, not an error
     assert.equal(problems.length, 2);
@@ -268,7 +268,7 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     await m.prisma.examQuestion.update({ where: { id: a.id }, data: { answer: "B" } });
     const r = await apply(file(group("k1", [member(a, [1, 0]), member(b)], { canonical: b.id })));
     assert.deepEqual([r.detached, r.linked, r.skipped], [[a.id], 1, []]);
-    assert.deepEqual(pick((await banks())[0]!), ["A", "AI", "OK"]);
+    assert.deepEqual(pick((await banks())[0]!), ["A", "OK"]);
   });
 
   it("skips a picture that changed between export and apply, even under the same name", async () => {
@@ -291,9 +291,9 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const b = await first("TST101", "AI", { answer: "B" });
     const f = file(group("k1", [member(a), member(b)]));
     await apply(f, { k1: { answer: "A", reason: "r", source: "s", options: ["no", "yes"] } }); // "A" meant "no"
-    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+    assert.deepEqual(pick((await banks())[0]!), ["B", "NEEDS_REVIEW"]);
     const r = await apply(f, { k1: { answer: "A", reason: "r", source: "s", options: ["maybe", "yes"] } });
-    assert.deepEqual([pick((await banks())[0]!), r.needsReview], [["B", "AI", "NEEDS_REVIEW"], []]); // unusable answer: the stored one stays
+    assert.deepEqual([pick((await banks())[0]!), r.needsReview], [["B", "NEEDS_REVIEW"], []]); // unusable answer: the stored one stays
   });
 
   it("moves a kept AI answer with its option when an unused bank question is adopted again", async () => {
@@ -304,13 +304,13 @@ describe("question bank (throwaway MySQL)", { skip: DB_TESTS_ENABLED ? false : D
     const c = await first("TST101", "AI", { answer: "A" });
     const d = await first("TST101", "AI", { answer: "B" });
     await apply(file(group("k1", [member(c), member(d)], { options: ["no", "yes"] })));
-    assert.deepEqual(pick((await banks())[0]!), ["B", "AI", "NEEDS_REVIEW"]);
+    assert.deepEqual(pick((await banks())[0]!), ["B", "NEEDS_REVIEW"]);
   });
 
   it("flags an outvoted manual answer and an answer no picture letter can hold", async () => {
     const [a, b, c] = [await first("TST101", "MANUAL", { answer: "B" }), await first("TST101", "AI", { answer: "A" }), await first("TST101", "AI", { answer: "A" })];
     const d = await first("TST101", "MANUAL", { answer: "E" });
     await apply(file(group("k1", [member(a), member(b), member(c)]), group("k2", [member(d)])));
-    assert.deepEqual((await banks()).map(pick), [["B", "MANUAL", "NEEDS_REVIEW"], ["", "DEFAULT", "NEEDS_REVIEW"]]);
+    assert.deepEqual((await banks()).map(pick), [["B", "NEEDS_REVIEW"], ["", "NEEDS_REVIEW"]]);
   });
 });

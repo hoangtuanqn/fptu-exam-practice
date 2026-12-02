@@ -52,7 +52,6 @@ export interface AnswerCopy {
 
 export interface BankAnswer {
   answer: string;
-  source: "MANUAL" | "AI" | "DEFAULT";
   conflict: boolean;
   doubt?: true; // đáp án sửa tay được chọn dù ít bản hơn một đáp án khác: người cần xem lại
 }
@@ -66,7 +65,7 @@ export const answerKey = (answer: string) => keyOf(split(answer));
 /** Một đáp án sửa tay thắng; không ai sửa tay thì đa số rõ ràng thắng; còn lại là mâu thuẫn, phải giải. */
 export function resolveBankAnswer(copies: readonly AnswerCopy[]): BankAnswer {
   const counted = copies.map((c) => ({ source: c.source, text: split(c.answer).join(" "), answer: keyOf(split(c.answer)) })).filter((c) => c.answer && COUNTED.has(c.source));
-  if (counted.length === 0) return { answer: "", source: "DEFAULT", conflict: false };
+  if (counted.length === 0) return { answer: "", conflict: false };
 
   const votes = new Map<string, number>();
   for (const c of counted) votes.set(c.answer, (votes.get(c.answer) ?? 0) + 1);
@@ -76,15 +75,15 @@ export function resolveBankAnswer(copies: readonly AnswerCopy[]): BankAnswer {
     const texts = new Set(counted.filter((c) => c.answer === key).map((c) => c.text));
     return texts.size === 1 ? [...texts][0]! : key;
   };
-  if (votes.size === 1) return { answer: written(counted[0]!.answer), source: manual.size ? "MANUAL" : "AI", conflict: false };
+  if (votes.size === 1) return { answer: written(counted[0]!.answer), conflict: false };
   if (manual.size === 1) {
     const key = [...manual][0]!;
     const outvoted = Math.max(...votes.values()) > votes.get(key)!;
-    return { answer: written(key), source: "MANUAL", conflict: false, ...(outvoted && { doubt: true as const }) };
+    return { answer: written(key), conflict: false, ...(outvoted && { doubt: true as const }) };
   }
   if (manual.size === 0) {
     const [first, second] = [...votes.entries()].sort((a, b) => b[1] - a[1]);
-    if (first![1] > second![1]) return { answer: written(first![0]), source: "AI", conflict: false };
+    if (first![1] > second![1]) return { answer: written(first![0]), conflict: false };
   }
-  return { answer: "", source: "DEFAULT", conflict: true };
+  return { answer: "", conflict: true };
 }

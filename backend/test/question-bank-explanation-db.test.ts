@@ -49,7 +49,7 @@ describe("question bank explanations (throwaway MySQL)", { skip: DB_TESTS_ENABLE
     await m.prisma.$transaction((tx) => m.wallet.applyChange(tx, { userId, amount: 1000, type: "ADMIN_ADJUST", note: "t" }));
     const [a, b, c] = [await exam("A"), await exam("A"), await exam("B")];
     [one, two, other] = [a.id, b.id, c.id];
-    const bank = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: `k${n}`, imagePath: PICTURE, answer: "A", answerSource: "MANUAL", stem: "s", options: ["x", "y"], chooseCount: 1 } });
+    const bank = await m.prisma.bankQuestion.create({ data: { subjectCode: "TST101", matchKey: `k${n}`, imagePath: PICTURE, answer: "A", stem: "s", options: ["x", "y"], chooseCount: 1 } });
     await m.prisma.examQuestion.updateMany({ where: { examId: { in: [one, two, other] }, number: 1 }, data: { bankQuestionId: bank.id } });
     for (const examId of [one, two, other]) await m.prisma.userExam.create({ data: { userId, examId } });
   });
