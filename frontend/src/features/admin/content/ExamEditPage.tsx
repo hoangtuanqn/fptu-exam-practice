@@ -101,7 +101,7 @@ export default function ExamEditPage() {
     });
     const message = (
       <>
-        <p>Đáp án mới áp dụng ngay cho mọi người dùng. Lời giải thích AI cũ của các câu đổi đáp án sẽ bị xoá, và đề chuyển sang nguồn "Chỉnh tay".</p>
+        <p>Đáp án mới áp dụng ngay cho mọi người dùng. Lời giải thích AI cũ của các câu đổi đáp án sẽ bị xoá.</p>
         {shared.length > 0 && (
           <ul className="mt-2 list-disc pl-5 font-medium text-on-surface">
             {shared.map((line) => (
@@ -128,7 +128,7 @@ export default function ExamEditPage() {
   // Duyệt đáp án đang hiện của câu chờ duyệt: gửi lại đúng đáp án đó, máy chủ ghi cho mọi đề dùng câu
   async function approve(q: ExamQuestionAdmin) {
     const count = q.examCount ?? 1;
-    if (!(await confirm({ title: `Duyệt đáp án câu ${q.number}?`, message: `Đáp án ${q.answer} sẽ áp dụng cho ${count} đề, và đề này chuyển sang nguồn "Chỉnh tay".`, confirmLabel: "Duyệt" }))) return;
+    if (!(await confirm({ title: `Duyệt đáp án câu ${q.number}?`, message: `Đáp án ${q.answer} sẽ áp dụng cho ${count} đề.`, confirmLabel: "Duyệt" }))) return;
     setSaving(true);
     try {
       await adminApi.saveExamQuestions(examId, [{ number: q.number, answer: q.answer }]); // nguyên văn: đáp án nối / sắp xếp giữ thứ tự
@@ -263,7 +263,7 @@ export default function ExamEditPage() {
             <MoreMenu downloading={downloading} onDownload={() => void download()} onDelete={() => setDeleting(true)} />
           </div>
         </div>
-        {changes.length > 0 && data.answerSource !== "MANUAL" && <p className="mt-2 text-xs text-slate-500">Sau khi lưu, nguồn đáp án của đề chuyển thành “Chỉnh tay”. Lời giải AI của các câu đổi đáp án sẽ được xoá để AI viết lại theo đáp án mới.</p>}
+        {changes.length > 0 && <p className="mt-2 text-xs text-slate-500">Sau khi lưu, lời giải AI của các câu đổi đáp án sẽ được xoá để AI viết lại theo đáp án mới.</p>}
       </div>
 
       {questions.length === 0 ? (

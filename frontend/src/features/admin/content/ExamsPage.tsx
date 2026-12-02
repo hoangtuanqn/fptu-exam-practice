@@ -23,8 +23,8 @@ const SOURCE: Record<AnswerSource, [string, Tone]> = {
   PENDING: ["AI đang giải", "info"],
   FAILED: ["AI lỗi, chưa có đáp án", "danger"],
   DEFAULT: ["Chưa có đáp án", "danger"],
-  AI: ["AI giải", "success"],
-  MANUAL: ["Chỉnh tay", "info"],
+  AI: ["Đã có đáp án", "success"],
+  MANUAL: ["Đã có đáp án", "success"],
 };
 
 // Xem trọn một đoạn văn dài (lỗi AI, báo cáo): cuộn được, giữ nguyên xuống dòng, có nút sao chép để gửi đi tra cứu
@@ -134,13 +134,12 @@ export default function ExamsPage() {
             ]}
           />
           <Segmented
-            label="Lọc theo nguồn đáp án"
+            label="Lọc theo tình trạng đáp án"
             value={source}
             onChange={(v) => setUrl({ source: v, page: "1" })}
             options={[
               { value: "", label: "Mọi đáp án" },
-              { value: "AI", label: "AI giải" },
-              { value: "MANUAL", label: "Chỉnh tay" },
+              { value: "ANSWERED", label: "Đã có đáp án" },
               { value: "DEFAULT", label: "Chưa có" },
               { value: "FAILED", label: "AI lỗi" },
               { value: "PENDING", label: "Đang giải" },
@@ -184,7 +183,7 @@ export default function ExamsPage() {
                   <Th>Thread</Th>
                   <Th className="text-right">Số câu</Th>
                   <Th>Có đáp án</Th>
-                  <Th>Nguồn đáp án</Th>
+                  <Th>Tình trạng đáp án</Th>
                   <Th>Lấy lúc</Th>
                   <Th />
                 </Thead>
