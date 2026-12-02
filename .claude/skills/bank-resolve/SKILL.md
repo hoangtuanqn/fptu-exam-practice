@@ -26,7 +26,7 @@ Source of the lessons: `tool-paper-fepass` (`RULES.md` section 4, `rules/CURRICU
 
 1. Read only `curriculum/<SUBJECT>/INDEX.md`, then grep `INDEX_DETAIL.md` with English keywords (slides are English), then `Grep -n -i` in the candidate file and `Read` 40-80 lines around the hit. Never read a whole file.
 2. Do not use a subagent just to look something up; the solver agents are the unit of work.
-3. No hit: retry with synonyms, then say "not found". Not found = not confident unless pure logic or math settles it.
+3. A subject may also have a book folder `curriculum/<SUBJECT>-book/` (PRO192-book = Core Java Vol I): search the slides first, then the book; the slide wins for the exam answer. No hit: retry with synonyms, then say "not found". Not found = not confident unless pure logic or math settles it.
 
 ## Flow
 
@@ -41,3 +41,30 @@ Source of the lessons: `tool-paper-fepass` (`RULES.md` section 4, `rules/CURRICU
 ## Measured on CAA201 (50 questions, all MANUAL)
 
 Haiku was confident on 43; 41 matched the manual answer, 2 differed and both said "not in the documents" (general knowledge). So require `docs: true` for a confident answer. Cost was about 7.7k tokens per question.
+
+## Mistakes already made (do not repeat)
+
+- Never leave a question open ("no option is better", "ambiguous"). Every exam question has exactly one answer set: reason it out and COMMIT to one answer, then say how sure you are. BUT a stored answer is changed only when it is clearly wrong (a false statement, a wrong calculation, a duplicate or garbled option). When the evidence is a toss-up, the stored answer stays: it is still an answer, and it often comes from the real exam or the course. Weak reasons such as "sounds more standard" or "options mean the same thing" are not enough (2026-12-02: MMP201, RMD301, SDI101M, VNC104 were changed on such reasons and had to be reverted). (ECO121 Q14: all of A, B, C were judged false, the "all of the above" option was the intended answer, but I kept the old answer and reported it as doubtful; the owner had to point it out.)
+- Do not keep a manual answer just because it exists. Compare it with your own reasoning; when two options mean the same thing or one option is clearly incomplete or garbled, pick the clean one.
+- A flawed question (duplicate options, truncated wording) is fixed, not skipped: redraw the picture with `tools/normalize/tools/build_frames.py`, write a NEW picture file (never overwrite a bank picture), update `bank_questions` and the linked `exam_questions` rows, keep the answer through `bankWrite`. The owner allows editing such questions.
+- In replies to the owner name the exam title and the question number, never the internal id (see memory `feedback-no-ids-in-replies`).
+
+## Run of 2026-12-02 (what was done, decisions, more mistakes)
+
+Scope done: the 27 subjects that have a `tool-paper-fepass/curriculum/<SUBJECT>` folder (8,301 questions) on the LOCAL database only. Not done: 109 subjects without course documents (about 11,900 questions), the production VPS, `job:similarity` for the 3 redrawn pictures, pushing branch `feat/bank-answer-overwrite`.
+
+Pipeline that worked (scripts and agent instructions are in `templates/`, copy them to `tools/normalize/work/resolve/`, which is git-ignored):
+1. `solve-export` per subject, `prep.py` splits batches of 20, one Haiku agent per batch (`INSTRUCTIONS.md`), `merge.py <SUBJ>`, `solve-apply --dry-run`, read the `changed` list, vet it yourself, apply.
+2. Doubtful ones (`review` in the report): `prep_rev.py` + Sonnet agents (`INSTRUCTIONS_OPUS.md`: decide with general knowledge, always commit), `merge_rev.py`, overlay on the Haiku results.
+3. Last 54 contested ones: Sonnet "judge" pass (`INSTRUCTIONS_JUDGE.md`: sees the stored answer and the model answer, picks, gives `sure` in percent). Apply only when sure >= 60 AND you agree.
+4. Owner (2026-12-02): use Sonnet or Haiku, not Opus, to save tokens; local DB only; VPS "later".
+
+More mistakes made (do not repeat):
+- Haiku is weak on math, counting and picture questions: it changed correct stored answers (BST comparison count 6 instead of 7, degree sequence of W7, "Architectural" for a hardware-transparent attribute, "instance" for "blueprint"). Never accept a Haiku change over a MANUAL answer without recomputing it yourself. A confident Haiku answer with `docs: true` agreed with the stored one in about 99% of cases; the 1% were its own errors.
+- `bankWrite.setBankAnswer` always sets `answerSource = AI`. After reverting a manual answer, or writing an answer the owner gave, set `answer_source = 'MANUAL'` again in SQL.
+- `solve-apply` refuses an answer whose letter count differs from `choose_count` ("wrong-count"). Many multi-answer questions had `choose_count = 1` while the picture says "Choose 2/3" or "select all that apply": set `bank_questions.choose_count` to the number of letters, then apply. 18 such questions were fixed.
+- Check counts before reporting them. I said "8 left", it was 9; I said "44 doubtful", it was 12 (31 of them already matched the stored answer after the judge pass). Recount from the data, do not carry numbers from memory.
+- A 5-hour usage limit killed agents with HTTP 429 mid-wave. Nothing was lost: check which `out*.json` files exist, relaunch only the missing batches.
+- Questions with empty `stem`/`options` in the bank (text never read) still have a picture: the agents must open the picture. Duplicate options exist in the pictures themselves (SDI101M ionic and metallic bond), see the flawed-question rule above.
+- Windows console: `python -I` ignores PYTHONIOENCODING, printing curly quotes or ligatures raises `UnicodeEncodeError` (cp1258). Use `python -I -X utf8`. The `mysql` client prints a harmless cp1258 warning, pass `--default-character-set=utf8mb4` when writing Vietnamese or curly characters.
+- A pasted "quote from the textbook" (from another AI or a website) can be invented. Find the sentence in the converted book before using it as evidence (the MMP201 "effects of violence ... images" sentence is not in the book).
