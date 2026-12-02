@@ -9,7 +9,7 @@ Source of the lessons: `tool-paper-fepass` (`RULES.md` section 4, `rules/CURRICU
 
 ## Owner decisions (2026-12-02)
 
-- Existing answers, MANUAL ones included, may be wrong: decide from the course documents in `tool-paper-fepass/curriculum/<SUBJECT>/`, not from the current answer. The current answer is never sent to the solver.
+- Existing answers, admin-set ones included, may be wrong: decide from the course documents in `tool-paper-fepass/curriculum/<SUBJECT>/`, not from the current answer. The current answer is never sent to the solver.
 - A solved answer the solver is sure of (the documents or plain reasoning back it) is written to the local DB. Every other answer goes to a report file for the owner, who re-solves those with a stronger model. Never write a doubtful answer.
 - Always commit to the SAFEST option, never leave a question open: the textbook or slide claim.
 
@@ -34,11 +34,11 @@ Source of the lessons: `tool-paper-fepass` (`RULES.md` section 4, `rules/CURRICU
 2. `npm run bank -- solve-export --subject=<CODE> --out=<file>`; split into batches of about 17 questions (work files go under `tools/normalize/work/resolve/<CODE>/`, git-ignored).
 3. One Haiku agent per batch (project memory: Haiku or Sonnet only). Each agent opens the question picture, searches the documents and writes `{id: {answer, confident, docs, reason}}`. `docs` is true only when the course documents support the answer.
 4. Merge, then `npm run bank -- solve-apply --file=<merged> --dry-run --report=<report>`, read the counts, then run it without `--dry-run`. Treat `confident` with `docs: false` as not confident.
-4b. Read the `changed` list of the dry run before writing. A change over a MANUAL answer is written only when its reason quotes the slide; if the reason says "reasoned", "inferred" or "not verbatim", set that question to `confident: false` so it goes to the report (MMK101 Q13666 was held back this way).
+4b. Read the `changed` list of the dry run before writing. A change over a stored answer is written only when its reason quotes the slide; if the reason says "reasoned", "inferred" or "not verbatim", set that question to `confident: false` so it goes to the report (MMK101 Q13666 was held back this way).
 5. The report lists id, current answer, proposed answer, reason for every doubtful question: list only the doubtful ones, plain list, never a table. Give it to the owner.
 6. Writes go through `question-bank-write.service` (`bankWrite.setBankAnswer`), which also fixes linked exam rows and drops their stale explanations.
 
-## Measured on CAA201 (50 questions, all MANUAL)
+## Measured on CAA201 (50 questions, all set by hand)
 
 Haiku was confident on 43; 41 matched the manual answer, 2 differed and both said "not in the documents" (general knowledge). So require `docs: true` for a confident answer. Cost was about 7.7k tokens per question.
 
@@ -60,8 +60,8 @@ Pipeline that worked (scripts and agent instructions are in `templates/`, copy t
 4. Owner (2026-12-02): use Sonnet or Haiku, not Opus, to save tokens; local DB only; VPS "later".
 
 More mistakes made (do not repeat):
-- Haiku is weak on math, counting and picture questions: it changed correct stored answers (BST comparison count 6 instead of 7, degree sequence of W7, "Architectural" for a hardware-transparent attribute, "instance" for "blueprint"). Never accept a Haiku change over a MANUAL answer without recomputing it yourself. A confident Haiku answer with `docs: true` agreed with the stored one in about 99% of cases; the 1% were its own errors.
-- `bankWrite.setBankAnswer` always sets `answerSource = AI`. After reverting a manual answer, or writing an answer the owner gave, set `answer_source = 'MANUAL'` again in SQL.
+- Haiku is weak on math, counting and picture questions: it changed correct stored answers (BST comparison count 6 instead of 7, degree sequence of W7, "Architectural" for a hardware-transparent attribute, "instance" for "blueprint"). Never accept a Haiku change over a stored answer without recomputing it yourself. A confident Haiku answer with `docs: true` agreed with the stored one in about 99% of cases; the 1% were its own errors.
+- Bank answers do not record who set them (AI or admin; the column was dropped), so nothing to fix after `solve-apply`.
 - `solve-apply` refuses an answer whose letter count differs from `choose_count` ("wrong-count"). Many multi-answer questions had `choose_count = 1` while the picture says "Choose 2/3" or "select all that apply": set `bank_questions.choose_count` to the number of letters, then apply. 18 such questions were fixed.
 - Check counts before reporting them. I said "8 left", it was 9; I said "44 doubtful", it was 12 (31 of them already matched the stored answer after the judge pass). Recount from the data, do not carry numbers from memory.
 - A 5-hour usage limit killed agents with HTTP 429 mid-wave. Nothing was lost: check which `out*.json` files exist, relaunch only the missing batches.
