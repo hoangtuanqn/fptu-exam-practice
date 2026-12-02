@@ -9,6 +9,7 @@
  *   npm run bank -- cutover-verify --report=cutover.jsonl
  *   npm run bank -- solve-export --subject=<mã môn> --out=<tệp>     câu kho của một môn, không kèm đáp án hiện có, để model ngoài giải
  *   npm run bank -- solve-apply --file=<tệp> [--dry-run] [--report=<tệp>]     ghi đáp án đã giải: câu chắc chắn ghi đè (cả đáp án chỉnh tay), câu chưa chắc vào danh sách chờ kiểm tra
+ *   npm run bank -- promote-exams     đề còn nhãn chưa có đáp án mà mọi câu đã có đáp án thì chuyển sang làm được trên web
  *   npm run bank -- release [--dry-run]     gỡ khỏi kho các đề không đạt luật (xem src/constants/question-bank.ts)
  *
  * apply chỉ ghi các bảng kho và cột exam_questions.bank_question_id; chạy lại được, không đổi đề, ảnh hay lịch sử làm bài.
@@ -17,13 +18,14 @@
  */
 import fs from "node:fs/promises";
 import { prisma } from "../src/configs/prisma";
+import { examRepository } from "../src/repositories/exam.repository";
 import { aiAnswersSchema, groupsFileSchema } from "../src/rules/requests/question-bank.request";
 import { questionBankService } from "../src/services/question-bank.service";
 import { questionBankSolveService, type Solved } from "../src/services/question-bank-solve.service";
 import { questionBankCutoverService, type AttemptRecord } from "../src/services/question-bank-cutover.service";
 import { parseArgs } from "./lib/cli-args";
 
-const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> [--new] | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | solve-export --subject=<mã môn> --out=<tệp> | solve-apply --file=<tệp> [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
+const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> [--new] | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | solve-export --subject=<mã môn> --out=<tệp> | solve-apply --file=<tệp> [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | promote-exams | release [--dry-run]";
 const readJson = async (file: string) => JSON.parse((await fs.readFile(file, "utf8")).replace(/^﻿/, ""));
 
 async function main() {
@@ -80,6 +82,8 @@ async function main() {
     console.log(`Lịch sử đổi chữ cái: ${h.attempts} lượt làm, ${h.sessions} phiên đang làm, ${h.votes} bình chọn, ${h.comments} bình luận tự động, ${h.reports} báo cáo chờ duyệt`);
     console.log(`Câu kho bỏ qua vì không còn ảnh dùng được: ${r.skipped.length}${r.skipped.length ? ` (${r.skipped.slice(0, 20).map((s) => s.bankQuestionId).join(", ")})` : ""}`);
     if (r.skipped.length) process.exitCode = 1;
+  } else if (mode === "promote-exams") {
+    console.log(`${await examRepository.promoteAnswered(prisma)} đề đã đủ đáp án được chuyển sang làm được trên web`);
   } else if (mode === "release") {
     const r = await questionBankCutoverService.release({ dryRun: args.has("dry-run") });
     const h = r.history;
