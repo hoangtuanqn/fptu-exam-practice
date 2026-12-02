@@ -68,3 +68,14 @@ More mistakes made (do not repeat):
 - Questions with empty `stem`/`options` in the bank (text never read) still have a picture: the agents must open the picture. Duplicate options exist in the pictures themselves (SDI101M ionic and metallic bond), see the flawed-question rule above.
 - Windows console: `python -I` ignores PYTHONIOENCODING, printing curly quotes or ligatures raises `UnicodeEncodeError` (cp1258). Use `python -I -X utf8`. The `mysql` client prints a harmless cp1258 warning, pass `--default-character-set=utf8mb4` when writing Vietnamese or curly characters.
 - A pasted "quote from the textbook" (from another AI or a website) can be invented. Find the sentence in the converted book before using it as evidence (the MMP201 "effects of violence ... images" sentence is not in the book).
+
+## Run of 2026-12-02: pre-written explanations (Haiku)
+
+The 27 solved subjects got a ready explanation for every bank question (7,389 of 7,411), stored in `question_explanations` for every exam row that uses the question, so users do not wait for the AI (paywall unchanged). Files are in `templates/`: `prep_explain.py` (batches of 25 with the stored answer), `INSTRUCTIONS_EXPLAIN.md` (agent rules), `merge_explain.py` (check, then `--load`). Work dir: `tools/normalize/work/explain/` (git-ignored).
+
+- Format = the live prompt `backend/prompts/explain/base.md` (+ the subject module for PFP191, MAD101), made longer (150 to 300 words) at the owner's request: opening paragraph, recap of the picture or code, numbered steps, then `- **A.** Đúng/Sai: reason` for every option.
+- The stored answer is final: the explanation never argues with it, no `Lưu ý`. Doubts go to the owner list, never into the text. Wrong or unsupportable answers are held (no explanation) instead of explaining something false.
+- Subject decides the language: PRO192 = Java 8, PRF193 = C/C++, PFP191 and CSD203 = Python. The checker rejects text that names another language.
+- Haiku (not Fable/Opus), 20 agents at once is the cap, 3 batches per agent; a 5-hour limit kills agents with HTTP 429: relaunch only batches without an `eout` file. Agents sometimes write one batch into another file or leave bad JSON: the checker reports those.
+- Checker false positives found: money `$12`, the word "hệ thống", "cần lưu ý", and code (`<iostream>`, `\n`) are fine; only text outside code is checked for LaTeX or HTML.
+- "All of the above" answers: only the answer letter is `Đúng`, the other true options are `Sai` as "only part of the answer"; some agents marked them all `Đúng`, those are redone.
