@@ -57,6 +57,19 @@ export const bankWrite = {
   },
 
   /**
+   * Đặt đáp án (nguồn AI, đã duyệt) cho một câu kho và mọi dòng đề trỏ tới nó, ghi đè cả đáp án chỉnh tay: dùng khi giải lại cả môn.
+   * Lời giải của dòng thật sự đổi đáp án bị bỏ (viết theo đáp án cũ). Trả về các đề bị ảnh hưởng.
+   */
+  async setBankAnswer(db: Db, bankQuestionId: number, answer: string): Promise<string[]> {
+    const rows = await repo.bankRows(db, [bankQuestionId]);
+    if (!rows.length) return [];
+    const mapOf = await lettersOf(db, rows);
+    await repo.update(db, bankQuestionId, { answer, answerSource: "AI", status: "OK" });
+    await writeRows(db, rows.map((r) => ({ ...r, to: translate(answer, invert(mapOf(r.id))) })));
+    return unique(rows.map((r) => r.examId));
+  },
+
+  /**
    * Đáp án AI giải cả một đề (answers[i] là câu i + 1, rỗng = không giải được). Câu kho chưa có đáp án, hoặc đáp án AI mà
    * chỉ đề này dùng, thì nhận đáp án mới; câu dùng chung hay sửa tay giữ nguyên, AI khác ý thì chờ admin duyệt.
    * Câu đang chờ duyệt: mỗi đề giữ đáp án riêng, nên đề này nhận đáp án AI vừa giải và không ghi sang đề khác.

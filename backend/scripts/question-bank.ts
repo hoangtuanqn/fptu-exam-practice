@@ -7,6 +7,8 @@
  *   npm run bank -- cutover --dry-run
  *   npm run bank -- cutover --report=cutover.jsonl
  *   npm run bank -- cutover-verify --report=cutover.jsonl
+ *   npm run bank -- solve-export --subject=<mã môn> --out=<tệp>     câu kho của một môn, không kèm đáp án hiện có, để model ngoài giải
+ *   npm run bank -- solve-apply --file=<tệp> [--dry-run] [--report=<tệp>]     ghi đáp án đã giải: câu chắc chắn ghi đè (cả đáp án chỉnh tay), câu chưa chắc vào danh sách chờ kiểm tra
  *   npm run bank -- release [--dry-run]     gỡ khỏi kho các đề không đạt luật (xem src/constants/question-bank.ts)
  *
  * apply chỉ ghi các bảng kho và cột exam_questions.bank_question_id; chạy lại được, không đổi đề, ảnh hay lịch sử làm bài.
@@ -17,10 +19,11 @@ import fs from "node:fs/promises";
 import { prisma } from "../src/configs/prisma";
 import { aiAnswersSchema, groupsFileSchema } from "../src/rules/requests/question-bank.request";
 import { questionBankService } from "../src/services/question-bank.service";
+import { questionBankSolveService, type Solved } from "../src/services/question-bank-solve.service";
 import { questionBankCutoverService, type AttemptRecord } from "../src/services/question-bank-cutover.service";
 import { parseArgs } from "./lib/cli-args";
 
-const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> [--new] | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
+const USAGE = "Cú pháp: npm run bank -- export --out=<tệp> [--new] | apply --groups=<tệp> [--answers=<tệp>] [--dry-run] [--report=<tệp>] | solve-export --subject=<mã môn> --out=<tệp> | solve-apply --file=<tệp> [--dry-run] [--report=<tệp>] | verify | cutover (--dry-run | --report=<tệp>) | cutover-verify --report=<tệp> | release [--dry-run]";
 const readJson = async (file: string) => JSON.parse((await fs.readFile(file, "utf8")).replace(/^﻿/, ""));
 
 async function main() {
@@ -45,6 +48,21 @@ async function main() {
     const why = new Map<string, number>();
     for (const s of report.skipped) why.set(s.why, (why.get(s.why) ?? 0) + 1);
     console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${file.groups.length} nhóm: ${report.created} câu kho mới, ${report.linked} câu của đề được nối, ${report.unchanged} nhóm không đổi, ${report.detached.length} câu bị gỡ liên kết vì ảnh hoặc môn đã đổi, ${report.needsReview.length} nhóm cần giải đáp án, ${report.skipped.length} nhóm bỏ qua${why.size ? ` (${[...why].map(([k, n]) => `${k}: ${n}`).join(", ")})` : ""}`);
+  } else if (mode === "solve-export") {
+    const subject = args.get("subject"), out = args.get("out");
+    if (!subject || !out) throw new Error(USAGE);
+    const items = await questionBankSolveService.exportSubject(subject);
+    await fs.writeFile(out, JSON.stringify(items, null, 1));
+    console.log(`Đã xuất ${items.length} câu môn ${subject.toUpperCase()} vào ${out}`);
+  } else if (mode === "solve-apply") {
+    const file = args.get("file");
+    if (!file) throw new Error(USAGE);
+    const dryRun = args.has("dry-run");
+    const r = await questionBankSolveService.applySolved((await readJson(file)) as Record<string, Solved>, { dryRun });
+    const out = args.get("report");
+    if (out) await fs.writeFile(out, JSON.stringify(r, null, 1));
+    console.log(`${dryRun ? "[chạy thử, chưa ghi] " : ""}${r.total} câu: ${r.same} trùng đáp án đang có, ${r.different} khác (${r.written} đã ghi), ${r.review.length} chờ kiểm tra`);
+    for (const [source, c] of Object.entries(r.byCurrentSource)) console.log(`  đáp án hiện có là ${source}: ${c.same} trùng, ${c.different} khác, ${c.review} chờ kiểm tra`);
   } else if (mode === "verify") {
     const r = await questionBankService.verify();
     console.log(`Câu thuộc diện vào kho: ${r.eligible}, đã nối: ${r.linked}, chưa nối: ${r.unlinked.length}${r.unlinked.length ? ` (${r.unlinked.slice(0, 20).join(", ")}${r.unlinked.length > 20 ? "..." : ""})` : ""}`);

@@ -51,6 +51,12 @@ export const questionBankRepository = {
       select: { id: true, examId: true, imagePath: true, answer: true, topic: true, imageHash: true, bankQuestionId: true, exam: { select: { subjectCode: true, answerSource: true } } },
     }),
 
+  bySubject: (db: Db, subjectCode: string) =>
+    db.bankQuestion.findMany({
+      where: { subjectCode },
+      orderBy: { id: "asc" },
+      select: { id: true, subjectCode: true, imagePath: true, figurePath: true, stem: true, options: true, chooseCount: true, answer: true, answerSource: true, status: true },
+    }),
   findById: (db: Db, id: number) => db.bankQuestion.findUnique({ where: { id }, include: withLinks }),
   findByKey: (db: Db, subjectCode: string, matchKey: string) => db.bankQuestion.findUnique({ where: { subjectCode_matchKey: { subjectCode, matchKey } }, include: withLinks }),
   logs: (db: Db, examQuestionIds: number[]) => db.bankMergeLog.findMany({ where: { examQuestionId: { in: examQuestionIds } } }),
