@@ -38,7 +38,6 @@ examRouter.get("/", identify, validate(listExamsQuery, "query"), examController.
 examRouter.post("/claim", authenticate, examController.claim);
 examRouter.get("/:id/answers", identify, validate(uuidParam, "params"), examController.answers);
 examRouter.post("/:id/opened", identify, validate(uuidParam, "params"), examController.opened);
-examRouter.post("/:id/retry-solve", identify, validate(uuidParam, "params"), examController.retrySolve);
 // Tệp đính kèm: mở bằng link thường (không gửi được token) nên link do app phát mang chữ ký có hạn; không có chữ ký thì phải có đề trong kho
 examRouter.get("/:examId/attachments/:attachmentId", validate(attachmentParam, "params"), validate(attachmentQuery, "query"), attachmentAccess, examController.attachment);
 examRouter.get("/:id", identify, validate(uuidParam, "params"), examController.get);

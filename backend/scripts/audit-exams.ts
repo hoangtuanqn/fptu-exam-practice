@@ -38,8 +38,6 @@ const MIN_IMAGE_BYTES = 500;
 const list = (nums: number[], max = 12) => (nums.length > max ? `${nums.slice(0, max).join(", ")}… (+${nums.length - max})` : nums.join(", "));
 const norm = (a: string) => a.trim().toUpperCase().split(/[^A-Z]+/).filter(Boolean).sort().join(" ");
 
-const readText = (p: string) => fs.readFile(p, "utf-8").catch(() => null);
-
 async function checkImage(file: string) {
   const buf = await fs.readFile(file).catch(() => null);
   if (!buf) return { ok: false as const, why: "không đọc được" };
@@ -137,15 +135,6 @@ async function main() {
     if (unsure) add("WARN", "AI_UNSURE", `AI ghi nhận chưa chắc ở câu: ${unsure}`);
     const noAns = /No usable answer was obtained for questions: ([^\n]*?)\./.exec(report_)?.[1];
     if (noAns && blank.length === 0) add("WARN", "AI_STALE", `Báo cáo AI nói có câu thiếu đáp án (${noAns}) nhưng DB đã có đủ (có thể đã sửa tay)`);
-
-    // ---- ans.txt (bản đáp án lưu cạnh ảnh): chỉ so để biết, nguồn đúng là DB
-    const ansTxt = await readText(path.join(dir, "ans.txt"));
-    if (ansTxt !== null) {
-      const lines = ansTxt.split(/\r?\n/).filter((l, i, a) => l.trim() !== "" || i < a.length - 1);
-      const diff = qs.filter((q, i) => lines[i] !== undefined && norm(lines[i]!) !== norm(q.answer)).map((q) => q.number);
-      if (lines.length !== qs.length) add("INFO", "ANS_TXT_COUNT", `ans.txt có ${lines.length} dòng, DB có ${qs.length} câu`);
-      else if (diff.length) add("INFO", "ANS_TXT_DIFF", `ans.txt khác DB ở ${diff.length} câu (${list(diff)}); DB là nguồn dùng thật`);
-    }
 
     // ---- Lời giải thích AI
     const ex = explOf.get(exam.id) ?? [];

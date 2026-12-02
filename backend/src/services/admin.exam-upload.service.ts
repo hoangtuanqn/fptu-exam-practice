@@ -33,7 +33,6 @@ import type { StagedFile } from "../utils/upload-queue";
 import { toMeta } from "../utils/pagination";
 import { invalidateCatalogCache } from "./catalog.service";
 import { examCommentFileService } from "./exam-comment-file.service";
-import { examSolveService } from "./exam-solve.service";
 
 // Mọi lượt ghi cùng một đề (theo threadId) chạy lần lượt, không xoá hay ghi đè ảnh của nhau
 const withThreadLock = createKeyLock();
@@ -45,7 +44,6 @@ type File = MemFile | StagedFile; // trong RAM (gửi thẳng) hoặc tệp tạ
 type Plan = { numbers: number[]; answers: Map<number, string>; ignored: string[] };
 
 const invalid = (message: string, field = "images") => new AppError(message, HTTP_STATUS.BAD_REQUEST, { [field]: message });
-const solving = () => AppError.conflict("AI đang giải đề này, hãy chờ AI xong rồi cập nhật");
 const examExists = (examId: string) =>
   new AppError("Đề này đã có đủ câu trong hệ thống. Hãy mở đề đó và dùng chức năng cập nhật ảnh, đáp án.", HTTP_STATUS.CONFLICT, undefined, "EXAM_EXISTS", { examId });
 /** Đề cùng tên đã có: không có cờ overwrite thì 409 (EXAM_TITLE_EXISTS, giao diện hỏi lại admin), có cờ thì trả đề đó để ghi đè */
@@ -168,7 +166,6 @@ function runCreate(adminId: string, { threadId, p, info }: Awaited<ReturnType<ty
   return withThreadLock(threadId, async () => {
     const existing = await examRepository.findByThreadId(threadId);
     if (existing && (await examRepository.isComplete(existing))) throw examExists(existing.id);
-    if (existing && examSolveService.isBusy(existing.id)) throw solving();
     const before = existing ? await examRepository.findUploadTarget(prisma, existing.id) : null;
     const replaced = before ? before.questions.filter((q) => q.number <= total).map((q) => q.number) : [];
 
@@ -201,7 +198,6 @@ function runCreate(adminId: string, { threadId, p, info }: Awaited<ReturnType<ty
 }
 
 async function prepareUpdate(id: string, body: UpdateExamImagesBody, files: MemFile[]) {
-  if (examSolveService.isBusy(id)) throw solving();
   const first = await examRepository.findUploadTarget(prisma, id);
   if (!first) throw AppError.notFound("Không tìm thấy đề");
   plan(files, Math.max(0, ...first.questions.map((q) => q.number)), body.answers);
@@ -213,12 +209,11 @@ function runUpdate(adminId: string, id: string, threadId: string, body: UpdateEx
   return withThreadLock(threadId, async () => {
     const exam = await examRepository.findUploadTarget(prisma, id);
     if (!exam) throw AppError.notFound("Không tìm thấy đề");
-    if (examSolveService.isBusy(id)) throw solving();
     const have = new Set(exam.questions.map((q) => q.number));
     const p = plan(files, Math.max(0, ...have), body.answers);
     const replaced = p.numbers.filter((n) => have.has(n));
     const totalQuestions = Math.max(exam.totalQuestions, ...p.numbers);
-    // PENDING mà không có lượt AI nào đang chạy (isBusy ở trên) là trạng thái treo: đưa về DEFAULT
+    // PENDING (AI giải đã gỡ) là trạng thái treo: đưa về DEFAULT
     const answerSource = (p.answers.size ? "MANUAL" : exam.answerSource === "PENDING" ? "DEFAULT" : exam.answerSource) as AnswerSource;
 
     const written: string[] = [];

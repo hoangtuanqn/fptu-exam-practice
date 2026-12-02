@@ -116,16 +116,6 @@ export const examRepository = {
 
   findAnswerSource: (id: string) => prisma.exam.findUnique({ where: { id }, select: { answerSource: true, kind: true, totalQuestions: true, threadId: true } }),
 
-  // Đề còn đang chờ AI (ví dụ server tắt giữa chừng): xếp lại hàng khi khởi động
-  // (bỏ đề đang lấy dở: chưa đủ câu thì chưa thể giải)
-  findPendingIds: async () => {
-    const exams = await prisma.exam.findMany({
-      where: { answerSource: "PENDING" },
-      select: { id: true, totalQuestions: true, _count: { select: { questions: true } } },
-    });
-    return exams.filter((e) => e._count.questions >= e.totalQuestions).map((e) => e.id);
-  },
-
   findByThreadIdOfId: (id: string) => prisma.exam.findUnique({ where: { id }, select: { id: true, subjectCode: true } }),
 
   update: (id: string, data: { title?: string; kind?: ExamKind; subjectCode?: string | null }) =>

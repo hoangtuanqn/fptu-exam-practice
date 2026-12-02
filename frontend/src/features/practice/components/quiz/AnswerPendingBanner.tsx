@@ -1,36 +1,14 @@
 import { useEffect, useState } from "react";
-import { useToast } from "@/shared/context/ToastContext";
-import { Loader2, RotateCw, Sparkles, TriangleAlert } from "lucide-react";
-import { examApi } from "@/features/exam/exam.api";
+import { Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import type { AnswerSource } from "@/features/practice/types";
 import { formatDuration } from "@/features/practice/utils/format";
-import { errorMessage } from "@/shared/api/errors";
 
 // Dải thông báo trên màn hình làm bài, theo nguồn đáp án:
 // - PENDING: AI đang phân tích, chỉ xem đề, chưa chọn đáp án (kèm thanh tiến trình)
-// - FAILED: AI giải lỗi, đề chỉ xem được, có nút thử lại
+// - FAILED / DEFAULT: chưa có đáp án, đề chỉ xem được
 // - AI / MANUAL: không hiện gì
-import { useConfirm } from "@/shared/ui/ConfirmDialog";
-export function AnswerPendingBanner({ source, examId, onRetry }: { source: AnswerSource | null; examId: string | null; onRetry: () => void }) {
-  const toast = useToast();
+export function AnswerPendingBanner({ source }: { source: AnswerSource | null }) {
   const [seconds, setSeconds] = useState(0);
-  const [retrying, setRetrying] = useState(false);
-  const { confirm, confirmDialog } = useConfirm();
-
-  async function retry() {
-    if (examId === null) return;
-    if (!(await confirm({ title: "Nhờ AI giải lại đề này?", message: "AI sẽ phân tích lại cả đề, mất khoảng vài phút và tốn chi phí gọi AI của hệ thống (bạn không bị trừ credit). Có thể thử lại sau ít phút nếu lỗi vẫn còn.", confirmLabel: "Giải lại" }))) return;
-    setRetrying(true);
-    try {
-      await examApi.retrySolve(examId);
-      setSeconds(0);
-      onRetry();
-    } catch (e) {
-      toast.error(errorMessage(e, "Chưa thử lại được, vui lòng đợi ít phút"));
-    } finally {
-      setRetrying(false);
-    }
-  }
 
   useEffect(() => {
     if (source !== "PENDING") return;
@@ -65,19 +43,10 @@ export function AnswerPendingBanner({ source, examId, onRetry }: { source: Answe
   if (source === "FAILED" || source === "DEFAULT") {
     return (
       <div role="alert" className="mb-2 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-900">
-        {confirmDialog}
         <TriangleAlert size={16} className="mt-0.5 shrink-0 text-rose-600" />
         <div className="min-w-0 flex-1">
           <div className="font-medium">Chưa lấy được đáp án của đề này.</div>
-          <div className="mt-0.5 text-rose-800/80">Đề chỉ xem được, chưa làm bài được vì chưa có đáp án chính xác. Lỗi đã được ghi lại để quản trị viên xử lý.</div>
-          <button
-            onClick={retry}
-            disabled={retrying || examId === null}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-rose-800 transition hover:bg-rose-100 disabled:opacity-60"
-          >
-            {retrying ? <Loader2 size={13} className="animate-spin" /> : <RotateCw size={13} />}
-            Thử lại
-          </button>
+          <div className="mt-0.5 text-rose-800/80">Đề chỉ xem được, chưa làm bài được vì chưa có đáp án chính xác.</div>
         </div>
       </div>
     );

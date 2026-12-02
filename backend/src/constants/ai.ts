@@ -58,6 +58,3 @@ export const AI_MAX_PAUSES = 4; // tra web lâu có thể bị tạm dừng gi�
 // Giải được ít hơn tỉ lệ này số câu cần giải thì coi cả đề là lỗi (thường là lỗi hệ thống như hết credit); ít câu thiếu lẻ tẻ thì vẫn nhận kết quả
 export const AI_MIN_SOLVED_RATIO = 0.5;
 
-export const AI_REPORT_FAILED_PREFIX = "AI không giải được đề này. Lý do: ";
-// Chờ tối thiểu giữa hai lần người dùng bấm "Thử lại" cùng một đề (tránh đốt token)
-export const AI_RETRY_COOLDOWN_MS = 60 * 1000;
