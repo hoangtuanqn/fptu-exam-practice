@@ -1,5 +1,4 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+import { storage } from "../configs/storage";
 import { storageDir } from "../configs/env";
 import { EXAM_STORAGE_DIR } from "../constants/crawler";
 import { prisma } from "../configs/prisma";
@@ -63,7 +62,7 @@ export const adminExamService = {
     if (!exam) throw AppError.notFound("Không tìm thấy đề");
     const tooLarge = new AppError("Đề quá lớn để tải về", HTTP_STATUS.PAYLOAD_TOO_LARGE);
     if (exam.questions.length > EXAM_ZIP_MAX_QUESTIONS) throw tooLarge;
-    const built = await buildExamZip(withTrustedAnswers(exam.questions, exam.answerSource), { root: storageDir, readFile: (p) => fs.readFile(p), maxBytes: EXAM_ZIP_MAX_BYTES }).catch((e) => {
+    const built = await buildExamZip(withTrustedAnswers(exam.questions, exam.answerSource), { root: storageDir, readFile: storage.read, maxBytes: EXAM_ZIP_MAX_BYTES }).catch((e) => {
       throw e instanceof ExamZipTooLarge ? tooLarge : e;
     });
     for (const n of built.skipped) console.warn(`[admin] tải đề #${id}: bỏ qua ảnh câu ${n} (không đọc được)`);
@@ -133,7 +132,7 @@ export const adminExamService = {
     const exam = await prisma.exam.findUnique({ where: { id }, select: { threadId: true } });
     if (!exam) throw AppError.notFound("Không tìm thấy đề");
     await examRepository.deleteById(id);
-    await fs.rm(path.join(storageDir, EXAM_STORAGE_DIR, exam.threadId), { recursive: true, force: true }).catch(() => undefined);
+    await storage.removePrefix(`${EXAM_STORAGE_DIR}/${exam.threadId}`).catch(() => undefined);
     await examCommentFileService.removeExamDir(id); // tệp đính kèm của bình luận (dòng đã xoá theo khoá ngoại)
     console.log(`[admin] #${adminId} xoá đề #${id} (thread ${exam.threadId})`);
   },
