@@ -123,3 +123,10 @@ Tên route, cách chia component, định dạng file làm việc của script, 
 - **Chương:** 6 chương theo slide. Câu nằm ngoài slide vào nhóm "Khác" (số 0), giảng bằng kiến thức chuẩn của môn.
 - **Bản gốc của bài:** file Markdown trong `backend/content/lessons/<MÔN>/`, không commit vì repo công khai. Sửa file rồi nạp lại sẽ ghi đè DB. Xuất bản theo `published` trong từng file; bản chưa xuất bản chỉ admin thấy.
 - **Kho thay đổi sau đó:** câu mới nằm ngoài bài cho tới khi chạy lại quy trình bằng tay. Nạp lại giữ nguyên định danh bài (môn, chương, slug).
+
+## Sửa đổi lần 2 (đã duyệt 2026-12-04), thay các phần trên nếu khác
+- Đường dẫn: `/learn/<môn>`, `/learn/lessons/<uuid>`, `/learn/lessons/<uuid>/practice`. Bài học dùng UUID v7; câu hỏi gọi theo số thứ tự trong Phần, không lộ id số.
+- Trang bài chỉ để đọc, cuối bài: **Luyện đề · N câu** và **Phần tiếp theo**. Bỏ danh sách câu dưới bài và bỏ luyện theo chương.
+- Luyện đề: giao diện làm đề, đưa 10 câu một đợt (câu hay lặp trước), hết đợt hỏi luyện tiếp; nhớ tiến độ trên trình duyệt; mỗi câu xem được các đề đã ra (20 đề FE gần nhất).
+- Câu nghi đáp án vẫn nằm trong Phần (`answer` để trống trong file), làm được, không chấm.
+- Chia đợt làm ở trình duyệt. Chương chưa có Phần thì chưa luyện được.
