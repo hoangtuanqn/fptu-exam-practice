@@ -31,6 +31,7 @@ import reminderPublicRouter from "./reminder-public.routes";
 import savedQuestionRouter from "./saved-question.routes";
 import gradeRouter from "./grade.routes";
 import materialRouter from "./material.routes";
+import lessonRouter from "./lesson.routes";
 import marketingRouter from "./marketing.routes";
 import subjectRouter from "./subject.routes";
 import userRouter from "./user.routes";
@@ -73,6 +74,7 @@ rootRouter.use("/flashcards", flashcardRouter); // flashcard theo môn (xem th�
 rootRouter.use("/grades", gradeRouter);
 rootRouter.use("/materials", materialRouter); // phân tích slide (Pro)
 rootRouter.use("/attempts", attemptRouter);
+rootRouter.use("/lessons", lessonRouter); // bài học theo chương (Hiểu Là Giải)
 rootRouter.use("/review", reviewRouter);
 rootRouter.use("/reviews", fsrsReviewRouter); // lịch ôn FSRS (khác /review là Sổ câu sai Leitner)
 rootRouter.use("/study", studyRouter);
