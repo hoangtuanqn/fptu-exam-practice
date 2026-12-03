@@ -9,7 +9,7 @@ export interface ExplainInput {
   subjectCode: string | null; // mã môn của đề (PFP191...), null nếu không xác định được
   subjectName: string | null; // tên môn trong bảng subjects, null nếu chưa có
   questionNumber: number;
-  imageFile: string; // đường dẫn tuyệt đối tới ảnh câu hỏi
+  imageFile: string; // khoá của ảnh câu hỏi trong storage
   correctAnswer: string; // ví dụ "C" hoặc "A C"
 }
 

@@ -1,9 +1,7 @@
 import { PRO_BENEFITS } from "../constants/plan";
 import { planService } from "./plan.service";
-import path from "node:path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../configs/prisma";
-import { storageDir } from "../configs/env";
 import { aiReady } from "../constants/ai";
 import { activePromoEnd, promoExpired, type PromoConfig } from "../constants/promo";
 import { EXAM_NOT_FOUND } from "../constants/exam";
@@ -193,7 +191,7 @@ export const explanationService = {
         examTitle: question.exam.title,
         ...(await subjectOfExam(question.exam)),
         questionNumber,
-        imageFile: path.join(storageDir, question.imagePath),
+        imageFile: question.imagePath,
         correctAnswer: question.answer,
       });
       await explanationRepository.save({ examId, questionNumber, content, model: ai.claudeModel });

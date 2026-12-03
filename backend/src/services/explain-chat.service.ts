@@ -1,5 +1,3 @@
-import path from "node:path";
-import { storageDir } from "../configs/env";
 import { aiReady, CHAT_FREE_DAILY, CHAT_PRO_DAILY_SAFETY } from "../constants/ai";
 import { MIN_PLAYABLE_QUESTIONS } from "../constants/exam";
 import { HTTP_STATUS } from "../constants/httpStatus";
@@ -81,7 +79,7 @@ export const explainChatService = {
           examTitle: question.exam.title,
           ...(await subjectOfExam(question.exam)),
           questionNumber,
-          imageFile: path.join(storageDir, question.imagePath),
+          imageFile: question.imagePath,
           correctAnswer: question.answer,
           explanation: saved.content,
           messages,
