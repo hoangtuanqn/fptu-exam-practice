@@ -1,5 +1,5 @@
+import { storage } from "../configs/storage";
 import { prisma } from "../configs/prisma";
-import { storageDir } from "../configs/env";
 import { FREQUENT_CACHE_MS, FREQUENT_FREE_LIMIT, FREQUENT_MATCH_BITS, FREQUENT_MAX_ITEMS, FREQUENT_MAX_NEW_HASHES } from "../constants/frequent";
 import { PRO_BENEFITS } from "../constants/plan";
 import { signedAnswerQuery, signedQuestionImageUrl } from "../utils/file-url";
@@ -46,7 +46,7 @@ async function compute(code: string): Promise<Computed> {
 
   // Tính dấu vân tay còn thiếu (một lượt tính tối đa một số ảnh, các lượt sau tính tiếp)
   const missing = rows.filter((r) => !r.imageHash).slice(0, FREQUENT_MAX_NEW_HASHES);
-  await hashImagesInBatches(missing, storageDir, async (r, hash) => {
+  await hashImagesInBatches(missing, storage.read, async (r, hash) => {
     r.imageHash = hash;
     await prisma.examQuestion.update({ where: { id: r.id }, data: { imageHash: hash } });
   });

@@ -1,4 +1,4 @@
-import { storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
 import { FINGERPRINT_MODEL, SIMILARITY_JOB_MAX_HASHES, SIMILARITY_JOB_NOTICE_MAX_CODES } from "../constants/similarity";
 import { similarityJobRepository } from "../repositories/similarity-job.repository";
 import { subjectRepository, type SubjectRef } from "../repositories/subject.repository";
@@ -128,7 +128,7 @@ const defaultDeps: SimilarityJobDeps = {
 
   async hashMissing(subject, afterId, limit) {
     const rows = await similarityJobRepository.missingHashBatch(subject.code, afterId, limit);
-    const hashed = await hashImagesInBatches(rows, storageDir, async (r, hash) => {
+    const hashed = await hashImagesInBatches(rows, storage.read, async (r, hash) => {
       await similarityJobRepository.saveHash(r.id, hash);
     });
     return { attempted: rows.length, hashed, lastId: rows.at(-1)?.id ?? null };
