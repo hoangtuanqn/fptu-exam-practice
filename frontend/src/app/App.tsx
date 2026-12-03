@@ -61,6 +61,8 @@ const routePages = {
   FrequentPage: () => import("@/features/frequent/FrequentPage"),
   FlashcardSubjectsPage: () => import("@/features/flashcard/FlashcardSubjectsPage"),
   FlashcardSubjectPage: () => import("@/features/flashcard/FlashcardSubjectPage"),
+  LessonOutlinePage: () => import("@/features/lesson/LessonOutlinePage"),
+  LessonPage: () => import("@/features/lesson/LessonPage"),
   MaterialsPage: () => import("@/features/materials/MaterialsPage"),
   MaterialResultPage: () => import("@/features/materials/MaterialResultPage"),
   ReviewPracticePage: () => import("@/features/review/ReviewPracticePage"),
@@ -100,6 +102,8 @@ const PublicCatalogPage = lazy(routePages.PublicCatalogPage);
 const FrequentPage = lazy(routePages.FrequentPage);
 const FlashcardSubjectsPage = lazy(routePages.FlashcardSubjectsPage);
 const FlashcardSubjectPage = lazy(routePages.FlashcardSubjectPage);
+const LessonOutlinePage = lazy(routePages.LessonOutlinePage);
+const LessonPage = lazy(routePages.LessonPage);
 const MaterialsPage = lazy(routePages.MaterialsPage);
 const MaterialResultPage = lazy(routePages.MaterialResultPage);
 const ReviewPracticePage = lazy(routePages.ReviewPracticePage);
@@ -209,7 +213,10 @@ export default function App() {
         <Route path="/flashcard" element={<FlashcardSubjectsPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/flashcard/:code" element={<FlashcardSubjectPage />} />
+          <Route path="/hoc/:code/:id" element={<LessonPage />} />
         </Route>
+        {/* Hiểu Là Giải: danh sách bài công khai, đọc bài phải đăng nhập */}
+        <Route path="/hoc/:code" element={<LessonOutlinePage />} />
         {/* Lịch sử thay đổi (Có gì mới) của web và tiện ích Chrome: công khai */}
         <Route path="/changelog" element={<ChangelogPage />} />
 

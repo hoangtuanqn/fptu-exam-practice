@@ -149,6 +149,8 @@ export const PATTERN_PAGES: { test: RegExp; seo: PageSeo }[] = [
   { test: /^\/exam\/[^/]+\/trial$/, seo: { title: "Đề đang khoá", description: "Mở khoá đề này hoặc nâng cấp Pro để xem và làm bài." } },
   { test: /^\/exam\/[^/]+\/view$/, seo: { title: "Xem đề thi FE", description: "Xem cả đề thi FE kèm đáp án và chủ đề từng câu, lưu câu để xem lại." } },
   { test: /^\/flashcard\/[^/]+$/, seo: { title: "Flashcard theo môn", description: "Xem lần lượt từng câu hỏi của môn, bấm hiện đáp án để tự kiểm tra, phím mũi tên để chuyển câu." } },
+  { test: /^\/hoc\/[^/]+$/, seo: { title: "Hiểu Là Giải: học theo bài rồi làm đề", description: "Bài ngắn theo chương, chỉ dạy đúng kiến thức đề FE hỏi, đọc xong làm ngay các câu của bài." } },
+  { test: /^\/hoc\/[^/]+\/[^/]+$/, seo: { title: "Bài học Hiểu Là Giải", description: "Đọc bài ngắn rồi làm ngay các câu hỏi của đúng phần đó." } },
   { test: /^\/deposit\/[^/]+$/, seo: { title: "Thanh toán nạp credit", description: "Quét mã QR để chuyển khoản cho lệnh nạp credit này." } },
   { test: /^\/account\/attempts\/[^/]+$/, seo: { title: "Chi tiết lần làm bài", description: "Xem lại từng câu, đáp án đã chọn và điểm của lần làm bài này." } },
   { test: /^\/attempts\/[^/]+\/review$/, seo: { title: "Xem lại bài đã làm", description: "Xem lại đề cùng đáp án bạn đã chọn trong lần làm bài này." } },
