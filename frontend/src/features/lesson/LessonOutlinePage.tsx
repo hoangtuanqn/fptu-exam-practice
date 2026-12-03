@@ -1,9 +1,10 @@
 import { Link, useParams } from "react-router-dom";
-import { BookOpen, CheckCircle2, Crown } from "lucide-react";
+import { BookOpen, CheckCircle2, Crown, ListChecks } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useApi } from "@/shared/hooks/useApi";
 import { Footer } from "@/shared/layout/Footer";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
+import { buttonClass } from "@/shared/ui/Button";
 import { Empty, ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { doneLessons, lessonApi } from "./lesson.api";
 
@@ -48,6 +49,11 @@ export default function LessonOutlinePage() {
             <section key={chapter.number} aria-label={chapter.title}>
               <p className="md-label-large text-primary">{chapter.number ? `Chương ${chapter.number}` : "Ngoài chương"}</p>
               <h2 className="md-title-large mb-3 text-on-surface">{chapter.title}</h2>
+              {!!chapter.practiceCount && (
+                <Link to={chapter.practiceLocked ? "/pro" : `/hoc/${code.toLowerCase()}/luyen/${chapter.number}`} className={buttonClass({ variant: "tonal", className: "mb-3" })}>
+                  {chapter.practiceLocked ? <Crown size={16} className="text-[#f0a800]" /> : <ListChecks size={16} />} Luyện đề chương này · {chapter.practiceCount} câu
+                </Link>
+              )}
               <ul className="divide-y divide-outline-variant border-y border-outline-variant">
                   {chapter.lessons.map((l, i) => (
                     <li key={l.id}>

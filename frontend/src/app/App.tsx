@@ -63,6 +63,7 @@ const routePages = {
   FlashcardSubjectPage: () => import("@/features/flashcard/FlashcardSubjectPage"),
   LessonOutlinePage: () => import("@/features/lesson/LessonOutlinePage"),
   LessonPage: () => import("@/features/lesson/LessonPage"),
+  ChapterPracticePage: () => import("@/features/lesson/ChapterPracticePage"),
   MaterialsPage: () => import("@/features/materials/MaterialsPage"),
   MaterialResultPage: () => import("@/features/materials/MaterialResultPage"),
   ReviewPracticePage: () => import("@/features/review/ReviewPracticePage"),
@@ -104,6 +105,7 @@ const FlashcardSubjectsPage = lazy(routePages.FlashcardSubjectsPage);
 const FlashcardSubjectPage = lazy(routePages.FlashcardSubjectPage);
 const LessonOutlinePage = lazy(routePages.LessonOutlinePage);
 const LessonPage = lazy(routePages.LessonPage);
+const ChapterPracticePage = lazy(routePages.ChapterPracticePage);
 const MaterialsPage = lazy(routePages.MaterialsPage);
 const MaterialResultPage = lazy(routePages.MaterialResultPage);
 const ReviewPracticePage = lazy(routePages.ReviewPracticePage);
@@ -214,6 +216,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="/flashcard/:code" element={<FlashcardSubjectPage />} />
           <Route path="/hoc/:code/:id" element={<LessonPage />} />
+          <Route path="/hoc/:code/luyen/:chapter" element={<ChapterPracticePage />} />
         </Route>
         {/* Hiểu Là Giải: danh sách bài công khai, đọc bài phải đăng nhập */}
         <Route path="/hoc/:code" element={<LessonOutlinePage />} />

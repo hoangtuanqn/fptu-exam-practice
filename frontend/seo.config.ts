@@ -149,6 +149,7 @@ export const PATTERN_PAGES: { test: RegExp; seo: PageSeo }[] = [
   { test: /^\/exam\/[^/]+\/trial$/, seo: { title: "Đề đang khoá", description: "Mở khoá đề này hoặc nâng cấp Pro để xem và làm bài." } },
   { test: /^\/exam\/[^/]+\/view$/, seo: { title: "Xem đề thi FE", description: "Xem cả đề thi FE kèm đáp án và chủ đề từng câu, lưu câu để xem lại." } },
   { test: /^\/flashcard\/[^/]+$/, seo: { title: "Flashcard theo môn", description: "Xem lần lượt từng câu hỏi của môn, bấm hiện đáp án để tự kiểm tra, phím mũi tên để chuyển câu." } },
+  { test: /^\/hoc\/[^/]+\/luyen\/[^/]+$/, seo: { title: "Luyện đề theo chương", description: "Mọi câu của một chương trong các đề FE gần nhất, kèm danh sách đề đã ra câu đó." } },
   { test: /^\/hoc\/[^/]+$/, seo: { title: "Hiểu Là Giải: học theo bài rồi làm đề", description: "Bài ngắn theo chương, chỉ dạy đúng kiến thức đề FE hỏi, đọc xong làm ngay các câu của bài." } },
   { test: /^\/hoc\/[^/]+\/[^/]+$/, seo: { title: "Bài học Hiểu Là Giải", description: "Đọc bài ngắn rồi làm ngay các câu hỏi của đúng phần đó." } },
   { test: /^\/deposit\/[^/]+$/, seo: { title: "Thanh toán nạp credit", description: "Quét mã QR để chuyển khoản cho lệnh nạp credit này." } },

@@ -10,7 +10,7 @@ export interface LessonSummary {
 
 export interface LessonOutline {
   subject: string;
-  chapters: { number: number; title: string; lessons: LessonSummary[] }[];
+  chapters: { number: number; title: string; practiceCount?: number; practiceLocked?: boolean; lessons: LessonSummary[] }[]; // practice*: máy chủ cũ chưa gửi
 }
 
 export interface LessonQuestion {
@@ -30,7 +30,23 @@ export interface Lesson {
   questions: LessonQuestion[];
 }
 
+export interface PracticeExamRef {
+  id: string;
+  title: string;
+  number: number; // số câu trong đề đó
+}
+
+export interface ChapterPractice {
+  subject: string;
+  chapter: number;
+  title: string;
+  examCount: number;
+  questions: { id: number; imageUrl: string; graded: boolean; multiple: boolean; exams: PracticeExamRef[] }[];
+}
+
 export const lessonApi = {
+  practice: (code: string, chapter: number) => http.get<ChapterPractice>(`/lessons/subjects/${encodeURIComponent(code)}/practice/${chapter}`),
+  practiceAnswer: (questionId: number) => http.get<{ answer: string[] }>(`/lessons/practice/${questionId}/answer`).then((r) => r.answer),
   outline: (code: string) => http.get<LessonOutline>(`/lessons/subjects/${encodeURIComponent(code)}`),
   lesson: (id: number) => http.get<Lesson>(`/lessons/${id}`),
   check: (id: number, questionId: number, answers: string[]) => http.post<{ correct: boolean; answer: string[] }>(`/lessons/${id}/questions/${questionId}/check`, { answers }),
