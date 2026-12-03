@@ -11,15 +11,14 @@ export const lessonRepository = {
 
   chapterTitles: (code: string) => prisma.subjectChapter.findMany({ where: { subject: { code } }, select: { number: true, title: true } }),
 
-  byId: (id: number) =>
+  byId: (id: string) =>
     prisma.lesson.findUnique({
       where: { id },
-      include: { questions: { orderBy: { position: "asc" }, include: { bankQuestion: { select: { id: true, answer: true, status: true, imagePath: true, options: true } } } } },
+      include: { questions: { orderBy: { position: "asc" }, include: { bankQuestion: { select: { id: true, answer: true, status: true, imagePath: true } } } } },
     }),
 
-  imagePathOf: (id: number) => prisma.bankQuestion.findUnique({ where: { id }, select: { imagePath: true } }),
-
-  subjectOf: (id: number) => prisma.bankQuestion.findUnique({ where: { id }, select: { subjectCode: true } }),
+  imagePathOf: (lessonId: string, position: number) =>
+    prisma.lessonQuestion.findFirst({ where: { lessonId, position }, select: { bankQuestion: { select: { imagePath: true } } } }),
 
   /** Newest FE exams of a subject with the bank question behind each of their questions. */
   latestExams: (subjectCode: string, take: number) =>
@@ -27,10 +26,6 @@ export const lessonRepository = {
       where: { subjectCode, kind: "FE", questions: { some: { bankQuestionId: { not: null } } } },
       orderBy: [{ postedAt: "desc" }, { createdAt: "desc" }],
       take,
-      select: {
-        id: true,
-        title: true,
-        questions: { where: { isReference: false }, select: { number: true, bankQuestion: { select: { id: true, topic: true, answer: true, status: true, imagePath: true } } } },
-      },
+      select: { id: true, title: true, questions: { where: { isReference: false }, select: { number: true, bankQuestionId: true } } },
     }),
 };

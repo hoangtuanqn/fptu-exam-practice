@@ -1,5 +1,5 @@
 CREATE TABLE `lessons` (
-  `id` INTEGER NOT NULL AUTO_INCREMENT,
+  `id` CHAR(36) NOT NULL,
   `subject_code` VARCHAR(20) NOT NULL,
   `chapter` INTEGER NOT NULL,
   `slug` VARCHAR(80) NOT NULL,
@@ -13,8 +13,9 @@ CREATE TABLE `lessons` (
 
 CREATE TABLE `lesson_questions` (
   `bank_question_id` INTEGER NOT NULL,
-  `lesson_id` INTEGER NOT NULL,
+  `lesson_id` CHAR(36) NOT NULL,
   `position` INTEGER NOT NULL,
+  `graded` BOOLEAN NOT NULL DEFAULT true,
   INDEX `lesson_questions_lesson_id_idx` (`lesson_id`),
   PRIMARY KEY (`bank_question_id`),
   CONSTRAINT `lesson_questions_lesson_id_fkey` FOREIGN KEY (`lesson_id`) REFERENCES `lessons`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,

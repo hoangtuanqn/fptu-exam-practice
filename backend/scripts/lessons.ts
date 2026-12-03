@@ -5,6 +5,7 @@
  *   npm run lessons -- load --subject=OSG202 [--dry-run]                  write the lesson files to the database
  *
  * A lesson with an unknown, untrusted or re-answered question is skipped and reported.
+ * An empty answer in the file means "still being checked": the question is practised but not marked.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -45,7 +46,7 @@ async function load(subjectCode: string, dryRun: boolean) {
   for (const { file, questions, ...lesson } of lessons) {
     const bad = questions.filter((q) => {
       const b = bank.get(q.key);
-      return !b || b.status !== "OK" || normalizeAnswer(b.answer) !== normalizeAnswer(q.answer);
+      return !b || (q.answer !== "" && (b.status !== "OK" || normalizeAnswer(b.answer) !== normalizeAnswer(q.answer)));
     });
     if (bad.length) {
       console.log(`SKIPPED ${file}: unknown, unchecked or different answer for ${bad.map((q) => q.key.slice(0, 8)).join(", ")}`);
@@ -59,7 +60,7 @@ async function load(subjectCode: string, dryRun: boolean) {
     await prisma.$transaction(async (tx) => {
       const { id } = await tx.lesson.upsert({ where, create: { subjectCode, ...lesson }, update: lesson, select: { id: true } });
       await tx.lessonQuestion.deleteMany({ where: { OR: [{ lessonId: id }, { bankQuestionId: { in: ids } }] } });
-      await tx.lessonQuestion.createMany({ data: ids.map((bankQuestionId, i) => ({ lessonId: id, bankQuestionId, position: i + 1 })) });
+      await tx.lessonQuestion.createMany({ data: ids.map((bankQuestionId, i) => ({ lessonId: id, bankQuestionId, position: i + 1, graded: questions[i]!.answer !== "" })) });
     });
   }
   console.log(`${dryRun ? "Would write" : "Wrote"} ${written}/${files.length} lessons`);

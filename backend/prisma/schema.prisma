@@ -1673,7 +1673,7 @@ model UserBadge {
 
 // One short lesson of a subject chapter; the markdown comes from backend/content/lessons (npm run lessons)
 model Lesson {
-  id          Int     @id @default(autoincrement())
+  id          String  @id @default(uuid(7)) @db.Char(36)
   subjectCode String  @map("subject_code") @db.VarChar(20)
   chapter     Int
   slug        String  @db.VarChar(80)
@@ -1691,8 +1691,9 @@ model Lesson {
 // A bank question belongs to at most one lesson
 model LessonQuestion {
   bankQuestionId Int @id @map("bank_question_id")
-  lessonId       Int @map("lesson_id")
+  lessonId       String  @map("lesson_id") @db.Char(36)
   position       Int
+  graded         Boolean @default(true) // false: the answer is still being checked
 
   lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)

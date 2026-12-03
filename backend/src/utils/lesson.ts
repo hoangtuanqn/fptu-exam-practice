@@ -3,7 +3,7 @@ import { lettersOf, normalizeAnswer } from "./exam-answers";
 import { isProUser } from "./pro";
 
 export const FREE_LESSON_CHAPTER = 1;
-/** Chapter practice takes its questions from this many newest FE exams of the subject. */
+/** Lesson practice lists, per question, the exams among this many newest FE exams of the subject. */
 export const PRACTICE_EXAM_COUNT = 20;
 export const FIGURE_FILE_RE = /^[a-z0-9-]+\.png$/;
 export const figureKey = (subjectCode: string, file: string) => `lessons/${subjectCode}/${file}`;
@@ -17,7 +17,7 @@ const lessonHeader = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,80}$/),
   position: z.number().int().min(1),
   published: z.boolean(),
-  questions: z.array(z.object({ key: z.string().length(40), answer: z.string().regex(/^[A-H]( [A-H])*$/) })).min(1),
+  questions: z.array(z.object({ key: z.string().length(40), answer: z.string().regex(/^([A-H]( [A-H])*)?$/) })).min(1),
 });
 
 /** Lesson file: a JSON header between two `---` lines, then the markdown. */
@@ -34,10 +34,5 @@ export const isAdmin = (user: unknown) => (user as { role?: string } | undefined
 /** Drafts: admin only. Published: chapter 1 for every member, the rest for Pro. */
 export const canOpenLesson = (lesson: { chapter: number; published: boolean }, user: unknown) =>
   isAdmin(user) || (lesson.published && (lesson.chapter === FREE_LESSON_CHAPTER || isProUser(user)));
-
-export const sameAnswer = (answer: string, picked: string[]) => {
-  const want = normalizeAnswer(answer);
-  return want !== "" && want === normalizeAnswer(picked.join(""));
-};
 
 export const answerLetters = (answer: string) => lettersOf(normalizeAnswer(answer));
