@@ -21,6 +21,7 @@ const components: Components = {
   h1: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h3>,
   h2: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h3>,
   h3: ({ children }) => <h4 className="mb-1.5 mt-3 text-sm font-semibold uppercase tracking-wide text-slate-500 first:mt-0">{children}</h4>,
+  h4: ({ children }) => <h5 className="mb-1 mt-3 font-semibold text-slate-900 first:mt-0">{children}</h5>,
   ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
   ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
   li: ({ children }) => <li className="pl-0.5">{children}</li>,
