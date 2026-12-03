@@ -20,6 +20,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 9. Question bank: only FE multiple-choice exams with 20 or more questions go into it. English reading/writing/listening subjects (ENG, ENH, ENM, ENT, ENW), PE, quizzes and smaller exams never do. The one source of this rule is `backend/src/constants/question-bank.ts`; change it only when the owner asks, then run `npm run bank -- release` and `verify`.
 10. New exams: an upload keeps its own folder and joins the bank only when the owner asks ("gộp đề mới vào kho") — then follow the `bank-merge` skill step by step, no shortcuts.
 11. Question bank code: answers and topics of linked questions are written only through `question-bank-write.service`; bank pictures are never overwritten or deleted, old exam pictures only with the owner's approval; explanation purchases and unlocks count per exam.
+12. An explanation depends on its answer: when you change the answer of a question on request, regenerate its AI explanation in the same task (saving only deletes the old one), read it to check it matches the new answer, and do it in every database you changed.
 
 ## Skills in `.claude/skills`
 
