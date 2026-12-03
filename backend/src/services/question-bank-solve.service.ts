@@ -1,6 +1,5 @@
 // Giải lại đáp án của cả một môn bằng model ngoài (agent chạy ngoài app): xuất câu kho, nhận kết quả, ghi qua question-bank-write.service.
-import path from "node:path";
-import { storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
 import { prisma } from "../configs/prisma";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import { answerKey } from "../utils/question-bank";
@@ -42,7 +41,7 @@ export const questionBankSolveService = {
     return rows.map((q) => ({
       id: q.id,
       subject: q.subjectCode,
-      picture: path.join(storageDir, q.imagePath).replaceAll("\\", "/"),
+      picture: storage.localPath(q.imagePath).replaceAll("\\", "/"),
       stem: q.stem,
       options: optionsOf(q.options),
       choose: q.chooseCount,

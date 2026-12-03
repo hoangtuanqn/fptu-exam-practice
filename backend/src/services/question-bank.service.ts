@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
-import { storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
 import { prisma } from "../configs/prisma";
 import { isBankExam } from "../constants/question-bank";
 import { questionBankRepository as repo } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
 import type { AiAnswers, BankGroup, GroupsFile } from "../rules/requests/question-bank.request";
-import { resolveInside } from "../utils/exam-zip";
 import { answerKey, COUNTED, letterMapOf, mapAnswer, resolveBankAnswer, type LetterMap } from "../utils/question-bank";
 
 /** Một câu trong questions.json: đầu vào của công cụ dò câu trùng. */
@@ -78,8 +76,13 @@ async function representatives(subjects: string[]): Promise<ExportRow[]> {
 
 /** Dấu nội dung của ảnh đang lưu; null = không đọc được. */
 export async function fileMd5(imagePath: string) {
-  const abs = resolveInside(storageDir, imagePath);
-  return abs ? fs.readFile(abs).then((b) => createHash("md5").update(b).digest("hex"), () => null) : null;
+  return storage.read(imagePath).then(
+    (b) => createHash("md5").update(b).digest("hex"),
+    (err: NodeJS.ErrnoException) => {
+      if (storage.remote && err.code !== "ENOENT") throw err; // R2 lỗi tạm thời không được coi là "ảnh đã đổi"
+      return null;
+    },
+  );
 }
 
 /** Đáp án viết theo thứ tự phương án `from` đổi sang thứ tự `to`, ghép theo chữ của phương án; không ghép được thì rỗng. */

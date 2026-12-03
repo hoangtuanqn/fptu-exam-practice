@@ -1,16 +1,12 @@
 // Chuyển đề sang kho: câu đã nối dùng ảnh, đáp án, chủ đề của kho; lịch sử viết theo chữ cái của ảnh cũ được đổi sang ảnh kho.
 // Mỗi đề một transaction và đánh dấu applied_at nên chạy lại được. Ảnh cũ không xoá. Chạy khi máy chủ đang dừng.
-import { constants } from "node:fs";
-import fs from "node:fs/promises";
-import path from "node:path";
-import { storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
 import { prisma } from "../configs/prisma";
 import { isBankExam } from "../constants/question-bank";
 import { questionBankCutoverRepository as repo } from "../repositories/question-bank-cutover.repository";
 import { questionBankRepository } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
 import { bankImagePath, remapAnswersJson, remapAnswerText, remapAttemptDetails, remapCommentBody, reorders } from "../utils/bank-history";
-import { resolveInside } from "../utils/exam-zip";
 import { translateAnswer, type LetterMap } from "../utils/question-bank";
 import { gradeAttempt, type GradedQuestion } from "./grading.service";
 import { fileMd5, questionBankService } from "./question-bank.service";
@@ -56,9 +52,7 @@ const tally = (details: GradedQuestion[]) => {
 const textsOf = (letters: string[], options: string[]) => letters.map((l) => options[index(l)] ?? l).sort();
 
 async function copyPicture(from: string, to: string) {
-  const target = resolveInside(storageDir, to)!;
-  await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.copyFile(resolveInside(storageDir, from)!, target, constants.COPYFILE_EXCL).catch(async (err: NodeJS.ErrnoException) => {
+  await storage.copy(from, to).catch(async (err: NodeJS.ErrnoException) => {
     if (err.code !== "EEXIST" || (await fileMd5(to)) !== (await fileMd5(from))) throw err; // đã chép ở lượt trước
   });
 }
