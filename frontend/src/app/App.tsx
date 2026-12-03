@@ -63,7 +63,7 @@ const routePages = {
   FlashcardSubjectPage: () => import("@/features/flashcard/FlashcardSubjectPage"),
   LessonOutlinePage: () => import("@/features/lesson/LessonOutlinePage"),
   LessonPage: () => import("@/features/lesson/LessonPage"),
-  ChapterPracticePage: () => import("@/features/lesson/ChapterPracticePage"),
+  LessonPracticePage: () => import("@/features/lesson/LessonPracticePage"),
   MaterialsPage: () => import("@/features/materials/MaterialsPage"),
   MaterialResultPage: () => import("@/features/materials/MaterialResultPage"),
   ReviewPracticePage: () => import("@/features/review/ReviewPracticePage"),
@@ -105,7 +105,7 @@ const FlashcardSubjectsPage = lazy(routePages.FlashcardSubjectsPage);
 const FlashcardSubjectPage = lazy(routePages.FlashcardSubjectPage);
 const LessonOutlinePage = lazy(routePages.LessonOutlinePage);
 const LessonPage = lazy(routePages.LessonPage);
-const ChapterPracticePage = lazy(routePages.ChapterPracticePage);
+const LessonPracticePage = lazy(routePages.LessonPracticePage);
 const MaterialsPage = lazy(routePages.MaterialsPage);
 const MaterialResultPage = lazy(routePages.MaterialResultPage);
 const ReviewPracticePage = lazy(routePages.ReviewPracticePage);
@@ -215,11 +215,11 @@ export default function App() {
         <Route path="/flashcard" element={<FlashcardSubjectsPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/flashcard/:code" element={<FlashcardSubjectPage />} />
-          <Route path="/hoc/:code/:id" element={<LessonPage />} />
-          <Route path="/hoc/:code/luyen/:chapter" element={<ChapterPracticePage />} />
+          <Route path="/learn/lessons/:id" element={<LessonPage />} />
+          <Route path="/learn/lessons/:id/practice" element={<LessonPracticePage />} />
         </Route>
         {/* Hiểu Là Giải: danh sách bài công khai, đọc bài phải đăng nhập */}
-        <Route path="/hoc/:code" element={<LessonOutlinePage />} />
+        <Route path="/learn/:code" element={<LessonOutlinePage />} />
         {/* Lịch sử thay đổi (Có gì mới) của web và tiện ích Chrome: công khai */}
         <Route path="/changelog" element={<ChangelogPage />} />
 

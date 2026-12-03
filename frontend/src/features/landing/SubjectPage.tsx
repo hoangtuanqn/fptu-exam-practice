@@ -42,7 +42,7 @@ export default function SubjectPage() {
             <SquareStack size={16} /> Ôn bằng flashcard
           </Link>
           {!!lessons.data?.chapters.length && (
-            <Link to={`/hoc/${subject.code.toLowerCase()}`} className={buttonClass({ variant: "tonal" })}>
+            <Link to={`/learn/${subject.code.toLowerCase()}`} className={buttonClass({ variant: "tonal" })}>
               <BookOpen size={16} /> Hiểu Là Giải
             </Link>
           )}

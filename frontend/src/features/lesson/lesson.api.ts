@@ -1,7 +1,7 @@
 import { http } from "@/shared/api/client";
 
 export interface LessonSummary {
-  id: number;
+  id: string;
   title: string;
   questionCount: number;
   locked: boolean;
@@ -10,24 +10,17 @@ export interface LessonSummary {
 
 export interface LessonOutline {
   subject: string;
-  chapters: { number: number; title: string; practiceCount?: number; practiceLocked?: boolean; lessons: LessonSummary[] }[]; // practice*: máy chủ cũ chưa gửi
-}
-
-export interface LessonQuestion {
-  id: number;
-  imageUrl: string;
-  optionCount: number;
-  chooseCount: number;
+  chapters: { number: number; title: string; lessons: LessonSummary[] }[];
 }
 
 export interface Lesson {
-  id: number;
+  id: string;
   subject: string;
   chapter: number;
   title: string;
   content: string;
-  nextId: number | null;
-  questions: LessonQuestion[];
+  questionCount: number;
+  nextId: string | null;
 }
 
 export interface PracticeExamRef {
@@ -36,35 +29,48 @@ export interface PracticeExamRef {
   number: number; // số câu trong đề đó
 }
 
-export interface ChapterPractice {
+export interface LessonPractice {
+  id: string;
   subject: string;
-  chapter: number;
   title: string;
   examCount: number;
-  questions: { id: number; imageUrl: string; graded: boolean; multiple: boolean; exams: PracticeExamRef[] }[];
+  nextId: string | null;
+  questions: { number: number; imageUrl: string; graded: boolean; multiple: boolean; exams: PracticeExamRef[] }[];
 }
 
 export const lessonApi = {
-  practice: (code: string, chapter: number) => http.get<ChapterPractice>(`/lessons/subjects/${encodeURIComponent(code)}/practice/${chapter}`),
-  practiceAnswer: (questionId: number) => http.get<{ answer: string[] }>(`/lessons/practice/${questionId}/answer`).then((r) => r.answer),
   outline: (code: string) => http.get<LessonOutline>(`/lessons/subjects/${encodeURIComponent(code)}`),
-  lesson: (id: number) => http.get<Lesson>(`/lessons/${id}`),
-  check: (id: number, questionId: number, answers: string[]) => http.post<{ correct: boolean; answer: string[] }>(`/lessons/${id}/questions/${questionId}/check`, { answers }),
+  lesson: (id: string) => http.get<Lesson>(`/lessons/${encodeURIComponent(id)}`),
+  practice: (id: string) => http.get<LessonPractice>(`/lessons/${encodeURIComponent(id)}/practice`),
+  answer: (id: string, number: number) => http.get<{ answer: string[] }>(`/lessons/${encodeURIComponent(id)}/questions/${number}/answer`).then((r) => r.answer),
 };
 
-// Bài đã làm xong, chỉ nhớ trên trình duyệt này
-const DONE_KEY = "lesson-done";
-export const doneLessons = (): Set<number> => {
+// Tiến độ chỉ nhớ trên trình duyệt này
+const read = <T>(key: string, fallback: T): T => {
   try {
-    return new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]") as number[]);
+    return (JSON.parse(localStorage.getItem(key) ?? "null") as T | null) ?? fallback;
   } catch {
-    return new Set();
+    return fallback;
   }
 };
-export const markDone = (id: number) => {
+const write = (key: string, value: unknown) => {
   try {
-    localStorage.setItem(DONE_KEY, JSON.stringify([...doneLessons().add(id)]));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     /* trình duyệt chặn lưu: bỏ qua */
   }
 };
+
+const DONE_KEY = "lesson-done";
+export const doneLessons = () => new Set(read<string[]>(DONE_KEY, []));
+export const markDone = (id: string) => write(DONE_KEY, [...doneLessons().add(id)]);
+
+/** Khoá theo số thứ tự của câu trong Phần, không theo vị trí hiển thị (thứ tự đổi khi có đề mới) */
+export interface PracticeProgress {
+  answers: Record<number, string[]>; // chỉ những câu đã chốt
+  correct: Record<number, boolean>; // đúng/sai của câu được chấm
+  shown: number; // số câu đã đưa ra
+}
+const progressKey = (id: string) => `lesson-practice:${id}`;
+export const loadProgress = (id: string) => read<PracticeProgress>(progressKey(id), { answers: {}, correct: {}, shown: 0 });
+export const saveProgress = (id: string, progress: PracticeProgress) => write(progressKey(id), progress);
