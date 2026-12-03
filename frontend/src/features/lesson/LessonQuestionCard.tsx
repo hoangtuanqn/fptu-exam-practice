@@ -51,11 +51,11 @@ export function LessonQuestionCard({ lessonId, question, index, onResult }: Prop
 
   return (
     <Card className="overflow-hidden">
-      <p className="md-label-large px-4 pt-3 text-on-surface-variant">
+      <p className="md-label-large border-b border-outline-variant bg-surface-container-low px-4 py-2.5 text-on-surface-variant">
         Câu {index}
         {multiple && ` · chọn ${question.chooseCount} đáp án`}
       </p>
-      <ProtectedImg src={question.imageUrl} alt={`Câu hỏi ${index}`} loading="lazy" className="mt-2 block h-auto w-full" />
+      <ProtectedImg src={question.imageUrl} alt={`Câu hỏi ${index}`} loading="lazy" className="block h-auto w-full" />
       <div className="flex flex-wrap items-center gap-2 p-4">
         {letters.map((letter) => (
           <button
@@ -64,7 +64,7 @@ export function LessonQuestionCard({ lessonId, question, index, onResult }: Prop
             aria-pressed={picked.includes(letter)}
             disabled={busy || !!result}
             onClick={() => choose(letter)}
-            className={`md-title-small size-11 rounded-full border ${tone(letter)}`}
+            className={`md-title-medium h-12 min-w-14 flex-1 rounded-xl border-2 transition-colors enabled:hover:border-primary ${tone(letter)}`}
           >
             {letter}
           </button>
@@ -74,7 +74,7 @@ export function LessonQuestionCard({ lessonId, question, index, onResult }: Prop
             Kiểm tra
           </Button>
         )}
-        <span role="status" className="md-title-small ml-auto flex items-center gap-1.5">
+        <span role="status" className="md-title-small flex w-full items-center gap-1.5 empty:hidden">
           {result &&
             (result.correct ? (
               <span className="flex items-center gap-1.5 text-emerald-700">
