@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { storage } from "../configs/storage";
 import { HTTP_STATUS } from "../constants/httpStatus";
 import { getValidated } from "../middlewares/validate.middlewares";
 import type { UuidParam } from "../rules/requests/admin.request";
@@ -52,9 +53,9 @@ export const examCommentController = {
   /** Tệp đính kèm của bình luận: chỉ phát khi link ký còn hạn và đúng cho tệp này (link chỉ được cấp cho người xem được bình luận). */
   async file(req: Request, res: Response) {
     const { id, fileId } = getValidated<CommentFileParam>(res, "params");
-    const { abs, headers } = await examCommentFileService.open(id, fileId, req.query.e, req.query.s);
+    const { key, headers } = await examCommentFileService.open(id, fileId, req.query.e, req.query.s);
     res.set({ ...headers, "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin" });
-    await new Promise<void>((resolve, reject) => res.sendFile(abs, { dotfiles: "deny" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy tệp")) : resolve())));
+    await storage.send(res, key, { notFound: "Không tìm thấy tệp" });
   },
 
   async remove(req: Request, res: Response) {

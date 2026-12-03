@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
-import { env, storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
+import { env } from "../configs/env";
 import {
   EXAM_COMMENT_FILE_URL_TTL_MS,
   EXAM_COMMENT_FILES_MAX,
@@ -15,9 +14,8 @@ import { examCommentRepository } from "../repositories/exam-comment.repository";
 import { AppError } from "../rules/error";
 import { checkCommentFile, COMMENT_FILE_MIME, commentFileDisplayName, commentFileHeaders, commentFileRel, commentFilesDirRel } from "../utils/comment-file";
 import { isValidExamFileSignature, signExamFile } from "../utils/exam-path";
-import { resolveInside } from "../utils/exam-zip";
 
-// Tệp đính kèm của bình luận trên đĩa (decision 0020): kiểm tra, ghi (trước khi ghi DB), xoá, link ký, phát tệp
+// Tệp đính kèm của bình luận trong storage (decision 0020): kiểm tra, ghi (trước khi ghi DB), xoá, link ký, phát tệp
 
 export type CommentUpload = { name: string; buffer: Buffer };
 export type StoredCommentFile = { name: string; filePath: string; mime: string; sizeBytes: number };
@@ -29,13 +27,10 @@ const invalid = (n: number, total: number, msg: string) => {
 };
 const notFound = () => AppError.notFound("Không tìm thấy tệp");
 
-/** Xoá tệp trên đĩa (chỉ trong STORAGE_DIR; tệp đã mất thì bỏ qua). Không bao giờ ném lỗi: lỗi chỉ ghi log. */
+/** Xoá tệp đã lưu (chỉ trong storage; tệp đã mất thì bỏ qua). Không bao giờ ném lỗi: lỗi chỉ ghi log. */
 async function removeFiles(rels: readonly string[]) {
   await Promise.all(
-    rels.map((rel) => {
-      const abs = resolveInside(storageDir, rel);
-      return abs ? fs.rm(abs, { force: true }).catch((err: Error) => console.error(`[comment-file] không xoá được tệp: ${err.message}`)) : undefined;
-    }),
+    rels.map((rel) => storage.remove(rel).catch((err: Error) => console.error(`[comment-file] không xoá được tệp: ${err.message}`))),
   );
 }
 
@@ -52,30 +47,24 @@ export const examCommentFileService = {
       return { ...f, kind: r.kind };
     });
     if (!checked.length) return [];
-    await fs.mkdir(path.join(storageDir, commentFilesDirRel(examId)), { recursive: true });
     const written: StoredCommentFile[] = [];
     try {
       for (const [i, f] of checked.entries()) {
         const filePath = commentFileRel(examId, randomBytes(16).toString("hex"), f.kind);
-        const abs = path.join(storageDir, filePath);
-        let sizeBytes = f.buffer.length;
+        let data = f.buffer;
         if (f.kind === "image") {
           try {
-            const info = await sharp(f.buffer, { limitInputPixels: EXAM_COMMENT_IMAGE_INPUT_MAX_PIXELS, failOn: "error" })
+            data = await sharp(f.buffer, { limitInputPixels: EXAM_COMMENT_IMAGE_INPUT_MAX_PIXELS, failOn: "error" })
               .rotate()
               .resize({ width: EXAM_COMMENT_IMAGE_MAX_SIDE, height: EXAM_COMMENT_IMAGE_MAX_SIDE, fit: "inside", withoutEnlargement: true })
               .webp({ quality: EXAM_COMMENT_WEBP_QUALITY })
-              .toFile(abs);
-            sizeBytes = info.size;
-          } catch (err) {
-            if ((err as NodeJS.ErrnoException).code) throw err; // lỗi ghi đĩa
-            await fs.rm(abs, { force: true });
+              .toBuffer();
+          } catch {
             throw invalid(i + 1, checked.length, "Ảnh bị lỗi hoặc quá lớn, không đọc được");
           }
-        } else {
-          await fs.writeFile(abs, f.buffer, { flag: "wx" });
         }
-        written.push({ name: commentFileDisplayName(f.name, f.kind), filePath, mime: COMMENT_FILE_MIME[f.kind], sizeBytes });
+        await storage.write(filePath, data, { exclusive: true });
+        written.push({ name: commentFileDisplayName(f.name, f.kind), filePath, mime: COMMENT_FILE_MIME[f.kind], sizeBytes: data.length });
       }
       return written;
     } catch (err) {
@@ -88,7 +77,7 @@ export const examCommentFileService = {
 
   // Xoá đề: xoá cả thư mục tệp bình luận của đề (các dòng đã xoá theo khoá ngoại)
   removeExamDir: (examId: string) =>
-    fs.rm(path.join(storageDir, commentFilesDirRel(examId)), { recursive: true, force: true }).catch((err: Error) => console.error(`[comment-file] không xoá được thư mục: ${err.message}`)),
+    storage.removePrefix(commentFilesDirRel(examId)).catch((err: Error) => console.error(`[comment-file] không xoá được thư mục: ${err.message}`)),
 
   /** Một tệp cho giao diện: `url` là link ký ngắn hạn gắn với đúng đường dẫn tệp, không cần đăng nhập (dùng được trong <img src>). */
   toDto(examId: string, f: { id: string; name: string; mime: string; sizeBytes: number; filePath: string }, now = Date.now()) {
@@ -107,8 +96,6 @@ export const examCommentFileService = {
   async open(examId: string, fileId: string, e: unknown, s: unknown) {
     const row = await examCommentRepository.findFile(fileId, examId);
     if (!row || !isValidExamFileSignature(row.filePath, e, s, env.JWT_SECRET)) throw notFound();
-    const abs = resolveInside(storageDir, row.filePath);
-    if (!abs) throw notFound();
-    return { abs, headers: commentFileHeaders(row.name, row.mime) };
+    return { key: row.filePath, headers: commentFileHeaders(row.name, row.mime) };
   },
 };
