@@ -61,11 +61,22 @@ const components: Components = {
   },
 };
 
+// Bài học: ảnh là hình trong giáo trình, chú thích lấy từ alt (span vì ảnh markdown nằm trong <p>)
+const withFigures: Components = {
+  ...components,
+  img: ({ src, alt }) => (
+    <span className="my-4 block text-center">
+      <img src={src} alt={alt ?? ""} loading="lazy" className="mx-auto h-auto max-h-96 w-auto max-w-full rounded border border-slate-200 bg-white p-2" />
+      {alt && <span className="mt-2 block text-sm italic text-slate-500">{alt}</span>}
+    </span>
+  ),
+};
+
 // Hiển thị nội dung markdown an toàn (không cho HTML thô). Dùng cho lời giải thích của AI.
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, figures }: { children: string; figures?: boolean }) {
   return (
     <div className="text-sm leading-relaxed text-slate-700">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={figures ? withFigures : components}>{children}</ReactMarkdown>
     </div>
   );
 }

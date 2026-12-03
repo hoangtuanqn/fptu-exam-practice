@@ -40,9 +40,8 @@ function Body({ lesson, back }: { lesson: Lesson; back: string }) {
   return (
     <>
       <header className="mb-6 mt-2">
-        <p className="md-label-large flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[#ffc61f]/25 px-3 py-1 text-on-surface">{lesson.chapter ? `Chương ${lesson.chapter}` : "Khác"}</span>
-          <span className="text-on-surface-variant">{total} câu làm ngay sau khi đọc</span>
+        <p className="md-label-large text-on-surface-variant">
+          {lesson.subject} · {lesson.chapter ? `Chương ${lesson.chapter}` : "Ngoài chương"} · {total} câu hỏi
         </p>
         <h1 className="md-headline-large mt-3 text-balance text-on-surface">{lesson.title}</h1>
       </header>
@@ -54,13 +53,13 @@ function Body({ lesson, back }: { lesson: Lesson; back: string }) {
       <section id="lam-ngay" aria-label="Câu hỏi của bài" className="mt-10 scroll-mt-20 space-y-4">
         <div className="sticky top-16 z-10 -mx-4 bg-surface/95 px-4 py-3 backdrop-blur">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="md-title-large text-on-surface">Giờ bạn giải được rồi</h2>
+            <h2 className="md-title-large text-on-surface">Câu hỏi áp dụng</h2>
             <span className="md-label-large text-on-surface-variant">
               {answered}/{total}
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-container-highest">
-            <div className="h-full rounded-full bg-[#ffc61f] transition-[width]" style={{ width: `${total ? (answered / total) * 100 : 0}%` }} />
+            <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${total ? (answered / total) * 100 : 0}%` }} />
           </div>
         </div>
         {lesson.questions.map((question, i) => (

@@ -20,17 +20,17 @@ export default function LessonOutlinePage() {
     <div className="flex min-h-screen flex-col bg-surface">
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
-        <header className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-100 to-amber-50 p-6 text-slate-900 sm:p-8">
-          <p className="md-label-large uppercase tracking-[0.2em] text-amber-800">Môn {code}</p>
-          <h1 className="md-hero-title mt-2">Hiểu Là Giải</h1>
-          <p className="md-body-large mt-2 max-w-md">Mỗi bài vài phút, chỉ dạy đúng thứ đề hỏi. Đọc xong là làm được ngay.</p>
+        <header className="border-b border-outline-variant pb-5">
+          <p className="md-label-large text-on-surface-variant">Môn {code}</p>
+          <h1 className="md-headline-large mt-1 text-on-surface">Hiểu Là Giải</h1>
+          <p className="md-body-large mt-2 text-on-surface-variant">Mỗi bài vài phút, chỉ dạy đúng thứ đề hỏi. Đọc xong là làm được ngay.</p>
           {all.length > 0 && (
             <>
               <p className="md-label-large mt-5">
                 Đã học {learned}/{all.length} bài
               </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
-                <div className="h-full rounded-full bg-amber-500" style={{ width: `${(learned / all.length) * 100}%` }} />
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-container-highest">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${(learned / all.length) * 100}%` }} />
               </div>
             </>
           )}
@@ -48,11 +48,13 @@ export default function LessonOutlinePage() {
             <section key={chapter.number} aria-label={chapter.title}>
               <p className="md-label-large text-primary">{chapter.number ? `Chương ${chapter.number}` : "Ngoài chương"}</p>
               <h2 className="md-title-large mb-3 text-on-surface">{chapter.title}</h2>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-outline-variant border-y border-outline-variant">
                   {chapter.lessons.map((l, i) => (
                     <li key={l.id}>
-                      <Link to={l.locked ? "/pro" : `/hoc/${code.toLowerCase()}/${l.id}`} className="flex min-h-16 items-center gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest px-4 py-3 transition hover:border-primary hover:shadow-sm">
-                        <span className={`md-title-small flex size-10 shrink-0 items-center justify-center rounded-full ${done.has(l.id) ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{i + 1}</span>
+                      <Link to={l.locked ? "/pro" : `/hoc/${code.toLowerCase()}/${l.id}`} className="flex min-h-14 items-center gap-4 px-2 py-3 hover:bg-surface-container">
+                        <span className="md-label-large w-8 shrink-0 text-on-surface-variant">
+                          {chapter.number}.{i + 1}
+                        </span>
                         <span className="min-w-0 flex-1">
                           <span className="md-title-small block text-on-surface">{l.title}</span>
                           <span className="md-body-small text-on-surface-variant">
