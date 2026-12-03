@@ -3,6 +3,8 @@ import { lettersOf, normalizeAnswer } from "./exam-answers";
 import { isProUser } from "./pro";
 
 export const FREE_LESSON_CHAPTER = 1;
+/** Chapter practice takes its questions from this many newest FE exams of the subject. */
+export const PRACTICE_EXAM_COUNT = 20;
 export const FIGURE_FILE_RE = /^[a-z0-9-]+\.png$/;
 export const figureKey = (subjectCode: string, file: string) => `lessons/${subjectCode}/${file}`;
 

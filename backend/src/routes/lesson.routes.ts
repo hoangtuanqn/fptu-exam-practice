@@ -5,7 +5,7 @@ import { authenticate, identify } from "../middlewares/auth.middlewares";
 import { answerRevealLimiter, makeLimiter } from "../middlewares/rateLimit.middlewares";
 import { getValidated, validate } from "../middlewares/validate.middlewares";
 import { AppError } from "../rules/error";
-import { lessonCheckBody, lessonFigureParam, lessonImageParam, lessonParam, lessonQuestionParam, type LessonCheckBody, type LessonFigureParam, type LessonImageParam, type LessonParam, type LessonQuestionParam } from "../rules/requests/lesson.request";
+import { lessonCheckBody, lessonFigureParam, lessonImageParam, lessonParam, lessonPracticeParam, lessonQuestionParam, type LessonCheckBody, type LessonFigureParam, type LessonImageParam, type LessonParam, type LessonPracticeParam, type LessonQuestionParam } from "../rules/requests/lesson.request";
 import { subjectCodeParam, type SubjectCodeParam } from "../rules/requests/subject.request";
 import { ResponseClient } from "../rules/response";
 import { lessonService } from "../services/lesson.service";
@@ -39,6 +39,14 @@ lessonRouter.use(makeLimiter({ limit: 120 }));
 lessonRouter.get("/subjects/:code", identify, validate(subjectCodeParam, "params"), async (req, res) => {
   const { code } = getValidated<SubjectCodeParam>(res, "params");
   res.json(new ResponseClient({ data: await lessonService.outline(code, req.user) }));
+});
+lessonRouter.get("/subjects/:code/practice/:chapter", authenticate, validate(lessonPracticeParam, "params"), async (req, res) => {
+  const { code, chapter } = getValidated<LessonPracticeParam>(res, "params");
+  res.json(new ResponseClient({ data: await lessonService.practice(code, chapter, req.user) }));
+});
+lessonRouter.get("/practice/:questionId/answer", authenticate, answerRevealLimiter, validate(lessonImageParam, "params"), async (req, res) => {
+  const { questionId } = getValidated<LessonImageParam>(res, "params");
+  res.json(new ResponseClient({ data: await lessonService.practiceAnswer(questionId, req.user) }));
 });
 lessonRouter.get("/:id", authenticate, validate(lessonParam, "params"), async (req, res) => {
   const { id } = getValidated<LessonParam>(res, "params");

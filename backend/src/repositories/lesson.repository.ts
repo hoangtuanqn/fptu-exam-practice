@@ -17,6 +17,20 @@ export const lessonRepository = {
       include: { questions: { orderBy: { position: "asc" }, include: { bankQuestion: { select: { id: true, answer: true, status: true, imagePath: true, options: true } } } } },
     }),
 
-  imagePathOf: (bankQuestionId: number) =>
-    prisma.lessonQuestion.findUnique({ where: { bankQuestionId }, select: { bankQuestion: { select: { imagePath: true } } } }),
+  imagePathOf: (id: number) => prisma.bankQuestion.findUnique({ where: { id }, select: { imagePath: true } }),
+
+  subjectOf: (id: number) => prisma.bankQuestion.findUnique({ where: { id }, select: { subjectCode: true } }),
+
+  /** Newest FE exams of a subject with the bank question behind each of their questions. */
+  latestExams: (subjectCode: string, take: number) =>
+    prisma.exam.findMany({
+      where: { subjectCode, kind: "FE", questions: { some: { bankQuestionId: { not: null } } } },
+      orderBy: [{ postedAt: "desc" }, { createdAt: "desc" }],
+      take,
+      select: {
+        id: true,
+        title: true,
+        questions: { where: { isReference: false }, select: { number: true, bankQuestion: { select: { id: true, topic: true, answer: true, status: true, imagePath: true } } } },
+      },
+    }),
 };
