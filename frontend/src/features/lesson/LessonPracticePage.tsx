@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight, FileText, ListChecks } from "lucide-react";
+import { ArrowRight, FileText } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { HelpDialog } from "@/features/practice/components/dialogs/HelpDialog";
 import { QuizDialogs, type SubmitDialog } from "@/features/practice/components/dialogs/QuizDialogs";
@@ -13,90 +13,75 @@ import { useToast } from "@/shared/context/ToastContext";
 import { useApi } from "@/shared/hooks/useApi";
 import { Button, buttonClass } from "@/shared/ui/Button";
 import { ErrorBox, Loading } from "@/shared/ui/Feedback";
-import { Modal, ModalActions, ModalTitle } from "@/shared/ui/Modal";
-import { lessonApi, loadProgress, markDone, saveProgress, type LessonPractice } from "./lesson.api";
+import { Modal, ModalTitle } from "@/shared/ui/Modal";
+import { lessonApi, loadAnswers, markDone, questionKey, saveAnswers, type LessonPractice, type PracticeAnswers } from "./lesson.api";
 
-const BATCH = 10;
-
-// /learn/lessons/:id/practice: giao diện làm đề, đưa câu của Phần theo đợt cho tới khi hết
-export default function LessonPracticePage() {
+// /learn/lessons/:id/practice: mọi câu của Phần; .../chapter-practice: mọi câu của chương chứa Phần đó
+export default function LessonPracticePage({ chapter = false }: { chapter?: boolean }) {
   const { id = "" } = useParams();
   const { user } = useAuth();
-  const q = useApi(() => lessonApi.practice(id), [id, user?.id, user?.proExpiresAt]);
+  const scope = chapter ? `chapter:${id}` : id;
+  const q = useApi(async () => ({ scope, data: await (chapter ? lessonApi.chapterPractice(id) : lessonApi.practice(id)) }), [scope, user?.id, user?.proExpiresAt]);
+
   return (
     <div className="flex h-[calc(100dvh-var(--bottom-nav-h,0px))] flex-col bg-surface" data-no-bottom-nav>
       {q.error ? (
         <ErrorBox message={q.error} onRetry={q.reload} />
-      ) : q.data?.id !== id ? (
+      ) : q.data?.scope !== scope ? (
         <Loading label="Đang lấy câu hỏi…" />
       ) : (
-        <Viewer key={id} data={q.data} />
+        <Viewer key={scope} data={q.data.data} chapter={chapter} />
       )}
     </div>
   );
 }
 
-function Viewer({ data }: { data: LessonPractice }) {
+function Viewer({ data, chapter }: { data: LessonPractice; chapter: boolean }) {
   const quiz = useQuiz();
   const toast = useToast();
   const [dialog, setDialog] = useState<SubmitDialog>(null);
-  const [moreAsk, setMoreAsk] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [saved] = useState(() => loadProgress(data.id));
-  const [correct, setCorrect] = useState(saved.correct);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const started = useRef(false);
   const total = data.questions.length;
-  const lessonPath = `/learn/lessons/${data.id}`;
+  const lessonPath = chapter ? `/learn/${data.subject.toLowerCase()}` : `/learn/lessons/${data.id}`; // nút thoát
 
-  // Số câu trên màn hình = vị trí trong danh sách (1, 2, 3…); `number` của máy chủ là số thứ tự trong Phần
-  const toQuiz = (from: number, to: number): Question[] => data.questions.slice(from, to).map((x, i) => ({ number: from + i + 1, imageUrl: x.imageUrl, correct: [], graded: x.graded, multiple: x.multiple }));
+  const scope = chapter ? `chapter:${data.id}` : data.id;
+  // Số câu trên màn hình = vị trí trong danh sách (1, 2, 3…)
+  const source = (n: number) => data.questions[n - 1]!;
+  const answerOf = (n: number) => lessonApi.answer(source(n).lessonId, source(n).number);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const list = toQuiz(0, Math.min(total, Math.max(BATCH, saved.shown)));
+    const saved = loadAnswers(scope);
+    const list: Question[] = data.questions.map((x, i) => ({ number: i + 1, imageUrl: x.imageUrl, correct: [], graded: x.graded, multiple: x.multiple }));
     const answers: Record<number, string[]> = {};
     const checked: Record<number, boolean> = {};
-    list.forEach((q, i) => {
-      const source = data.questions[i]!;
-      const picked = saved.answers[source.number];
+    data.questions.forEach((x, i) => {
+      const picked = saved[questionKey(x)];
       if (!picked) return;
-      answers[q.number] = picked;
-      if (source.graded) checked[q.number] = true;
+      answers[i + 1] = picked;
+      if (x.graded) checked[i + 1] = true;
     });
     const firstOpen = list.findIndex((q) => !answers[q.number]);
-    quiz.openExam(list, data.title, null, "practice", "MANUAL", list.length, { sessionId: "", answers, checked, flagged: {}, current: Math.max(0, firstOpen), elapsedSec: 0 });
+    quiz.openExam(list, data.title, null, "practice", "MANUAL", total, { sessionId: "", answers, checked, flagged: {}, current: Math.max(0, firstOpen), elapsedSec: 0 });
   });
 
   // Câu đã chốt: câu được chấm thì đã bấm chọn/xác nhận, câu đang kiểm tra đáp án thì đã chọn
   const finished = (i: number) => (data.questions[i]!.graded ? !!quiz.checked[i + 1] : (quiz.answers[i + 1]?.length ?? 0) > 0);
-  const loaded = quiz.questions.length;
   const doneCount = quiz.questions.filter((_, i) => finished(i)).length;
 
   useEffect(() => {
-    if (loaded === 0) return;
-    const answers: Record<number, string[]> = {};
-    quiz.questions.forEach((_, i) => {
-      if (finished(i)) answers[data.questions[i]!.number] = quiz.answers[i + 1]!;
+    if (quiz.questions.length === 0) return;
+    const answers: PracticeAnswers = {};
+    data.questions.forEach((x, i) => {
+      if (finished(i)) answers[questionKey(x)] = quiz.answers[i + 1]!;
     });
-    // Đáp án chỉ về sau khi chốt câu: lúc đó mới biết đúng sai, giữ lại cho lần mở sau
-    // Bấm "Làm lại" (không còn lựa chọn nào): quên luôn kết quả đã nhớ
-    const restarted = Object.keys(quiz.answers).length === 0 && Object.keys(correct).length > 0;
-    const next = restarted ? {} : { ...correct };
-    let changed = restarted;
-    quiz.questions.forEach((q, i) => {
-      const number = data.questions[i]!.number;
-      if (restarted || !quiz.checked[q.number] || q.correct.length === 0 || number in next) return;
-      const picked = quiz.answers[q.number] ?? [];
-      next[number] = picked.length === q.correct.length && picked.every((a) => q.correct.includes(a));
-      changed = true;
-    });
-    if (changed) setCorrect(next);
-    saveProgress(data.id, { answers, correct: next, shown: loaded });
-    if (loaded === total && doneCount === total) markDone(data.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ lưu khi lựa chọn hoặc đáp án đổi
+    saveAnswers(scope, answers);
+    if (!chapter && doneCount === total) markDone(data.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ lưu khi lựa chọn đổi
   }, [quiz.answers, quiz.checked, quiz.questions]);
 
   // Nộp bài: máy chủ không chấm hộ ngoài đề thi, nên xin đáp án các câu chưa có để bảng điểm tính được
@@ -105,7 +90,7 @@ function Viewer({ data }: { data: LessonPractice }) {
     const missing = quiz.questions.filter((q) => q.graded && q.correct.length === 0);
     void (async () => {
       try {
-        for (const q of missing) quiz.applyReveal(q.number, await lessonApi.answer(data.id, data.questions[q.number - 1]!.number));
+        for (const q of missing) quiz.applyReveal(q.number, await answerOf(q.number));
       } catch (err) {
         toast.error(errorMessage(err, "Chưa chấm được bài, bạn bấm Làm lại rồi nộp lại nhé"));
       }
@@ -113,32 +98,13 @@ function Viewer({ data }: { data: LessonPractice }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lúc vừa nộp
   }, [quiz.submitted]);
 
-  // Nút "Nộp bài" (và Enter ở câu cuối): còn câu chưa đưa ra thì hỏi luyện tiếp trước
   const requestSubmit = () => {
     setZoomOpen(false);
-    if (loaded < total) setMoreAsk(true);
-    else setDialog("confirm");
+    setDialog("confirm");
   };
-  useQuizShortcuts(quiz, loaded > 0 && !dialog && !moreAsk && !helpOpen && !listOpen, quiz.submitted ? undefined : requestSubmit);
-
-  // Đợt mới: nối câu rồi mới nhảy tới câu đầu của đợt, vì goTo bị chặn theo số câu đang có
-  const jumpTo = useRef<number | null>(null);
-  useEffect(() => {
-    if (jumpTo.current === null || loaded <= jumpTo.current) return;
-    quiz.goTo(jumpTo.current);
-    jumpTo.current = null;
-  });
-  const more = () => {
-    const to = Math.min(total, loaded + BATCH);
-    jumpTo.current = loaded;
-    quiz.appendQuestions(toQuiz(loaded, to), to);
-    setMoreAsk(false);
-  };
+  useQuizShortcuts(quiz, quiz.questions.length > 0 && !dialog && !helpOpen && !listOpen, quiz.submitted ? undefined : requestSubmit);
 
   const current = data.questions[quiz.current];
-  const graded = data.questions.slice(0, loaded).filter((q) => q.number in correct);
-  const right = graded.filter((q) => correct[q.number]).length;
-
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant px-3 py-1.5">
@@ -165,7 +131,7 @@ function Viewer({ data }: { data: LessonPractice }) {
         onZoomChange={setZoomOpen}
         onSubmit={requestSubmit}
         jump
-        loadAnswer={(n) => lessonApi.answer(data.id, data.questions[n - 1]!.number)}
+        loadAnswer={answerOf}
         focus={{
           mode: "practice",
           submitted: quiz.submitted,
@@ -185,28 +151,6 @@ function Viewer({ data }: { data: LessonPractice }) {
       />
       {helpOpen && <HelpDialog mode="practice" onClose={() => setHelpOpen(false)} />}
       <QuizDialogs quiz={quiz} topicSummary={null} dialog={dialog} onDialogChange={setDialog} onCloseZoom={() => setZoomOpen(false)} onCancelChoose={() => undefined} />
-      {moreAsk && (
-        <Modal onClose={() => setMoreAsk(false)}>
-          <ModalTitle icon={ListChecks}>Luyện tiếp?</ModalTitle>
-          <p className="md-body-medium mt-3 text-on-surface-variant">
-            {graded.length > 0 && `Bạn đúng ${right}/${graded.length} câu. `}Phần này còn {total - loaded} câu chưa luyện.
-          </p>
-          <ModalActions>
-            <Button
-              grow
-              onClick={() => {
-                setMoreAsk(false);
-                setDialog("confirm");
-              }}
-            >
-              Nộp bài luôn
-            </Button>
-            <Button grow autoFocus variant="primary" onClick={more}>
-              Luyện tiếp {Math.min(BATCH, total - loaded)} câu
-            </Button>
-          </ModalActions>
-        </Modal>
-      )}
       {listOpen && current && (
         <Modal onClose={() => setListOpen(false)}>
           <ModalTitle icon={FileText}>Câu này có trong {current.exams.length} đề</ModalTitle>

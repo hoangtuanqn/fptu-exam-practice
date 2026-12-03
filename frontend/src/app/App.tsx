@@ -217,6 +217,7 @@ export default function App() {
           <Route path="/flashcard/:code" element={<FlashcardSubjectPage />} />
           <Route path="/learn/lessons/:id" element={<LessonPage />} />
           <Route path="/learn/lessons/:id/practice" element={<LessonPracticePage />} />
+          <Route path="/learn/lessons/:id/chapter-practice" element={<LessonPracticePage chapter />} />
         </Route>
         {/* Hiểu Là Giải: danh sách bài công khai, đọc bài phải đăng nhập */}
         <Route path="/learn/:code" element={<LessonOutlinePage />} />

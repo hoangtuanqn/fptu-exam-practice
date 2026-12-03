@@ -149,6 +149,7 @@ export const PATTERN_PAGES: { test: RegExp; seo: PageSeo }[] = [
   { test: /^\/exam\/[^/]+\/trial$/, seo: { title: "Đề đang khoá", description: "Mở khoá đề này hoặc nâng cấp Pro để xem và làm bài." } },
   { test: /^\/exam\/[^/]+\/view$/, seo: { title: "Xem đề thi FE", description: "Xem cả đề thi FE kèm đáp án và chủ đề từng câu, lưu câu để xem lại." } },
   { test: /^\/flashcard\/[^/]+$/, seo: { title: "Flashcard theo môn", description: "Xem lần lượt từng câu hỏi của môn, bấm hiện đáp án để tự kiểm tra, phím mũi tên để chuyển câu." } },
+  { test: /^\/learn\/lessons\/[^/]+\/chapter-practice$/, seo: { title: "Luyện đề cả chương", description: "Luyện mọi câu của các phần trong một chương." } },
   { test: /^\/learn\/lessons\/[^/]+\/practice$/, seo: { title: "Luyện đề theo phần", description: "Luyện mọi câu của một phần bài học, xem đề nào đã ra câu đó." } },
   { test: /^\/learn\/lessons\/[^/]+$/, seo: { title: "Bài học Hiểu Là Giải", description: "Đọc bài rồi luyện đúng các câu của phần đó." } },
   { test: /^\/learn\/[^/]+$/, seo: { title: "Hiểu Là Giải: học theo bài rồi làm đề", description: "Bài học theo chương, dạy đúng kiến thức đề FE hỏi, đọc xong luyện ngay." } },

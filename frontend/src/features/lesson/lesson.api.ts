@@ -35,13 +35,14 @@ export interface LessonPractice {
   title: string;
   examCount: number;
   nextId: string | null;
-  questions: { number: number; imageUrl: string; graded: boolean; multiple: boolean; exams: PracticeExamRef[] }[];
+  questions: { lessonId: string; number: number; imageUrl: string; graded: boolean; multiple: boolean; exams: PracticeExamRef[] }[];
 }
 
 export const lessonApi = {
   outline: (code: string) => http.get<LessonOutline>(`/lessons/subjects/${encodeURIComponent(code)}`),
   lesson: (id: string) => http.get<Lesson>(`/lessons/${encodeURIComponent(id)}`),
   practice: (id: string) => http.get<LessonPractice>(`/lessons/${encodeURIComponent(id)}/practice`),
+  chapterPractice: (id: string) => http.get<LessonPractice>(`/lessons/${encodeURIComponent(id)}/chapter-practice`),
   answer: (id: string, number: number) => http.get<{ answer: string[] }>(`/lessons/${encodeURIComponent(id)}/questions/${number}/answer`).then((r) => r.answer),
 };
 
@@ -65,12 +66,9 @@ const DONE_KEY = "lesson-done";
 export const doneLessons = () => new Set(read<string[]>(DONE_KEY, []));
 export const markDone = (id: string) => write(DONE_KEY, [...doneLessons().add(id)]);
 
-/** Khoá theo số thứ tự của câu trong Phần, không theo vị trí hiển thị (thứ tự đổi khi có đề mới) */
-export interface PracticeProgress {
-  answers: Record<number, string[]>; // chỉ những câu đã chốt
-  correct: Record<number, boolean>; // đúng/sai của câu được chấm
-  shown: number; // số câu đã đưa ra
-}
-const progressKey = (id: string) => `lesson-practice:${id}`;
-export const loadProgress = (id: string) => read<PracticeProgress>(progressKey(id), { answers: {}, correct: {}, shown: 0 });
-export const saveProgress = (id: string, progress: PracticeProgress) => write(progressKey(id), progress);
+/** Khoá "id bài:số câu", không theo vị trí hiển thị (thứ tự đổi khi có đề mới) */
+export type PracticeAnswers = Record<string, string[]>; // chỉ những câu đã chốt
+export const questionKey = (q: { lessonId: string; number: number }) => `${q.lessonId}:${q.number}`;
+const progressKey = (scope: string) => `lesson-practice:${scope}`;
+export const loadAnswers = (scope: string) => read<{ answers?: PracticeAnswers }>(progressKey(scope), {}).answers ?? {};
+export const saveAnswers = (scope: string, answers: PracticeAnswers) => write(progressKey(scope), { answers });
