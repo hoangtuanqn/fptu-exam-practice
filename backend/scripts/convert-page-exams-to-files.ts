@@ -17,6 +17,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { EXAM_FILES_DIR, EXAM_STORAGE_DIR } from "../src/constants/crawler";
 import { attachmentType } from "../src/utils/attachment";
 import { resolveInside } from "../src/utils/exam-zip";
@@ -78,6 +79,7 @@ async function convert(e: Awaited<ReturnType<typeof candidates>>["picked"][numbe
 }
 
 async function main() {
+  storage.localPath("exams"); // chỉ chạy với tệp trên đĩa: ở chế độ R2 dừng ngay
   const args = process.argv.slice(2);
   const apply = args.includes("--apply");
   const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",").map((s) => s.trim()).filter(Boolean) ?? null;

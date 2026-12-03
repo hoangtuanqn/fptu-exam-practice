@@ -8,9 +8,8 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import path from "node:path";
 import { prisma } from "../src/configs/prisma";
-import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { subjectRepository } from "../src/repositories/subject.repository";
 import { parseArgs } from "./lib/cli-args";
 
@@ -29,7 +28,7 @@ const similarity = (a: Set<string>, b: Set<string>) => {
   for (const w of a) if (b.has(w)) shared++;
   return shared / (a.size + b.size - shared);
 };
-const ocr = (imagePath: string) => words(execFileSync(tesseract, [path.join(storageDir, imagePath), "stdout", "-l", "eng", "--psm", "6"], { encoding: "utf8", maxBuffer: 1 << 24 }));
+const ocr = (imagePath: string) => words(execFileSync(tesseract, [storage.localPath(imagePath), "stdout", "-l", "eng", "--psm", "6"], { encoding: "utf8", maxBuffer: 1 << 24 }));
 
 async function main() {
   const ref = args.get("subject");
@@ -56,7 +55,7 @@ async function main() {
     ms.forEach((m, i) => {
       const sim = text.length ? `  chữ giống câu đầu: ${(similarity(text[0]!, text[i]!) * 100).toFixed(0)}%` : "";
       console.log(`  ${normalizeAnswer(m.question.answer).padEnd(8)} "${m.question.exam.title}" câu ${m.question.number}${sim}
-           ${path.join(storageDir, m.question.imagePath)}`);
+           ${storage.localPath(m.question.imagePath)}`);
     });
   }
 }
