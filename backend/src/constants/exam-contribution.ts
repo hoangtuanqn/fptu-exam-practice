@@ -17,3 +17,4 @@ export const CONTRIBUTION_TITLE_MAX = 200;
 export const CONTRIBUTION_TERM_MAX = 50;
 export const CONTRIBUTION_NOTE_MAX = 500;
 export const CONTRIBUTION_REVIEW_NOTE_MAX = 300;
+export const CONTRIBUTION_TX_TIMEOUT_MS = 60_000; // transaction giữ cả lúc ghi ảnh (R2 chậm hơn đĩa)
