@@ -134,5 +134,5 @@ Tên route, cách chia component, định dạng file làm việc của script, 
 - **Nguồn đáp án:** soạn trên DB local. File bài lưu đáp án lúc soạn; script nạp so với DB đích, bài có câu lệch đáp án thì không nạp và được báo ra.
 - **Câu không đạt** (bị ghi `doubts`, hoặc người kiểm vẫn giải sai sau một lần viết lại): để ngoài bài, ghi vào danh sách cho chủ dự án. Quy tắc "mỗi câu đúng một bài" áp dụng cho các câu còn lại.
 - **Chương:** 6 chương theo slide. Câu nằm ngoài slide vào nhóm "Khác" (số 0), giảng bằng kiến thức chuẩn của môn.
-- **Bản gốc của bài:** file Markdown trong repo, một thư mục mỗi môn. Sửa file rồi nạp lại sẽ ghi đè DB. Xuất bản theo từng chương.
+- **Bản gốc của bài:** file Markdown trong `backend/content/lessons/<MÔN>/`, không commit vì repo công khai. Sửa file rồi nạp lại sẽ ghi đè DB. Xuất bản theo `published` trong từng file; bản chưa xuất bản chỉ admin thấy.
 - **Kho thay đổi sau đó:** câu mới nằm ngoài bài cho tới khi chạy lại quy trình bằng tay. Nạp lại giữ nguyên định danh bài (môn, chương, slug).
