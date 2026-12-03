@@ -382,6 +382,7 @@ model BankQuestion {
 
   questions ExamQuestion[]
   mergeLog  BankMergeLog[]
+  lesson    LessonQuestion?
 
   @@unique([subjectCode, matchKey])
   @@map("bank_questions")
@@ -1668,4 +1669,34 @@ model UserBadge {
 
   @@unique([userId, badgeKey])
   @@map("user_badges")
+}
+
+// One short lesson of a subject chapter; the markdown comes from backend/content/lessons (npm run lessons)
+model Lesson {
+  id          Int     @id @default(autoincrement())
+  subjectCode String  @map("subject_code") @db.VarChar(20)
+  chapter     Int
+  slug        String  @db.VarChar(80)
+  position    Int
+  title       String  @db.VarChar(200)
+  content     String  @db.MediumText
+  published   Boolean @default(false)
+
+  questions LessonQuestion[]
+
+  @@unique([subjectCode, chapter, slug])
+  @@map("lessons")
+}
+
+// A bank question belongs to at most one lesson
+model LessonQuestion {
+  bankQuestionId Int @id @map("bank_question_id")
+  lessonId       Int @map("lesson_id")
+  position       Int
+
+  lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("lesson_questions")
 }
