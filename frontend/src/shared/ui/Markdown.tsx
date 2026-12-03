@@ -61,20 +61,11 @@ const components: Components = {
   },
 };
 
-// Bài học: sơ đồ khái niệm (nút hình hộp, không kèm mã DOT) thay cho đồ thị toán
-const plain: Components = {
-  ...components,
-  pre: ({ children }) => {
-    const dot = dotSourceOf(children);
-    return dot !== null ? <DotGraph source={dot} plain /> : <pre className="mb-3 overflow-x-auto rounded-lg bg-surface-container-highest p-3 text-[13px]">{children}</pre>;
-  },
-};
-
 // Hiển thị nội dung markdown an toàn (không cho HTML thô). Dùng cho lời giải thích của AI.
-export function Markdown({ children, plainDiagrams }: { children: string; plainDiagrams?: boolean }) {
+export function Markdown({ children }: { children: string }) {
   return (
     <div className="text-sm leading-relaxed text-slate-700">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={plainDiagrams ? plain : components}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{children}</ReactMarkdown>
     </div>
   );
 }

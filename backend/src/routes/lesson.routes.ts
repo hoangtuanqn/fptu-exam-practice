@@ -5,21 +5,33 @@ import { authenticate, identify } from "../middlewares/auth.middlewares";
 import { answerRevealLimiter, makeLimiter } from "../middlewares/rateLimit.middlewares";
 import { getValidated, validate } from "../middlewares/validate.middlewares";
 import { AppError } from "../rules/error";
-import { lessonCheckBody, lessonImageParam, lessonParam, lessonQuestionParam, type LessonCheckBody, type LessonImageParam, type LessonParam, type LessonQuestionParam } from "../rules/requests/lesson.request";
+import { lessonCheckBody, lessonFigureParam, lessonImageParam, lessonParam, lessonQuestionParam, type LessonCheckBody, type LessonFigureParam, type LessonImageParam, type LessonParam, type LessonQuestionParam } from "../rules/requests/lesson.request";
 import { subjectCodeParam, type SubjectCodeParam } from "../rules/requests/subject.request";
 import { ResponseClient } from "../rules/response";
 import { lessonService } from "../services/lesson.service";
 import { isValidExamFileSignature } from "../utils/exam-path";
+import { figureKey } from "../utils/lesson";
 
 // "Hiểu Là Giải": danh sách bài công khai; đọc bài và chấm câu phải đăng nhập (quyền Pro kiểm ở service)
 const lessonRouter = Router();
+
+const PICTURE_HEADERS = { "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" };
+
+// Hình trong bài: cũng bằng link ký, cấp khi đọc bài
+lessonRouter.get("/figures/:code/:file", makeLimiter({ limit: 1500, message: "Bạn xem ảnh quá nhanh." }), validate(lessonFigureParam, "params"), async (req, res) => {
+  const { code, file } = getValidated<LessonFigureParam>(res, "params");
+  const rel = figureKey(code.toUpperCase(), file);
+  if (!isValidExamFileSignature(rel, req.query.e, req.query.s, env.JWT_SECRET)) throw AppError.notFound("Không tìm thấy tệp");
+  res.set(PICTURE_HEADERS);
+  await storage.send(res, rel, { notFound: "Không tìm thấy tệp" });
+});
 
 // Ảnh câu hỏi: quyền nằm ở chữ ký của link do máy chủ cấp cho người được đọc bài
 lessonRouter.get("/images/:questionId", makeLimiter({ limit: 1500, message: "Bạn xem ảnh quá nhanh." }), validate(lessonImageParam, "params"), async (req, res) => {
   const { questionId } = getValidated<LessonImageParam>(res, "params");
   const rel = await lessonService.imagePath(questionId);
   if (!rel || !isValidExamFileSignature(rel, req.query.e, req.query.s, env.JWT_SECRET)) throw AppError.notFound("Không tìm thấy tệp");
-  res.set({ "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" });
+  res.set(PICTURE_HEADERS);
   await storage.send(res, rel, { notFound: "Không tìm thấy tệp" });
 });
 

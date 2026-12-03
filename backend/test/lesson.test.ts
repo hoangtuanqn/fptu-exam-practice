@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canOpenLesson, parseLessonFile, sameAnswer } from "../src/utils/lesson";
+import { canOpenLesson, parseLessonFile, sameAnswer, withFigureUrls } from "../src/utils/lesson";
 
 const FILE = `---
 {"title":"OS là gì","chapter":1,"slug":"os-la-gi","position":1,"published":false,"questions":[{"key":"${"a".repeat(40)}","answer":"B"}]}
@@ -29,6 +29,11 @@ describe("lesson", () => {
     assert.equal(canOpenLesson({ chapter: 2, published: true }, pro), true);
     assert.equal(canOpenLesson({ chapter: 1, published: false }, pro), false);
     assert.equal(canOpenLesson({ chapter: 2, published: false }, admin), true);
+  });
+
+  it("turns slide: picture references into links", () => {
+    const out = withFigureUrls("![Figure 1-1.](slide:ch01-p03.png) ![x](slide:../a.png)", (file) => `https://x/${file}`);
+    assert.equal(out, "![Figure 1-1.](https://x/ch01-p03.png) ![x](slide:../a.png)");
   });
 
   it("compares answers as sets of letters", () => {

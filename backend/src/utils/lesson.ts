@@ -3,6 +3,11 @@ import { lettersOf, normalizeAnswer } from "./exam-answers";
 import { isProUser } from "./pro";
 
 export const FREE_LESSON_CHAPTER = 1;
+export const FIGURE_FILE_RE = /^[a-z0-9-]+\.png$/;
+export const figureKey = (subjectCode: string, file: string) => `lessons/${subjectCode}/${file}`;
+
+/** Lesson markdown writes a slide picture as `(slide:name.png)`; readers get a link instead. */
+export const withFigureUrls = (content: string, url: (file: string) => string) => content.replace(/\(slide:([a-z0-9-]+\.png)\)/g, (_, file: string) => `(${url(file)})`);
 
 const lessonHeader = z.object({
   title: z.string().min(1).max(200),

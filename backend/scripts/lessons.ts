@@ -9,8 +9,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
+import { storage } from "../src/configs/storage";
 import { normalizeAnswer } from "../src/utils/exam-answers";
-import { parseLessonFile } from "../src/utils/lesson";
+import { figureKey, parseLessonFile } from "../src/utils/lesson";
 import { parseArgs } from "./lib/cli-args";
 
 async function exportChapter(subjectCode: string, chapter: number, out: string) {
@@ -34,6 +35,11 @@ async function load(subjectCode: string, dryRun: boolean) {
   const twice = keys.filter((k, i) => keys.indexOf(k) !== i);
   if (twice.length) throw new Error(`Question in two lessons: ${[...new Set(twice)].join(", ")}`);
   const bank = new Map((await prisma.bankQuestion.findMany({ where: { subjectCode, matchKey: { in: keys } }, select: { id: true, matchKey: true, answer: true, status: true } })).map((b) => [b.matchKey, b]));
+
+  const figures = await fs.readdir(path.join(dir, "figures")).catch(() => [] as string[]);
+  const missing = lessons.flatMap((l) => [...l.content.matchAll(/\(slide:([^)]+)\)/g)].map((m) => m[1]!)).filter((f) => !figures.includes(f));
+  if (missing.length) throw new Error(`Missing figures: ${missing.join(", ")}`);
+  if (!dryRun) for (const f of figures) await storage.write(figureKey(subjectCode, f), await fs.readFile(path.join(dir, "figures", f)));
 
   let written = 0;
   for (const { file, questions, ...lesson } of lessons) {

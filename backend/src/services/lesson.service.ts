@@ -3,7 +3,7 @@ import { FLASHCARD_URL_TTL_MS } from "../constants/flashcard";
 import { lessonRepository } from "../repositories/lesson.repository";
 import { AppError } from "../rules/error";
 import { signExamFile } from "../utils/exam-path";
-import { answerLetters, canOpenLesson, isAdmin, sameAnswer } from "../utils/lesson";
+import { answerLetters, canOpenLesson, figureKey, isAdmin, sameAnswer, withFigureUrls } from "../utils/lesson";
 
 /** The lesson this person may read; its questions are only those that still have a trusted answer. */
 async function open(id: number, user: unknown) {
@@ -44,7 +44,7 @@ export const lessonService = {
       subject: lesson.subjectCode,
       chapter: lesson.chapter,
       title: lesson.title,
-      content: lesson.content,
+      content: withFigureUrls(lesson.content, (file) => `${env.API_URL}/api/v1/lessons/figures/${lesson.subjectCode}/${file}?${signExamFile(figureKey(lesson.subjectCode, file), exp, env.JWT_SECRET)}`),
       nextId: next?.id ?? null,
       questions: questions.map((q) => ({
         id: q.id,

@@ -28,7 +28,7 @@ const cssColor = (name: string, fallback: string) => getComputedStyle(document.d
  * - Vẽ nền, không chặn thao tác nào; lỗi thì chỉ hiện mã DOT dạng văn bản thu gọn, phần còn lại của lời giải vẫn đầy đủ.
  * - SVG được dựng thành phần tử DOM (không chèn chuỗi HTML) và nguồn DOT đã được kiểm tra trước khi vẽ.
  */
-export function DotGraph({ source, plain }: { source: string; plain?: boolean }) {
+export function DotGraph({ source }: { source: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const { resolved } = useTheme(); // đổi sáng/tối thì vẽ lại với màu mới
@@ -45,12 +45,10 @@ export function DotGraph({ source, plain }: { source: string; plain?: boolean })
         const viz = await withTimeout(loadViz());
         const text = cssColor("--md-sys-color-on-surface", "#0f172a");
         const line = cssColor("--md-sys-color-on-surface-variant", "#475569");
-        // Sơ đồ bài học nằm ngang thì chữ quá bé trên điện thoại: màn hẹp xếp dọc
-        const fitted = plain && window.innerWidth < 640 ? source.replace(/rankdir\s*=\s*"?(LR|RL)"?\s*;?/i, "") : source;
-        const svg = viz.renderSVGElement(fitted, {
+        const svg = viz.renderSVGElement(source, {
           engine: engineOf(source), // neato + pos="x,y!" giữ đúng vị trí các đỉnh như trong ảnh đề
           graphAttributes: { bgcolor: "transparent", fontname: FONT },
-          nodeAttributes: { ...(plain ? { shape: "box", style: "rounded", margin: "0.22,0.1" } : { shape: "circle" }), fontname: FONT, fontsize: "13", color: line, fontcolor: text },
+          nodeAttributes: { shape: "circle", fontname: FONT, fontsize: "13", color: line, fontcolor: text },
           edgeAttributes: { fontname: FONT, fontsize: "12", color: line, fontcolor: text },
         });
         if (cancelled || !host.current) return;
@@ -60,7 +58,7 @@ export function DotGraph({ source, plain }: { source: string; plain?: boolean })
         svg.setAttribute("role", "img");
         svg.style.maxWidth = "100%";
         svg.style.height = "auto";
-        svg.style.maxHeight = plain ? "28rem" : "20rem";
+        svg.style.maxHeight = "20rem";
         host.current.replaceChildren(svg);
         setPhase("ready");
       } catch {
@@ -70,7 +68,7 @@ export function DotGraph({ source, plain }: { source: string; plain?: boolean })
     return () => {
       cancelled = true;
     };
-  }, [source, resolved, plain]);
+  }, [source, resolved]);
 
   return (
     <figure className="mb-3 last:mb-0" aria-label="Đồ thị minh hoạ">
@@ -81,12 +79,10 @@ export function DotGraph({ source, plain }: { source: string; plain?: boolean })
           {phase === "loading" && <span className="absolute animate-pulse text-xs text-slate-500">Đang vẽ đồ thị…</span>}
         </div>
       )}
-      {(!plain || phase === "failed") && (
       <details open={phase === "failed"} className="mt-1.5 text-xs text-slate-500">
         <summary className="cursor-pointer select-none hover:text-slate-700">{phase === "failed" ? "Không vẽ được đồ thị. Xem mô tả (DOT)" : "Xem mã DOT"}</summary>
         <pre className="mt-1.5 overflow-x-auto whitespace-pre rounded-lg bg-surface-container-highest p-3 text-[12px] leading-relaxed text-on-surface">{source}</pre>
       </details>
-      )}
     </figure>
   );
 }
