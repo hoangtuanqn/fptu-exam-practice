@@ -54,6 +54,8 @@ CẤU TRÚC
 5. Kết thúc: "## Tóm tắt": bảng | Khái niệm | Ý chính |, đánh 🎯 ở khái niệm có trong đề.
 
 LUẬT
+- Phần nào đề hỏi thì **in đậm** đúng ý đó (sự kiện, con số, chỗ phân biệt), phần khác để chữ thường.
+- Giảng kỹ để hiểu, không học vẹt: vì sao đúng, vì sao phương án dễ nhầm lại sai. Người học dùng để thi: không tự ý rút gọn, không giới hạn độ dài.
 - Chỉ dạy thứ đề hỏi và nền cần để hiểu nó. Không chép nguyên văn câu hỏi, không viết "đáp án B".
 - Đáp án được cho là đúng; thấy sai thì không dạy theo, báo lại.
 - Tiếng Việt, câu ngắn, thuật ngữ giữ tiếng Anh in đậm, giải nghĩa lần đầu. Tự tính lại mọi con số.
