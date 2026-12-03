@@ -2,10 +2,17 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { env, storageDir } from "./configs/env";
+import { storage } from "./configs/storage";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middlewares";
 import { examFilesRouter } from "./middlewares/examFiles.middlewares";
 import rootRouter from "./routes/root.routes";
-import { isPublicStaticPath } from "./utils/public-static";
+import { isPublicStaticPath, publicStaticKey } from "./utils/public-static";
+
+// express.static cho R2: cùng tập đường dẫn (chỉ GET/HEAD đã qua isPublicStaticPath), cùng cache
+const publicFromStorage: express.RequestHandler = (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  storage.send(res, publicStaticKey(req.path)!, { notFound: "Không tìm thấy tệp", cacheControl: "public, max-age=604800, immutable" }).catch(next);
+};
 
 // Tách app khỏi việc listen để dễ test
 export const createApp = () => {
@@ -29,7 +36,7 @@ export const createApp = () => {
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       next();
     },
-    express.static(storageDir, { maxAge: "7d", immutable: true, index: false, dotfiles: "ignore" }),
+    storage.remote ? publicFromStorage : express.static(storageDir, { maxAge: "7d", immutable: true, index: false, dotfiles: "ignore" }),
   );
 
   app.use("/api/v1", rootRouter);
