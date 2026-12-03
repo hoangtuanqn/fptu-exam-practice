@@ -1,12 +1,12 @@
 import { type Request, type RequestHandler, type Response, Router } from "express";
-import { env, storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
+import { env } from "../configs/env";
 import { examRepository } from "../repositories/exam.repository";
 import { AppError } from "../rules/error";
 import { examService } from "../services/exam.service";
 import { imageWatermarkService } from "../services/image-watermark.service";
 import { actorOf } from "../utils/actor";
 import { examRelPath, isValidExamFileSignature } from "../utils/exam-path";
-import { resolveInside } from "../utils/exam-zip";
 import { identify } from "./auth.middlewares";
 import { getValidated } from "./validate.middlewares";
 import type { AttachmentParam } from "../rules/requests/exam.request";
@@ -34,19 +34,15 @@ const assertFileAccess = (req: Request, info: ExamFile) =>
   "bank" in info ? examService.assertBankFileAccess(actorOf(req), info.rel) : examService.assertThreadFileAccess(actorOf(req), info.threadId);
 
 async function send(req: Request, res: Response, info: ExamFile) {
-  const abs = resolveInside(storageDir, info.rel);
-  if (!abs) throw AppError.notFound("Không tìm thấy tệp");
   // private: chỉ trình duyệt của người xem được giữ; không để proxy/CDN dùng chung bản có danh tính khác
   res.set({ "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" });
-  if (env.IMAGE_WATERMARK && IMAGE_FILE.test(abs)) {
+  if (env.IMAGE_WATERMARK && IMAGE_FILE.test(info.rel)) {
     const actor = actorOf(req);
     // Không xử lý được (tệp hỏng, thiếu tệp): vẫn trả như thường để người học không bị chặn, ghi log để sửa
-    const picture = await imageWatermarkService.stamped(abs, actor.owner).catch((err: Error) => void console.error(`[watermark] ${info.rel}: ${err.message}`));
+    const picture = await imageWatermarkService.stamped(info.rel, actor.owner).catch((err: Error) => void console.error(`[watermark] ${info.rel}: ${err.message}`));
     if (picture) return void res.type("image/webp").send(picture);
   }
-  await new Promise<void>((resolve, reject) =>
-    res.sendFile(abs, { dotfiles: "deny" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy tệp")) : resolve())),
-  );
+  await storage.send(res, info.rel, { notFound: "Không tìm thấy tệp" });
 }
 
 // Đường theo tên tệp trong kho: chỉ trang quản trị dùng. Người dùng lấy ảnh theo đề và số câu (questionImage)

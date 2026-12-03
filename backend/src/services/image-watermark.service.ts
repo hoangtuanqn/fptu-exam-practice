@@ -1,5 +1,5 @@
 // Ảnh đề trả cho người xem có mã mờ của chính họ để truy ra ai làm lộ. Mỗi cặp người xem - ảnh chỉ xử lý một lần, giữ tạm trong bộ nhớ.
-import fs from "node:fs/promises";
+import { storage } from "../configs/storage";
 import { env } from "../configs/env";
 import { userExamRepository } from "../repositories/user-exam.repository";
 import { userRepository } from "../repositories/user.repository";
@@ -26,9 +26,9 @@ const keyOf = (viewer: Viewer) => ("userId" in viewer ? `u:${viewer.userId}` : `
 export const imageWatermarkService = {
   codeFor: (viewer: Viewer) => watermarkCode(keyOf(viewer), env.JWT_SECRET),
 
-  /** Ảnh ở `file` đã chèn mã của người xem. Ném lỗi khi tệp không phải ảnh đọc được. */
+  /** Ảnh ở khoá `file` đã chèn mã của người xem. Ném lỗi khi tệp không phải ảnh đọc được. */
   async stamped(file: string, viewer: Viewer): Promise<Buffer> {
-    const { mtimeMs, size } = await fs.stat(file);
+    const { mtimeMs, size } = await storage.stat(file);
     const code = this.codeFor(viewer);
     const key = `${code}|${file}|${mtimeMs}|${size}`; // ảnh thay thì khoá đổi
     const hit = cache.get(key);
@@ -37,7 +37,7 @@ export const imageWatermarkService = {
       cache.set(key, hit);
       return hit;
     }
-    const picture = await stampImage(await fs.readFile(file), code);
+    const picture = await stampImage(await storage.read(file), code);
     if (!cache.has(key)) remember(key, picture);
     return cache.get(key) ?? picture;
   },
