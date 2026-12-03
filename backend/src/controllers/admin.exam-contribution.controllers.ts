@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { storage } from "../configs/storage";
 import { getValidated } from "../middlewares/validate.middlewares";
 import { AppError } from "../rules/error";
 import type { UuidParam } from "../rules/requests/admin.request";
@@ -15,11 +16,9 @@ export const adminExamContributionController = {
   // Ảnh chỉ phát qua đây (đã chặn ở /api/v1/files): admin tải bằng fetch có token rồi hiện bằng blob
   async image(_req: Request, res: Response) {
     const { id, index } = getValidated<ContributionImageParam>(res, "params");
-    const abs = await examContributionService.imagePath(id, index);
+    const key = await examContributionService.imagePath(id, index);
     res.set({ "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" });
-    await new Promise<void>((resolve, reject) =>
-      res.sendFile(abs, { dotfiles: "deny" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy ảnh")) : resolve())),
-    );
+    await storage.send(res, key, { notFound: "Không tìm thấy ảnh" });
   },
 
   async approve(req: Request, res: Response) {

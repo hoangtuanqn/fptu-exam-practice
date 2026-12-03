@@ -1,6 +1,4 @@
-import path from "node:path";
 import { prisma } from "../../configs/prisma";
-import { storageDir } from "../../configs/env";
 import { aiReady } from "../../constants/ai";
 import { realtimeHub } from "../../realtime/hub";
 import { subjectCodeFromTitle } from "../../utils/subject-code";
@@ -178,7 +176,7 @@ export const topicLabelerService = {
         const labels = await askBatch(
           { apiKey: ai.anthropicApiKey, model: ai.claudeModel },
           items,
-          b.map((q) => ({ number: q.number, file: path.join(storageDir, q.imagePath) })),
+          b.map((q) => ({ number: q.number, file: q.imagePath })),
           subject.name,
         );
         for (const l of labels) {

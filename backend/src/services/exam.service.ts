@@ -11,8 +11,6 @@ import { PRO_BENEFITS } from "../constants/plan";
 import { AppError } from "../rules/error";
 import { isMember, type Actor, type Owner } from "../utils/actor";
 import { answerShape, failedMessage, toAnswersPayload } from "../utils/exam-answers";
-import { storageDir } from "../configs/env";
-import { resolveInside } from "../utils/exam-zip";
 import { questionImageUrl, toAttachmentDto } from "../utils/file-url";
 import { toMeta, type PaginationQuery } from "../utils/pagination";
 
@@ -103,9 +101,8 @@ export const examService = {
   // Tệp đính kèm của đề: công khai như ảnh đề (/api/v1/files), chỉ cần đúng cặp đề + tệp
   async getAttachmentFile(examId: string, attachmentId: number) {
     const row = await examAttachmentRepository.find(examId, attachmentId);
-    const abs = row && resolveInside(storageDir, row.filePath);
-    if (!row || !abs) throw AppError.notFound("Không tìm thấy tệp");
-    return { abs, name: row.name, filePath: row.filePath };
+    if (!row) throw AppError.notFound("Không tìm thấy tệp");
+    return { name: row.name, filePath: row.filePath };
   },
 
   // Giao diện hỏi lại định kỳ trong lúc AI phân tích: chỉ trả trạng thái và dạng câu, nhẹ hơn tải cả đề

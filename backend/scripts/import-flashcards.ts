@@ -13,7 +13,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
-import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { FLASHCARD_STORAGE_DIR } from "../src/constants/flashcard";
 import { checkFlashcardSet } from "../src/utils/flashcard";
 import { subjectCodeSchema } from "../src/rules/requests/subject.request";
@@ -50,9 +50,8 @@ async function main() {
   const subject = await prisma.subject.findUnique({ where: { code }, select: { id: true } });
   if (!subject) throw new Error(`Môn ${code} chưa có trong bảng subjects (chạy import:syllabus trước).`);
 
-  const out = path.join(storageDir, FLASHCARD_STORAGE_DIR, code);
-  await fs.mkdir(out, { recursive: true });
-  for (const c of cards) await fs.copyFile(path.join(imagesDir, `Q${c.number}.webp`), path.join(out, `Q${c.number}.webp`));
+  const out = `${FLASHCARD_STORAGE_DIR}/${code}`;
+  for (const c of cards) await storage.write(`${out}/Q${c.number}.webp`, await fs.readFile(path.join(imagesDir, `Q${c.number}.webp`)));
   await prisma.$transaction([prisma.flashcard.deleteMany({ where: { subjectId: subject.id } }), prisma.flashcard.createMany({ data: cards.map((c) => ({ subjectId: subject.id, number: c.number, answer: c.answer })) })]);
   console.log(`Đã nhập ${cards.length} thẻ, ảnh ở ${out}.`);
 }

@@ -1,4 +1,3 @@
-import path from "node:path";
 import sharp from "sharp";
 import { IMAGE_HASH_CONCURRENCY } from "../constants/frequent";
 
@@ -16,7 +15,7 @@ export const HASH_WORDS = HASH_BYTES / 4;
 type Region = { left: number; top: number; width: number; height: number };
 
 /** Đọc một vùng ảnh (xám) và tìm khung bao quanh phần chữ; null nếu vùng không có chữ. */
-async function inkBox(file: string, region: Region) {
+async function inkBox(file: string | Buffer, region: Region) {
   const { data, info } = await sharp(file).extract(region).greyscale().raw().toBuffer({ resolveWithObject: true });
   let x0 = info.width;
   let x1 = -1;
@@ -40,7 +39,7 @@ async function inkBox(file: string, region: Region) {
  * Ảnh có hai kiểu dàn trang: chia đôi (số câu ở nửa trái, nội dung ở nửa phải: chỉ băm nửa phải vì số câu đổi theo từng đề)
  * và một cột (nội dung ở bên trái, bỏ dải tiêu đề phía trên): nửa phải trống thì băm cả chiều ngang.
  */
-export async function hashQuestionImage(file: string): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function hashQuestionImage(file: string | Buffer): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
     const { width, height } = await sharp(file).metadata();
     if (!width || !height) return null;
@@ -66,12 +65,12 @@ export async function hashQuestionImage(file: string): Promise<Uint8Array<ArrayB
 }
 
 /**
- * Tính dấu vân tay cho từng ảnh (đường dẫn tương đối trong `root`), mỗi lần `concurrency` ảnh song song.
+ * Tính dấu vân tay cho từng ảnh (đường dẫn tương đối, đọc bằng `read`), mỗi lần `concurrency` ảnh song song.
  * Ảnh tính được thì gọi `onHash` (người gọi tự lưu). Trả về số ảnh tính được; ảnh không đọc được bị bỏ qua.
  */
 export async function hashImagesInBatches<T extends { imagePath: string }>(
   rows: readonly T[],
-  root: string,
+  read: (imagePath: string) => Promise<Buffer>,
   onHash: (row: T, hash: Uint8Array<ArrayBuffer>) => Promise<void>,
   concurrency = IMAGE_HASH_CONCURRENCY,
 ): Promise<number> {
@@ -80,7 +79,8 @@ export async function hashImagesInBatches<T extends { imagePath: string }>(
   for (let i = 0; i < rows.length; i += step) {
     await Promise.all(
       rows.slice(i, i + step).map(async (r) => {
-        const hash = await hashQuestionImage(path.join(root, r.imagePath));
+        const image = await read(r.imagePath).catch(() => null);
+        const hash = image && (await hashQuestionImage(image));
         if (hash) {
           await onHash(r, hash);
           hashed++;

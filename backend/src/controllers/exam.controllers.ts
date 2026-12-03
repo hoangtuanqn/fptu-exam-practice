@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { storage } from "../configs/storage";
 import { env } from "../configs/env";
 import { HTTP_STATUS } from "../constants/httpStatus";
 import { getValidated } from "../middlewares/validate.middlewares";
@@ -56,7 +57,7 @@ export const examController = {
     res.json(new ResponseClient({ data: { ok: true } }));
   },
 
-  // Stream tệp (sendFile hỗ trợ Range cho video). nosniff đã có từ helmet; đặt lại cho chắc vì đây là nội dung từ bên ngoài.
+  // Stream tệp (hỗ trợ Range cho video). nosniff đã có từ helmet; đặt lại cho chắc vì đây là nội dung từ bên ngoài.
   async attachment(req: Request, res: Response) {
     const { examId, attachmentId } = getValidated<AttachmentParam>(res, "params");
     const { download } = getValidated<AttachmentQuery>(res, "query");
@@ -73,9 +74,7 @@ export const examController = {
       "Cross-Origin-Resource-Policy": "cross-origin", // web khác origin nhúng được pdf/video như ảnh đề
       "Cache-Control": "private, max-age=86400",
     });
-    await new Promise<void>((resolve, reject) =>
-      res.sendFile(file.abs, { dotfiles: "allow" }, (err) => (err && !res.headersSent ? reject(AppError.notFound("Không tìm thấy tệp")) : resolve())),
-    );
+    await storage.send(res, file.filePath, { dotfiles: "allow", notFound: "Không tìm thấy tệp" });
   },
 
   async submitAttempt(req: Request, res: Response) {

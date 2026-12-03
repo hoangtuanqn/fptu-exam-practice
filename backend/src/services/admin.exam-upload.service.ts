@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { storageDir } from "../configs/env";
+import { storage } from "../configs/storage";
 import { prisma } from "../configs/prisma";
 import { EXAM_FILES_DIR, EXAM_IMAGES_DIR, EXAM_STORAGE_DIR } from "../constants/crawler";
 import {
@@ -26,7 +26,6 @@ import type { ExamGapFilter, ExamGapsQuery, UpdateExamImagesBody, UploadExamBody
 import { isWebpSignature } from "../utils/exam-contribution";
 import { attachmentType, imageMimeOf } from "../utils/attachment";
 import { baseName, parseAnswersJson, planUploadNumbers, resourceFileNames } from "../utils/exam-upload";
-import { resolveInside } from "../utils/exam-zip";
 import { toAttachmentDto } from "../utils/file-url";
 import { createKeyLock } from "../utils/key-lock";
 import type { StagedFile } from "../utils/upload-queue";
@@ -53,9 +52,9 @@ const sameTitle = async (body: UploadExamBody) => {
   return exam;
 };
 const bytesOf = (f: File) => ("buffer" in f ? f.buffer : fs.readFile(f.path));
-const removeFiles = (abs: string[]) => Promise.all(abs.map((p) => fs.rm(p, { force: true }).catch((err: Error) => console.error(`[exam-upload] không xoá được ảnh: ${err.message}`))));
+const removeFiles = (keys: string[]) => Promise.all(keys.map((k) => storage.remove(k).catch((err: Error) => console.error(`[exam-upload] không xoá được ảnh: ${err.message}`))));
 
-/** Kiểm tra tên ảnh + tệp đáp án; lỗi thì 400 trước khi ghi gì ra đĩa */
+/** Kiểm tra tên ảnh + tệp đáp án; lỗi thì 400 trước khi ghi gì vào storage */
 function plan(files: File[], existingMax: number, rawAnswers: string | undefined): Plan {
   if (files.length === 0) throw invalid("Vui lòng chọn thư mục ảnh đề (images/Q1.webp...)");
   const numbers = planUploadNumbers(
@@ -93,28 +92,26 @@ async function storedWebp(file: MemFile): Promise<Buffer> {
 }
 
 /**
- * Ghi ảnh vào exams/<threadId>/images/ với tên mới không trùng (Q<số>-<ngẫu nhiên>.webp, cờ "wx": không bao giờ đè ảnh đang dùng).
+ * Ghi ảnh vào exams/<threadId>/images/ với tên mới không trùng (Q<số>-<ngẫu nhiên>.webp, ghi exclusive: không bao giờ đè ảnh đang dùng).
  * Chưa dòng nào trong DB trỏ tới các tệp này cho tới khi transaction xong, nên lỗi ở đâu cũng chỉ cần xoá đúng các tệp vừa ghi.
  */
 async function writeImages(threadId: string, files: File[], numbers: number[], written: string[]) {
-  const dir = path.join(storageDir, EXAM_STORAGE_DIR, threadId, EXAM_IMAGES_DIR);
-  await fs.mkdir(dir, { recursive: true });
   const rows: { number: number; name: string; imagePath: string }[] = [];
   for (const [i, file] of files.entries()) {
     const number = numbers[i]!;
     const data = await storedWebp({ originalname: file.originalname, buffer: await bytesOf(file) }); // lần lượt từng ảnh để giữ RAM thấp
     const name = `Q${number}-${randomBytes(4).toString("hex")}.webp`;
-    const abs = path.join(dir, name);
-    await fs.writeFile(abs, data, { flag: "wx" });
-    written.push(abs);
-    rows.push({ number, name: `Q${number}`, imagePath: imagePathOf(threadId, name) });
+    const imagePath = imagePathOf(threadId, name);
+    await storage.write(imagePath, data, { exclusive: true });
+    written.push(imagePath);
+    rows.push({ number, name: `Q${number}`, imagePath });
   }
   return rows;
 }
 
 // Chỉ ảnh nằm trong thư mục của chính đề: ảnh dùng chung (bank/...) còn đề khác dùng, không bao giờ xoá theo đề
 const oldImages = (threadId: string, questions: { number: number; imagePath: string }[], numbers: Set<number>) =>
-  questions.filter((q) => numbers.has(q.number) && q.imagePath.startsWith(`${EXAM_STORAGE_DIR}/${threadId}/`)).flatMap((q) => resolveInside(storageDir, q.imagePath) ?? []);
+  questions.filter((q) => numbers.has(q.number) && q.imagePath.startsWith(`${EXAM_STORAGE_DIR}/${threadId}/`)).map((q) => q.imagePath);
 
 export type ExamUploadResult = Awaited<ReturnType<typeof result>>;
 
@@ -248,18 +245,16 @@ const mimeOf = (name: string) => imageMimeOf(name) ?? attachmentType(name)?.mime
 const freshNames = (existing: string[], raw: string[]) => resourceFileNames([...existing, ...raw], EXAM_RESOURCE_NAME_MAX_BYTES).slice(existing.length);
 const attachmentNotFound = () => AppError.notFound("Không tìm thấy tệp");
 
-/** Ghi tệp vào exams/<threadId>/files/<hex>-<tên> (cờ "wx": không đè tệp nào); đường dẫn đã ghi đẩy vào `written` để dọn khi lỗi */
+/** Ghi tệp vào exams/<threadId>/files/<hex>-<tên> (ghi exclusive: không đè tệp nào); đường dẫn đã ghi đẩy vào `written` để dọn khi lỗi */
 async function writeResources(threadId: string, items: { file: File; name: string }[], written: string[]): Promise<NewAttachment[]> {
-  const dir = path.join(storageDir, EXAM_STORAGE_DIR, threadId, EXAM_FILES_DIR);
-  await fs.mkdir(dir, { recursive: true });
   const rows: NewAttachment[] = [];
   for (const { file: f, name } of items) {
     const file = `${randomBytes(4).toString("hex")}-${name}`;
-    const abs = path.join(dir, file);
+    const filePath = `${EXAM_STORAGE_DIR}/${threadId}/${EXAM_FILES_DIR}/${file}`;
     const buffer = await bytesOf(f); // lần lượt từng tệp để giữ RAM thấp
-    await fs.writeFile(abs, buffer, { flag: "wx" });
-    written.push(abs);
-    rows.push({ name, filePath: `${EXAM_STORAGE_DIR}/${threadId}/${EXAM_FILES_DIR}/${file}`, mime: mimeOf(name), sizeBytes: buffer.length, sourceUrl: "" });
+    await storage.write(filePath, buffer, { exclusive: true });
+    written.push(filePath);
+    rows.push({ name, filePath, mime: mimeOf(name), sizeBytes: buffer.length, sourceUrl: "" });
   }
   return rows;
 }
@@ -325,8 +320,7 @@ function runReplace(adminId: string, exam: ExamTarget, attachmentId: number, ren
       await removeFiles(written);
       throw err;
     }
-    const oldAbs = resolveInside(storageDir, old.filePath);
-    if (oldAbs) await removeFiles([oldAbs]);
+    await removeFiles([old.filePath]);
     console.log(`[admin] #${adminId} thay tệp #${attachmentId} của đề #${exam.id}`);
     attachmentsChanged(exam.id);
     return { id: exam.id, title: exam.title, files: 1, ...countsOf(await examRepository.findAnswers(exam.id)), attachment: toAttachmentDto(exam.id, row) };
@@ -383,10 +377,10 @@ function runResource(adminId: string, { title, body, same, threadId }: ResourceP
       );
     } catch (err) {
       await removeFiles(written);
-      if (!same) await fs.rm(path.join(storageDir, EXAM_STORAGE_DIR, threadId), { recursive: true, force: true }).catch(() => undefined); // threadId mới: thư mục chỉ chứa tệp vừa ghi
+      if (!same) await storage.removePrefix(`${EXAM_STORAGE_DIR}/${threadId}`).catch(() => undefined); // threadId mới: thư mục chỉ chứa tệp vừa ghi
       throw err;
     }
-    await removeFiles(old.flatMap((a) => resolveInside(storageDir, a.filePath) ?? []));
+    await removeFiles(old.map((a) => a.filePath));
     await examCommentFileService.removeFiles(commentFiles);
     console.log(`[admin] #${adminId} tải tài liệu ${same ? "ghi đè " : ""}#${examId}: ${files.length} tệp`);
     published(examId);
@@ -487,8 +481,7 @@ export const adminExamUploadService = {
       const a = await examAttachmentRepository.find(id, attachmentId);
       if (!a) throw attachmentNotFound();
       await examCommentFileService.removeFiles(await examAttachmentRepository.remove(id, attachmentId));
-      const abs = resolveInside(storageDir, a.filePath);
-      if (abs) await removeFiles([abs]);
+      await removeFiles([a.filePath]);
       console.log(`[admin] #${adminId} xoá tệp #${attachmentId} của đề #${id}`);
       attachmentsChanged(id);
       return { removed: true };

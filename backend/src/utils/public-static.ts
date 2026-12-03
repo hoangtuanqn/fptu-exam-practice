@@ -5,10 +5,14 @@ import path from "node:path";
 const PUBLIC_PREFIX = "/avatars/";
 
 /** req.path đã giải mã, đổi \\ thành /, chuẩn hoá ./ ../ // rồi mới so. URL mã hoá lỗi: không công khai. */
-export function isPublicStaticPath(p: string): boolean {
+export const isPublicStaticPath = (p: string) => publicStaticKey(p) !== null;
+
+/** Khoá trong storage của một đường công khai (để đọc từ R2); null = không công khai. */
+export function publicStaticKey(p: string): string | null {
   try {
-    return path.posix.normalize(`/${decodeURIComponent(p).replace(/\\/g, "/")}`).startsWith(PUBLIC_PREFIX);
+    const normal = path.posix.normalize(`/${decodeURIComponent(p).replace(/\\/g, "/")}`);
+    return normal.startsWith(PUBLIC_PREFIX) ? normal.slice(1) : null;
   } catch {
-    return false;
+    return null;
   }
 }

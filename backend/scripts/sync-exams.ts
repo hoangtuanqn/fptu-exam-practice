@@ -13,13 +13,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { reorders } from "../src/utils/bank-history";
 import type { LetterMap } from "../src/utils/question-bank";
 import { bundleBank, bundleQuestion, questionFromBundle, relinkMap } from "./lib/exam-bundle";
 
 type Bundle = { exams: any[]; bankQuestions?: any[] }; // gói cũ không có bankQuestions
 const keyOf = (b: { subjectCode: string; matchKey: string }) => `${b.subjectCode}/${b.matchKey}`;
-const md5Of = async (file: string) => createHash("md5").update(await fs.readFile(file)).digest("hex");
+const md5Of = async (key: string) => createHash("md5").update(await storage.read(key)).digest("hex");
 
 // Chặn đường dẫn trong file JSON thoát ra ngoài thư mục gốc
 const inside = (root: string, rel: string) => {
@@ -52,13 +53,13 @@ async function exportExams(dir: string, excludeFile?: string) {
     for (const rel of [...e.questions.map((q) => q.imagePath), ...e.attachments.map((a) => a.filePath)]) {
       const dest = inside(path.join(out, "files"), rel);
       await fs.mkdir(path.dirname(dest), { recursive: true });
-      await fs.copyFile(inside(storageDir, rel), dest).then(() => copied++, () => missing.push(rel));
+      await storage.read(rel).then((b) => fs.writeFile(dest, b)).then(() => copied++, () => missing.push(rel));
     }
   }
   for (const { imagePath } of banks.values()) {
     const dest = inside(path.join(out, "files"), imagePath);
     await fs.mkdir(path.dirname(dest), { recursive: true });
-    await fs.copyFile(inside(storageDir, imagePath), dest).then(() => copied++, () => missing.push(imagePath));
+    await storage.read(imagePath).then((b) => fs.writeFile(dest, b)).then(() => copied++, () => missing.push(imagePath));
   }
   // createdById trỏ tới người dùng của máy này nên không mang theo; imageHash (Bytes) đi dạng base64
   const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map((q) => ({ ...bundleQuestion(q), bank: bankRef(q) })) }));
@@ -77,9 +78,9 @@ async function importExams(dir: string, dry: boolean) {
 
   const bundled = new Map(bankQuestions.map((b) => [keyOf(b), b]));
   const copyIn = async (rel: string) => {
-    const dest = inside(storageDir, rel);
-    await fs.mkdir(path.dirname(dest), { recursive: true });
-    await fs.copyFile(inside(path.join(root, "files"), rel), dest, fs.constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
+    inside(storageDir, rel); // chặn đường dẫn lạ trong file JSON
+    const data = await fs.readFile(inside(path.join(root, "files"), rel));
+    await storage.write(rel, data, { exclusive: true }).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
   };
 
   let done = 0;
@@ -127,7 +128,7 @@ async function importExams(dir: string, dry: boolean) {
         const data = applied
           ? { ...log, appliedAt: new Date(log.appliedAt) }
           : log.appliedAt
-            ? { oldImagePath: q.imagePath, oldAnswer: q.answer, letterMap: JSON.stringify(map), reason: log.reason, imageMd5: await md5Of(inside(storageDir, q.imagePath)), appliedAt: null }
+            ? { oldImagePath: q.imagePath, oldAnswer: q.answer, letterMap: JSON.stringify(map), reason: log.reason, imageMd5: await md5Of(q.imagePath), appliedAt: null }
             : { ...log, letterMap: JSON.stringify(map), appliedAt: null };
         await tx.bankMergeLog.upsert({ where: { examQuestionId: id }, create: { ...data, bankQuestionId: bank.id, examQuestionId: id }, update: { ...data, bankQuestionId: bank.id } });
       }

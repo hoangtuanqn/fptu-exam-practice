@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { prisma } from "../src/configs/prisma";
 import { parseArgs } from "./lib/cli-args";
 
@@ -24,7 +24,7 @@ const MARGIN = 10;
 const MIN_SIDE = 15;
 
 /** The box of the content in the right column, or null when there is none (or the frame has another size). */
-async function figureBox(file: string) {
+async function figureBox(file: Buffer) {
   const { data, info } = await sharp(file).flatten({ background: "#fff" }).greyscale().raw().toBuffer({ resolveWithObject: true });
   if (info.width !== FRAME.width || info.height !== FRAME.height) return null;
   let x0 = info.width, x1 = -1, y0 = info.height, y1 = -1;
@@ -43,7 +43,7 @@ async function figureBox(file: string) {
 async function main() {
   const args = parseArgs();
   const dry = args.has("dry-run");
-  const out = args.get("out") ?? storageDir;
+  const out = args.get("out"); // không có: ghi vào storage
   const limit = args.number("limit") ?? Infinity;
   const [banks, texts] = await Promise.all([
     prisma.bankQuestion.findMany({ where: { stem: { contains: "see picture" }, figurePath: null }, select: { id: true, imagePath: true } }),
@@ -57,15 +57,20 @@ async function main() {
   let saved = 0, noFigure = 0, newFiles = 0;
   const empty: string[] = [];
   for (const job of jobs) {
-    const box = await figureBox(path.join(storageDir, job.picture));
+    const picture = await storage.read(job.picture);
+    const box = await figureBox(picture);
     if (!box) { noFigure++; empty.push(job.picture); continue; }
-    const bytes = await sharp(path.join(storageDir, job.picture)).extract(box).webp({ lossless: true }).toBuffer();
+    const bytes = await sharp(picture).extract(box).webp({ lossless: true }).toBuffer();
     const hash = crypto.createHash("sha1").update(bytes).digest("hex");
     const rel = `figures/${hash.slice(0, 2)}/${hash}.webp`;
     if (dry) { saved++; continue; }
-    const abs = path.join(out, rel);
-    await fs.mkdir(path.dirname(abs), { recursive: true });
-    try { await fs.writeFile(abs, bytes, { flag: "wx" }); newFiles++; } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
+    try {
+      if (out) {
+        await fs.mkdir(path.dirname(path.join(out, rel)), { recursive: true });
+        await fs.writeFile(path.join(out, rel), bytes, { flag: "wx" });
+      } else await storage.write(rel, bytes, { exclusive: true });
+      newFiles++;
+    } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
     await job.save(rel);
     saved++;
   }

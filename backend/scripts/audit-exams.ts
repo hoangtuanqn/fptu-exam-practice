@@ -18,6 +18,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/configs/prisma";
 import { storageDir } from "../src/configs/env";
+import { storage } from "../src/configs/storage";
 import { EXAM_IMAGES_DIR, EXAM_STORAGE_DIR } from "../src/constants/crawler";
 
 type Level = "ERROR" | "WARN" | "INFO";
@@ -48,6 +49,7 @@ async function checkImage(file: string) {
 }
 
 async function main() {
+  storage.localPath("exams"); // chỉ chạy với tệp trên đĩa: ở chế độ R2 dừng ngay
   const exams = await prisma.exam.findMany({
     where: onlyExam ? { id: onlyExam } : {},
     orderBy: { id: "asc" },

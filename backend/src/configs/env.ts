@@ -42,6 +42,11 @@ const schema = z.object({
   // Cloudflare Turnstile (captcha): khoá bí mật. Bỏ trống thì tắt captcha (dev)
   TURNSTILE_SECRET_KEY: z.string().optional(),
   STORAGE_DIR: z.string().default("storage"), // nơi lưu ảnh đề đã crawl
+  // Cloudflare R2: đủ cả bốn thì tệp lưu trên R2 thay cho STORAGE_DIR; thiếu một vài biến thì không khởi động
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
   // Tệp PDF tạm của Phân tích slide (riêng tư, không phục vụ công khai). Bỏ trống = private/materials trong thư mục chạy server
   MATERIAL_TEMP_DIR: z.string().optional(),
   ADMIN_EMAIL: z.string().default("admin@example.com"),
@@ -57,6 +62,14 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === "production";
+
+const { R2_ACCOUNT_ID: accountId, R2_ACCESS_KEY_ID: accessKeyId, R2_SECRET_ACCESS_KEY: secretAccessKey, R2_BUCKET: bucket } = env;
+export const r2 = accountId && accessKeyId && secretAccessKey && bucket ? { accountId, accessKeyId, secretAccessKey, bucket } : null;
+if (!r2 && (accountId || accessKeyId || secretAccessKey || bucket)) {
+  console.error("Biến môi trường không hợp lệ:");
+  console.error(" - Cần đủ R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (hoặc bỏ trống cả bốn)");
+  process.exit(1);
+}
 
 // Thư mục lưu ảnh, tính từ nơi chạy server
 export const storageDir = path.resolve(env.STORAGE_DIR);
