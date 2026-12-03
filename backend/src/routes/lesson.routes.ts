@@ -35,6 +35,12 @@ lessonRouter.get("/:id/questions/:number/image", pictureLimiter, validate(lesson
   await storage.send(res, rel, { notFound: "Không tìm thấy tệp" });
 });
 
+// Đứng trước giới hạn chung: nộp bài cả chương xin hàng chục đáp án một lúc, đã có answerRevealLimiter chặn
+lessonRouter.get("/:id/questions/:number/answer", authenticate, answerRevealLimiter, validate(lessonQuestionParam, "params"), async (req, res) => {
+  const { id, number } = getValidated<LessonQuestionParam>(res, "params");
+  res.json(new ResponseClient({ data: await lessonService.answer(id, number, req.user) }));
+});
+
 lessonRouter.use(makeLimiter({ limit: 120 }));
 lessonRouter.get("/subjects/:code", identify, validate(subjectCodeParam, "params"), async (req, res) => {
   const { code } = getValidated<SubjectCodeParam>(res, "params");
@@ -48,9 +54,10 @@ lessonRouter.get("/:id/practice", authenticate, validate(lessonParam, "params"),
   const { id } = getValidated<LessonParam>(res, "params");
   res.json(new ResponseClient({ data: await lessonService.practice(id, req.user) }));
 });
-lessonRouter.get("/:id/questions/:number/answer", authenticate, answerRevealLimiter, validate(lessonQuestionParam, "params"), async (req, res) => {
-  const { id, number } = getValidated<LessonQuestionParam>(res, "params");
-  res.json(new ResponseClient({ data: await lessonService.answer(id, number, req.user) }));
+
+lessonRouter.get("/:id/chapter-practice", authenticate, validate(lessonParam, "params"), async (req, res) => {
+  const { id } = getValidated<LessonParam>(res, "params");
+  res.json(new ResponseClient({ data: await lessonService.practice(id, req.user, true) }));
 });
 
 export default lessonRouter;

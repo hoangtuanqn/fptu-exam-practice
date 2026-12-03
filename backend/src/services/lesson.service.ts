@@ -58,26 +58,33 @@ export const lessonService = {
     };
   },
 
-  /** Every question of the lesson, most repeated first, with the newest exams asking it. No answers. */
-  async practice(id: string, user: unknown) {
+  /** Every question of the lesson (or of its whole chapter), most repeated first, with the newest exams asking it. No answers. */
+  async practice(id: string, user: unknown, wholeChapter = false) {
     const lesson = await open(id, user);
+    const parts = wholeChapter
+      ? await Promise.all((await lessonRepository.ofSubject(lesson.subjectCode, isAdmin(user))).filter((l) => l.chapter === lesson.chapter).map((l) => open(l.id, user)))
+      : [lesson];
+    const chapterTitle = wholeChapter ? (await lessonRepository.chapterTitles(lesson.subjectCode)).find((c) => c.number === lesson.chapter)?.title : undefined;
     const exams = await lessonRepository.latestExams(lesson.subjectCode, PRACTICE_EXAM_COUNT);
     const asking = examsAsking(exams);
     const exp = Date.now() + FLASHCARD_URL_TTL_MS;
-    const questions = lesson.questions.map((q) => ({
-      number: q.position,
-      imageUrl: `${env.API_URL}/api/v1/lessons/${lesson.id}/questions/${q.position}/image?${signExamFile(q.bankQuestion.imagePath, exp, env.JWT_SECRET)}`,
-      graded: gradable(q),
-      multiple: answerLetters(q.bankQuestion.answer).length > 1,
-      exams: asking.get(q.bankQuestion.id) ?? [],
-    }));
+    const questions = parts.flatMap((part) =>
+      part.questions.map((q) => ({
+        lessonId: part.id,
+        number: q.position,
+        imageUrl: `${env.API_URL}/api/v1/lessons/${part.id}/questions/${q.position}/image?${signExamFile(q.bankQuestion.imagePath, exp, env.JWT_SECRET)}`,
+        graded: gradable(q),
+        multiple: answerLetters(q.bankQuestion.answer).length > 1,
+        exams: asking.get(q.bankQuestion.id) ?? [],
+      })),
+    );
     return {
       id: lesson.id,
       subject: lesson.subjectCode,
-      title: lesson.title,
+      title: wholeChapter ? `Chương ${lesson.chapter}: ${chapterTitle ?? "Khác"}` : lesson.title,
       examCount: exams.length,
-      nextId: await nextId(lesson, user),
-      questions: questions.sort((a, b) => b.exams.length - a.exams.length || a.number - b.number),
+      nextId: wholeChapter ? null : await nextId(lesson, user),
+      questions: questions.sort((a, b) => b.exams.length - a.exams.length), // stable: ties keep reading order
     };
   },
 
