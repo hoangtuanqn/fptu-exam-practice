@@ -127,6 +127,6 @@ Tên route, cách chia component, định dạng file làm việc của script, 
 ## Sửa đổi lần 2 (đã duyệt 2026-12-04), thay các phần trên nếu khác
 - Đường dẫn: `/learn/<môn>`, `/learn/lessons/<uuid>`, `/learn/lessons/<uuid>/practice`. Bài học dùng UUID v7; câu hỏi gọi theo số thứ tự trong Phần, không lộ id số.
 - Trang bài chỉ để đọc, cuối bài: **Luyện đề · N câu** và **Phần tiếp theo**. Bỏ danh sách câu dưới bài và bỏ luyện theo chương.
-- Luyện đề: giao diện làm đề, đưa 10 câu một đợt (câu hay lặp trước), hết đợt hỏi luyện tiếp; nhớ tiến độ trên trình duyệt; mỗi câu xem được các đề đã ra (20 đề FE gần nhất).
+- Luyện đề: giao diện làm đề, hiện hết mọi câu một lượt (câu hay lặp trước), thêm "Luyện cả chương" gộp câu các Phần; nhớ tiến độ trên trình duyệt; mỗi câu xem được các đề đã ra (20 đề FE gần nhất).
 - Câu nghi đáp án vẫn nằm trong Phần (`answer` để trống trong file), làm được, không chấm.
-- Chia đợt làm ở trình duyệt. Chương chưa có Phần thì chưa luyện được.
+- Không chia đợt (sửa 2026-12-04). Chương chưa có Phần thì chưa luyện được.
