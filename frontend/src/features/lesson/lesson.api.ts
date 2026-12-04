@@ -18,7 +18,7 @@ export interface LessonPass {
 export interface LessonSubjects {
   price: number;
   days: number;
-  subjects: { code: string; name: string; lessons: number; expiresAt: string | null }[];
+  subjects: { code: string; name: string; lessons: number; questions?: number; expiresAt: string | null }[];
 }
 
 export interface LessonOutline {
