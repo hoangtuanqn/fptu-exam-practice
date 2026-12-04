@@ -6,7 +6,7 @@ export const FREE_LESSON_CHAPTER = 1;
 export const LESSON_PASS = { price: 69_000, days: 180 } as const;
 /** Lesson practice lists, per question, the exams among this many newest FE exams of the subject. */
 export const PRACTICE_EXAM_COUNT = 20;
-export const FIGURE_FILE_RE = /^[a-z0-9-]+.webp$/;
+export const FIGURE_FILE_RE = /^[a-z0-9-]+\.webp$/;
 export const figureKey = (subjectCode: string, file: string) => `lessons/${subjectCode}/${file}`;
 
 /** Lesson markdown writes a slide picture as `(slide:name.webp)`; readers get a link instead. */

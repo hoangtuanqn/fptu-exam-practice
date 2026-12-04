@@ -20,7 +20,7 @@ Work folder `tools/normalize/work/lessons/`. Scripts are in `templates/`.
 7. `npm run lessons -- load --subject=<CODE>` (dry run first with `--dry-run`).
 8. Report to the owner: parts and questions per chapter, unsettled questions, what was not checked. Name questions by part and content, never internal ids.
 
-Questions with no chapter in the bank are not exported: add them by hand to the closest part, with a short section that teaches them.
+Questions with no chapter in the bank are not exported: add them by hand to the closest part, with a short section that teaches them (`check.py` then lists them under `bad` as extra: expected).
 
 ## Lesson format
 JSON header between two `---` lines, then markdown:
