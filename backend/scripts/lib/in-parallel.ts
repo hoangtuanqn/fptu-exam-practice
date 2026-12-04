@@ -1,5 +1,5 @@
 /** Run `work` over every item, at most `limit` at a time. Rejects on the first failure. */
-export async function inParallel<T>(items: Iterable<T>, work: (item: T) => Promise<unknown>, limit = 16) {
+export async function inParallel<T>(items: Iterable<T>, work: (item: T) => Promise<unknown>, limit = 64) {
   const queue = [...items];
   let next = 0;
   const worker = async () => {
