@@ -1,0 +1,35 @@
+---
+name: exam-import
+description: Import normalized exam folders (tool-normalize-practice-fepass/fufluex_output) into the system, or count which exams are not imported yet. Use when the owner says "import đề", "đề mới chưa import", "đưa đề vào hệ thống", or asks about importing exams from a folder.
+---
+
+# Import exam folders
+
+## The owner's requirements (do not ask again)
+
+- Import FE, RE and TE exams. **Never import quiz exams.** PE exams are not imported by this job either.
+- Titles must match the existing ones: `<CODE> - <TERM> - [variant] - FE|RE|TE<n>`, term `SP|SU|FA` + 2 digits (`SUM23` -> `SU23`, `2ndFE` -> `RE`), subject code spelled as existing titles spell it.
+- Source: `../tool-normalize-practice-fepass/fufluex_output/<subject>/<exam>/images/Q<n>.webp`.
+- Local database only. Production only when the owner asks in that message (`push:exams`).
+- Importing never joins the question bank (see `bank-merge`).
+
+## Steps
+
+Run in `backend/`, MySQL already started by the owner.
+
+1. Preview: `npm run import:exam-folders -- ../../tool-normalize-practice-fepass/fufluex_output`. It writes nothing.
+2. Read every renamed line (`<- old name`) and every skipped line. Fix a wrong name rule in `scripts/lib/exam-folder-name.ts` (test: `test/exam-folder-name.test.ts`).
+3. Same command with `--apply`. It uses the admin upload service, never overwrites a title, and can be re-run after a failure.
+4. Run the preview again: "To import: 0". Report in Vietnamese: imported, skipped and why, failures.
+
+## Mistakes already made (do not repeat)
+
+- Counting missing exams by folder name only: exams already imported under another name (`SWR302 - 2ndFE - SUM23` = `SWR302 - SU23 - 2ndFE`) were reported as missing. Compare picture hashes too; the script does.
+- Listing the quiz exam among the exams to import.
+- Reporting a count before checking names against the standard format.
+- `_Done` in a subject folder name does not mean the exams are in the database.
+
+## Known limits
+
+- The folders hold no `ans.json`, so imported exams have no real answers (`answer_source = DEFAULT`). Say so in the report; solving answers is a separate job, only on request.
+- Fewer pictures than questions in the database can exist (`ACC101 - FA22 - FE`: 50 pictures, 43 questions): report it, do not overwrite.
