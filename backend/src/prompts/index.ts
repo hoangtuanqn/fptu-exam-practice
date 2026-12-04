@@ -106,7 +106,7 @@ const warnOnce = (id: string, msg: string) => {
  * Mã môn FPTU gồm 2-4 chữ cái và đúng 3 chữ số (PRO192, MAD101, SWP391...), nên "SU26" hay "PE2023" không bị nhầm.
  */
 export function subjectCodeOf(title: string): string | null {
-  const m = title.match(/\b[A-Za-z]{2,4}\d{3}[A-Za-z]?\b/);
+  const m = title.match(/\b[A-Za-z]{2,6}\d{3}[A-Za-z]?\b/);
   return m ? m[0].toUpperCase() : null;
 }
 

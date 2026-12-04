@@ -21,6 +21,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 10. New exams: an upload keeps its own folder and joins the bank only when the owner asks ("gộp đề mới vào kho") — then follow the `bank-merge` skill step by step, no shortcuts.
 11. Question bank code: answers and topics of linked questions are written only through `question-bank-write.service`; bank pictures are never overwritten or deleted, old exam pictures only with the owner's approval; explanation purchases and unlocks count per exam.
 12. An explanation depends on its answer: when you change the answer of a question on request, regenerate its AI explanation in the same task (saving only deletes the old one), read it to check it matches the new answer, and do it in every database you changed.
+13. Importing exam folders: FE, RE and TE only, never quizzes (or PE), titles in the standard format of existing exams, missing questions filled from the bank of the same subject (then renumber) — follow the `exam-import` skill.
 
 ## Skills in `.claude/skills`
 
@@ -31,6 +32,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 | `prisma-migration` | schema or migration changes |
 | `fepass-conventions` | writing backend/frontend code, folders, shared components, UI copy |
 | `bank-merge` | the owner asks to merge new exams into the question bank ("gộp đề mới vào kho"), or asks how new exams join it |
+| `exam-import` | importing normalized exam folders ("import đề mới"), or counting exams not imported yet |
 | `sql-performance` | writing or reviewing a repository query, list endpoint or batch job; anything slow (indexes, EXPLAIN, N+1, pagination) |
 | `architecture-rules` | new module/endpoint/feature folder, changes across layers, API shape changes, AI/external calls, money flows |
 | `marketing-psychology` | designing upsell, pricing, deposit or onboarding prompts. Project rules win over it: only real scarcity, no fake counters, always dismissible, never on exam screens while the timer runs |
