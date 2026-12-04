@@ -42,7 +42,7 @@ export function nameFromFolder(paths: string[]): { title: string; subjectCode: s
   const first = paths[0]?.split("/");
   const title = first && first.length > 1 ? first[0]!.trim() : "";
   if (!title) return null;
-  return { title, subjectCode: /^[A-Za-z]{2,4}\d{3}[A-Za-z]?(?![A-Za-z0-9])/.exec(title)?.[0].toUpperCase() ?? null, kind: kindFromTitle(title) };
+  return { title, subjectCode: /^[A-Za-z]{2,6}\d{3}[A-Za-z]?(?![A-Za-z0-9])/.exec(title)?.[0].toUpperCase() ?? null, kind: kindFromTitle(title) };
 }
 
 /** Tìm thư mục gốc của đề: thư mục chứa images/ (ưu tiên có ans.json cạnh bên), nông nhất. */
