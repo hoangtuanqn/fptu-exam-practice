@@ -36,3 +36,9 @@ Run in `backend/`, MySQL already started by the owner.
 
 - The folders hold no `ans.json`, so imported exams have no real answers (`answer_source = DEFAULT`). Say so in the report; solving answers is a separate job, only on request.
 - Fewer pictures than questions in the database can exist (`ACC101 - FA22 - FE`: 50 pictures, 43 questions): report it, do not overwrite.
+
+## Speed (owner's rule)
+
+- Never write sequential loops for independent work (file copies, uploads, hashing, reads): run as much in parallel as is safe, with `scripts/lib/in-parallel.ts`.
+- Keep a step sequential only when parallel runs would conflict (e.g. creating the same bank question), and say why in a comment.
+- Mistake made: `sync-exams` uploaded about 16,000 pictures one by one and the push took over an hour.

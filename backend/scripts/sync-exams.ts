@@ -17,6 +17,7 @@ import { storage } from "../src/configs/storage";
 import { reorders } from "../src/utils/bank-history";
 import type { LetterMap } from "../src/utils/question-bank";
 import { bundleBank, bundleQuestion, questionFromBundle, relinkMap } from "./lib/exam-bundle";
+import { inParallel } from "./lib/in-parallel";
 
 type Bundle = { exams: any[]; bankQuestions?: any[] }; // gói cũ không có bankQuestions
 const keyOf = (b: { subjectCode: string; matchKey: string }) => `${b.subjectCode}/${b.matchKey}`;
@@ -49,18 +50,12 @@ async function exportExams(dir: string, excludeFile?: string) {
   const out = path.resolve(dir);
   let copied = 0;
   const missing: string[] = [];
-  for (const e of rows) {
-    for (const rel of [...e.questions.map((q) => q.imagePath), ...e.attachments.map((a) => a.filePath)]) {
-      const dest = inside(path.join(out, "files"), rel);
-      await fs.mkdir(path.dirname(dest), { recursive: true });
-      await storage.read(rel).then((b) => fs.writeFile(dest, b)).then(() => copied++, () => missing.push(rel));
-    }
-  }
-  for (const { imagePath } of banks.values()) {
-    const dest = inside(path.join(out, "files"), imagePath);
+  const rels = new Set([...rows.flatMap((e) => [...e.questions.map((q) => q.imagePath), ...e.attachments.map((a) => a.filePath)]), ...[...banks.values()].map((b) => b.imagePath)]);
+  await inParallel(rels, async (rel) => {
+    const dest = inside(path.join(out, "files"), rel);
     await fs.mkdir(path.dirname(dest), { recursive: true });
-    await storage.read(imagePath).then((b) => fs.writeFile(dest, b)).then(() => copied++, () => missing.push(imagePath));
-  }
+    await storage.read(rel).then((b) => fs.writeFile(dest, b)).then(() => copied++, () => missing.push(rel));
+  });
   // createdById trỏ tới người dùng của máy này nên không mang theo; imageHash (Bytes) đi dạng base64
   const exams = rows.map(({ createdById, questions, ...e }) => ({ ...e, questions: questions.map((q) => ({ ...bundleQuestion(q), bank: bankRef(q) })) }));
   await fs.writeFile(path.join(out, "exams.json"), JSON.stringify({ exams, bankQuestions: [...banks.values()].map(bundleBank) } satisfies Bundle));
@@ -83,11 +78,13 @@ async function importExams(dir: string, dry: boolean) {
     await storage.write(rel, data, { exclusive: true }).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
   };
 
+  // Files first, all in parallel (remote storage: one at a time takes hours); a DB error then leaves only orphan files
+  await inParallel(new Set(todo.flatMap((e) => [...e.questions.map((q: any) => q.imagePath), ...e.attachments.map((a: any) => a.filePath)])), copyIn);
+
   let done = 0;
   let unmatched = 0;
+  // shortcut: DB writes stay one exam at a time (two exams may create the same bank question), parallelize if they become the slow part
   for (const { questions, attachments, ...e } of todo) {
-    // Chép tệp trước: nếu DB lỗi thì chỉ còn tệp mồ côi, không có đề thiếu ảnh
-    for (const rel of [...questions.map((q: any) => q.imagePath), ...attachments.map((a: any) => a.filePath)]) await copyIn(rel);
     // Ảnh của câu kho chưa có ở đích (ảnh đã mất ở nguồn thì bỏ qua: cutover sẽ lấy ảnh của một đề)
     for (const q of questions) {
       const bank = q.bank && bundled.get(keyOf(q.bank));

@@ -8,6 +8,8 @@ description: Code, folder and UI conventions of this repo (backend layers, front
 Search for an existing helper before writing a new one (`codegraph_explore`, then `frontend/src/shared`, `backend/src/utils`, `backend/src/middlewares`).
 
 ## Backend (`backend/src`)
+r
+- Independent work (file copies, uploads, storage reads, external calls, batch scripts) always runs in parallel with a limit (`scripts/lib/in-parallel.ts`), never one by one; owner's rule.
 
 - Layers: `routes` (wiring only) -> `controllers` (HTTP in/out) -> `services` (business logic) -> `repositories` (Prisma queries). No Prisma in routes or controllers. New code should prefer repositories over calling Prisma directly in services.
 - Validation: zod schemas in `rules/requests/*.request.ts`, used with `validate(schema, "body" | "query" | "params")` and read with `getValidated`. Subject codes: `subjectCodeSchema`. Pagination: `paginationQuery` + `toMeta`.
