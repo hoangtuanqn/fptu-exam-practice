@@ -23,7 +23,8 @@ export const lessonRepository = {
   async subjects(drafts: boolean) {
     const rows = await prisma.lesson.groupBy({ by: ["subjectCode"], where: drafts ? {} : { published: true }, _count: { _all: true }, orderBy: { subjectCode: "asc" } });
     const names = await prisma.subject.findMany({ where: { code: { in: rows.map((r) => r.subjectCode) } }, select: { code: true, name: true } });
-    return rows.map((r) => ({ code: r.subjectCode, name: names.find((n) => n.code === r.subjectCode)?.name ?? r.subjectCode, lessons: r._count._all }));
+    const questions = await Promise.all(rows.map((r) => prisma.lessonQuestion.count({ where: { lesson: { subjectCode: r.subjectCode, ...(!drafts && { published: true }) } } })));
+    return rows.map((r, i) => ({ code: r.subjectCode, name: names.find((n) => n.code === r.subjectCode)?.name ?? r.subjectCode, lessons: r._count._all, questions: questions[i]! }));
   },
 
   chapterTitles: (code: string) => prisma.subjectChapter.findMany({ where: { subject: { code } }, select: { number: true, title: true } }),
