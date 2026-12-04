@@ -8,8 +8,22 @@ export interface LessonSummary {
   draft: boolean; // chỉ admin thấy bài chưa xuất bản
 }
 
+export interface LessonPass {
+  price: number;
+  days: number;
+  expiresAt: string | null; // đang còn hạn
+  forSale: boolean;
+}
+
+export interface LessonSubjects {
+  price: number;
+  days: number;
+  subjects: { code: string; name: string; lessons: number; expiresAt: string | null }[];
+}
+
 export interface LessonOutline {
   subject: string;
+  pass?: LessonPass; // máy chủ cũ không trả
   chapters: { number: number; title: string; lessons: LessonSummary[] }[];
 }
 
@@ -39,6 +53,8 @@ export interface LessonPractice {
 }
 
 export const lessonApi = {
+  subjects: () => http.get<LessonSubjects>("/lessons/subjects"),
+  purchase: (code: string, expectedPrice: number) => http.post<{ expiresAt: string; balanceAfter: number }>(`/lessons/subjects/${encodeURIComponent(code)}/purchase`, { expectedPrice }),
   outline: (code: string) => http.get<LessonOutline>(`/lessons/subjects/${encodeURIComponent(code)}`),
   lesson: (id: string) => http.get<Lesson>(`/lessons/${encodeURIComponent(id)}`),
   practice: (id: string) => http.get<LessonPractice>(`/lessons/${encodeURIComponent(id)}/practice`),

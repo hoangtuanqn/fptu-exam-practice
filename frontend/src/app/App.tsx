@@ -62,6 +62,7 @@ const routePages = {
   FlashcardSubjectsPage: () => import("@/features/flashcard/FlashcardSubjectsPage"),
   FlashcardSubjectPage: () => import("@/features/flashcard/FlashcardSubjectPage"),
   LessonOutlinePage: () => import("@/features/lesson/LessonOutlinePage"),
+  LessonHomePage: () => import("@/features/lesson/LessonHomePage"),
   LessonPage: () => import("@/features/lesson/LessonPage"),
   LessonPracticePage: () => import("@/features/lesson/LessonPracticePage"),
   MaterialsPage: () => import("@/features/materials/MaterialsPage"),
@@ -104,6 +105,7 @@ const FrequentPage = lazy(routePages.FrequentPage);
 const FlashcardSubjectsPage = lazy(routePages.FlashcardSubjectsPage);
 const FlashcardSubjectPage = lazy(routePages.FlashcardSubjectPage);
 const LessonOutlinePage = lazy(routePages.LessonOutlinePage);
+const LessonHomePage = lazy(routePages.LessonHomePage);
 const LessonPage = lazy(routePages.LessonPage);
 const LessonPracticePage = lazy(routePages.LessonPracticePage);
 const MaterialsPage = lazy(routePages.MaterialsPage);
@@ -219,7 +221,8 @@ export default function App() {
           <Route path="/learn/lessons/:id/practice" element={<LessonPracticePage />} />
           <Route path="/learn/lessons/:id/chapter-practice" element={<LessonPracticePage chapter />} />
         </Route>
-        {/* Hiểu Là Giải: danh sách bài công khai, đọc bài phải đăng nhập */}
+        {/* Bí Kíp FE: trang giới thiệu và danh sách bài công khai, đọc bài phải đăng nhập */}
+        <Route path="/learn" element={<LessonHomePage />} />
         <Route path="/learn/:code" element={<LessonOutlinePage />} />
         {/* Lịch sử thay đổi (Có gì mới) của web và tiện ích Chrome: công khai */}
         <Route path="/changelog" element={<ChangelogPage />} />
