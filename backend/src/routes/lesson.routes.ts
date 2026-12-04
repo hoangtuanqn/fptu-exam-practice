@@ -5,14 +5,14 @@ import { authenticate, identify } from "../middlewares/auth.middlewares";
 import { answerRevealLimiter, makeLimiter } from "../middlewares/rateLimit.middlewares";
 import { getValidated, validate } from "../middlewares/validate.middlewares";
 import { AppError } from "../rules/error";
-import { lessonFigureParam, lessonParam, lessonQuestionParam, type LessonFigureParam, type LessonParam, type LessonQuestionParam } from "../rules/requests/lesson.request";
+import { lessonFigureParam, lessonParam, lessonPurchaseBody, lessonQuestionParam, type LessonFigureParam, type LessonParam, type LessonPurchaseBody, type LessonQuestionParam } from "../rules/requests/lesson.request";
 import { subjectCodeParam, type SubjectCodeParam } from "../rules/requests/subject.request";
 import { ResponseClient } from "../rules/response";
 import { lessonService } from "../services/lesson.service";
 import { isValidExamFileSignature } from "../utils/exam-path";
 import { figureKey } from "../utils/lesson";
 
-// "Hiểu Là Giải": danh sách bài công khai; đọc bài và luyện câu phải đăng nhập (quyền Pro kiểm ở service)
+// "Bí Kíp FE": danh sách bài công khai; đọc bài và luyện câu phải đăng nhập (quyền mua theo môn kiểm ở service)
 const lessonRouter = Router();
 
 const PICTURE_HEADERS = { "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" };
@@ -42,6 +42,13 @@ lessonRouter.get("/:id/questions/:number/answer", authenticate, answerRevealLimi
 });
 
 lessonRouter.use(makeLimiter({ limit: 120 }));
+lessonRouter.get("/subjects", identify, async (req, res) => {
+  res.json(new ResponseClient({ data: await lessonService.subjects(req.user) }));
+});
+lessonRouter.post("/subjects/:code/purchase", authenticate, validate(subjectCodeParam, "params"), validate(lessonPurchaseBody, "body"), async (req, res) => {
+  const { code } = getValidated<SubjectCodeParam>(res, "params");
+  res.json(new ResponseClient({ data: await lessonService.purchase(req.user!.id, code, (req.body as LessonPurchaseBody).expectedPrice) }));
+});
 lessonRouter.get("/subjects/:code", identify, validate(subjectCodeParam, "params"), async (req, res) => {
   const { code } = getValidated<SubjectCodeParam>(res, "params");
   res.json(new ResponseClient({ data: await lessonService.outline(code, req.user) }));

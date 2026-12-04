@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { lettersOf, normalizeAnswer } from "./exam-answers";
-import { isProUser } from "./pro";
 
 export const FREE_LESSON_CHAPTER = 1;
+/** Lesson pass of one subject (1 credit = 1 VND). */
+export const LESSON_PASS = { price: 69_000, days: 180 } as const;
 /** Lesson practice lists, per question, the exams among this many newest FE exams of the subject. */
 export const PRACTICE_EXAM_COUNT = 20;
 export const FIGURE_FILE_RE = /^[a-z0-9-]+.webp$/;
@@ -31,8 +32,12 @@ export function parseLessonFile(text: string) {
 
 export const isAdmin = (user: unknown) => (user as { role?: string } | undefined)?.role === "ADMIN";
 
-/** Drafts: admin only. Published: chapter 1 for every member, the rest for Pro. */
-export const canOpenLesson = (lesson: { chapter: number; published: boolean }, user: unknown) =>
-  isAdmin(user) || (lesson.published && (lesson.chapter === FREE_LESSON_CHAPTER || isProUser(user)));
+/** Drafts: admin only. Published: chapter 1 for every member, the rest with a pass of the subject. */
+export const canOpenLesson = (lesson: { chapter: number; published: boolean }, user: unknown, hasPass: boolean) =>
+  isAdmin(user) || (lesson.published && (lesson.chapter === FREE_LESSON_CHAPTER || hasPass));
+
+/** Buying while the pass is still active adds to its end date. */
+export const passExpiry = (current: Date | null | undefined, now = new Date()) =>
+  new Date(Math.max(current?.getTime() ?? 0, now.getTime()) + LESSON_PASS.days * 86_400_000);
 
 export const answerLetters = (answer: string) => lettersOf(normalizeAnswer(answer));

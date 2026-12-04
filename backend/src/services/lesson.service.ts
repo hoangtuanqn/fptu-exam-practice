@@ -1,18 +1,29 @@
 import { env } from "../configs/env";
+import { prisma } from "../configs/prisma";
 import { FLASHCARD_URL_TTL_MS } from "../constants/flashcard";
 import { lessonRepository } from "../repositories/lesson.repository";
+import { userRepository } from "../repositories/user.repository";
 import { AppError } from "../rules/error";
 import { signExamFile } from "../utils/exam-path";
-import { answerLetters, canOpenLesson, figureKey, isAdmin, PRACTICE_EXAM_COUNT, withFigureUrls } from "../utils/lesson";
+import { answerLetters, canOpenLesson, figureKey, isAdmin, LESSON_PASS, passExpiry, PRACTICE_EXAM_COUNT, withFigureUrls } from "../utils/lesson";
 import { examsAsking } from "../utils/lesson-practice";
+import { userCache } from "../utils/user-cache";
+import { walletService } from "./wallet.service";
 
 type Lesson = NonNullable<Awaited<ReturnType<typeof lessonRepository.byId>>>;
+
+/** End date of the viewer's pass while it is still running, else null. */
+async function activePass(user: unknown, subjectCode: string) {
+  const id = (user as { id?: string } | undefined)?.id;
+  const end = id ? await lessonRepository.passEnd(prisma, id, subjectCode) : null;
+  return end && end > new Date() ? end : null;
+}
 
 /** The lesson this person may read. */
 async function open(id: string, user: unknown) {
   const lesson = await lessonRepository.byId(id);
   if (!lesson || (!lesson.published && !isAdmin(user))) throw AppError.notFound("Không tìm thấy bài học");
-  if (!canOpenLesson(lesson, user)) throw AppError.forbidden("Phần này dành cho gói Pro. Chương 1 học miễn phí.");
+  if (!canOpenLesson(lesson, user, !!(await activePass(user, lesson.subjectCode)))) throw AppError.forbidden("Bạn cần mở khoá Bí Kíp FE của môn này. Chương 1 học thử miễn phí.");
   return lesson;
 }
 
@@ -25,20 +36,46 @@ async function nextId(lesson: Lesson, user: unknown) {
 }
 
 export const lessonService = {
+  /** Landing page: subjects that have lessons, and the viewer's running passes. */
+  async subjects(user: unknown) {
+    const subjects = await lessonRepository.subjects(isAdmin(user));
+    return {
+      ...LESSON_PASS,
+      subjects: await Promise.all(subjects.map(async (s) => ({ ...s, expiresAt: await activePass(user, s.code) }))),
+    };
+  },
+
+  /** Pay from the wallet. The user row is locked first, so two purchases run one after the other. */
+  async purchase(userId: string, codeRaw: string, expectedPrice: number) {
+    const code = codeRaw.toUpperCase();
+    if (!(await lessonRepository.hasPublished(code))) throw new AppError("Môn này chưa mở bán");
+    if (expectedPrice !== LESSON_PASS.price) throw AppError.conflict("Giá vừa thay đổi, vui lòng tải lại trang");
+    const result = await prisma.$transaction(async (tx) => {
+      await userRepository.incrementBalance(tx, userId, 0);
+      const entry = await walletService.charge(tx, { userId, amount: LESSON_PASS.price, type: "LESSON_CHARGE", note: `Mở khoá Bí Kíp FE môn ${code} ${LESSON_PASS.days} ngày` });
+      const expiresAt = passExpiry(await lessonRepository.passEnd(tx, userId, code));
+      await lessonRepository.savePass(tx, userId, code, expiresAt);
+      return { expiresAt, balanceAfter: entry.balanceAfter };
+    });
+    userCache.invalidate(userId); // the balance changed
+    return result;
+  },
+
   /** Public outline of a subject: chapters, lessons and which ones this viewer cannot open. */
   async outline(codeRaw: string, user: unknown) {
     const code = codeRaw.toUpperCase();
-    const [lessons, titles] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code)]);
+    const [lessons, titles, expiresAt, forSale] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code), activePass(user, code), lessonRepository.hasPublished(code)]);
     const titleOf = new Map(titles.map((t) => [t.number, t.title]));
     const numbers = [...new Set(lessons.map((l) => l.chapter))].sort((a, b) => (a || Infinity) - (b || Infinity));
     return {
       subject: code,
+      pass: { ...LESSON_PASS, expiresAt, forSale },
       chapters: numbers.map((number) => ({
         number,
         title: titleOf.get(number) ?? "Khác",
         lessons: lessons
           .filter((l) => l.chapter === number)
-          .map((l) => ({ id: l.id, title: l.title, questionCount: l._count.questions, locked: !canOpenLesson(l, user), draft: !l.published })),
+          .map((l) => ({ id: l.id, title: l.title, questionCount: l._count.questions, locked: !canOpenLesson(l, user, !!expiresAt), draft: !l.published })),
       })),
     };
   },

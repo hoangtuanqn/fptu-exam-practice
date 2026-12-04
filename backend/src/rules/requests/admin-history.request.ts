@@ -27,6 +27,7 @@ export const listWalletQuery = paginationQuery.extend({
       "COURSERA_CHARGE",
       "COURSERA_REFUND",
       "PLAN_CHARGE",
+      "LESSON_CHARGE",
       "CHECKIN_REWARD",
       "CREDIT_EXPIRED",
     ])

@@ -74,7 +74,7 @@ rootRouter.use("/flashcards", flashcardRouter); // flashcard theo môn (xem th�
 rootRouter.use("/grades", gradeRouter);
 rootRouter.use("/materials", materialRouter); // phân tích slide (Pro)
 rootRouter.use("/attempts", attemptRouter);
-rootRouter.use("/lessons", lessonRouter); // bài học theo chương (Hiểu Là Giải)
+rootRouter.use("/lessons", lessonRouter); // bài học theo chương (Bí Kíp FE)
 rootRouter.use("/review", reviewRouter);
 rootRouter.use("/reviews", fsrsReviewRouter); // lịch ôn FSRS (khác /review là Sổ câu sai Leitner)
 rootRouter.use("/study", studyRouter);
