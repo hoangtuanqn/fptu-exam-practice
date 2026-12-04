@@ -10,6 +10,7 @@ description: Import normalized exam folders (tool-normalize-practice-fepass/fufl
 - Import FE, RE and TE exams. **Never import quiz exams.** PE exams are not imported by this job either.
 - Titles must match the existing ones: `<CODE> - <TERM> - [variant] - FE|RE|TE<n>`, term `SP|SU|FA` + 2 digits (`SUM23` -> `SU23`, `2ndFE` -> `RE`), subject code spelled as existing titles spell it.
 - Source: `../tool-normalize-practice-fepass/fufluex_output/<subject>/<exam>/images/Q<n>.webp`.
+- A missing `Q<n>` is filled with a bank question of the same subject (copy of the bank picture, no link, no answer); only when the bank has too few is the rest renumbered. The script does both; report every `FILLED` and `RENUMBERED` line.
 - Local database only. Production only when the owner asks in that message (`push:exams`).
 - Importing never joins the question bank (see `bank-merge`).
 
@@ -26,7 +27,7 @@ Run in `backend/`, MySQL already started by the owner.
 
 - Counting missing exams by folder name only: exams already imported under another name (`SWR302 - 2ndFE - SUM23` = `SWR302 - SU23 - 2ndFE`) were reported as missing. Compare picture hashes too; the script does.
 - Comparing pictures only with the database: two new folders with the same exam were both imported (`SPM401 - SU23 - FE` / `- H1 - FE`). The script now compares them with each other too.
-- Trusting the preview count: an exam with a missing picture (`Q<n>.webp` gap) passes the preview and fails on `--apply`. Report every `FAILED` line with its missing numbers; never renumber or fill a gap yourself.
+- Trusting the preview count: an exam with a missing picture (`Q<n>.webp` gap) passes the preview and fails on `--apply`. Gaps are filled by the script (see above); report any `FAILED` line.
 - Listing the quiz exam among the exams to import.
 - Reporting a count before checking names against the standard format.
 - `_Done` in a subject folder name does not mean the exams are in the database.
