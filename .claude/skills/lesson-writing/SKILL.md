@@ -38,6 +38,13 @@ Body, in this order:
 5. Exam notes as quotes: `> 🎯 Đề hỏi ... → ..., vì ...` and `> ⚠️ Bẫy: ...`.
 6. `## Tóm tắt`: table `| Khái niệm | Ý chính |`.
 
+## Decisions from the owner and past runs
+- Chapter titles are in **English, as on the title page of the chapter's slides**. Empty titles leave blank headings on `/learn`: check them after loading.
+- Syllabus chapter numbers can differ from slide deck numbers (another textbook edition): map them first and say which deck feeds which chapter.
+- Parallel agents need their own temp folder each: shared names get overwritten.
+- When the slides are vector drawings `figures.py` finds nothing: render a cropped page region and look at it.
+- Broken questions found while writing: see the `question-fix` skill.
+
 ## Quality bar (each rule comes from a real failure)
 - Vietnamese, short sentences. English term in **bold** and **explained the first time it appears**. Using a term (stack, driver, cache, i-node, page fault, mutex) before explaining it was the most common failure.
 - Never shorten. Split walls of text into short paragraphs, lists and tables.
