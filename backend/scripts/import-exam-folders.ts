@@ -5,6 +5,7 @@
  *   npm run import:exam-folders -- <root> --apply   import
  *
  * Same code path as the admin upload; an existing title is never overwritten and nothing joins the question bank.
+ * A missing Q<n> is filled with a copy of a bank picture of the same subject; with too few, the rest is renumbered.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
@@ -13,13 +14,41 @@ import { prisma } from "../src/configs/prisma";
 import { storage } from "../src/configs/storage";
 import { uploadExamBody } from "../src/rules/requests/exam-upload.request";
 import { adminExamUploadService } from "../src/services/admin.exam-upload.service";
+import { hammingWithin, hashQuestionImage, toWords } from "../src/utils/question-hash";
 import { examTitleOf, isSkippedExam } from "./lib/exam-folder-name";
+import { fillGaps } from "./lib/exam-gaps";
 
 const md5 = (data: Buffer) => createHash("md5").update(data).digest("hex");
 const keyOf = (title: string) => title.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const dirsOf = async (dir: string) => (await fs.readdir(dir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
 // Pictures already in the system under another title: same exam, do not import twice
 const SAME_EXAM_RATIO = 0.9;
+
+// Picture fingerprints this close may be the same question: never put one in an exam twice (wide on purpose)
+const SAME_QUESTION_BITS = 160;
+
+const wordsOf = async (data: Buffer) => {
+  const hash = await hashQuestionImage(data);
+  return hash && toWords(hash);
+};
+
+/** Up to `count` bank pictures of the subject that look like none of the exam's own pictures; the order is fixed per title. */
+async function bankFillers(code: string, title: string, own: Buffer[], count: number) {
+  const rows = await prisma.bankQuestion.findMany({ where: { subjectCode: code, status: "OK", answer: { not: "" } }, select: { id: true, imagePath: true } });
+  const seed = (id: number) => md5(Buffer.from(`${title}/${id}`));
+  rows.sort((a, b) => seed(a.id).localeCompare(seed(b.id)));
+  const taken = (await Promise.all(own.map(wordsOf))).filter((w) => w !== null);
+  const picked: { id: number; data: Buffer }[] = [];
+  for (const row of rows) {
+    if (picked.length === count) break;
+    const data = await storage.read(row.imagePath).catch(() => null);
+    const words = data && (await wordsOf(data));
+    if (!words || taken.some((t) => hammingWithin(t, words, SAME_QUESTION_BITS) <= SAME_QUESTION_BITS)) continue;
+    taken.push(words);
+    picked.push({ id: row.id, data: data! });
+  }
+  return picked;
+}
 
 type Item = { folder: string; title: string; code: string; files: string[]; hashes: string[] };
 
@@ -100,7 +129,10 @@ async function main() {
   for (const t of fresh) {
     try {
       const body = uploadExamBody.parse({ title: t.title, subjectCode: t.code, kind: "FE" });
-      const files = await Promise.all(t.files.map(async (f) => ({ originalname: path.basename(f), buffer: await fs.readFile(f) })));
+      const own = await Promise.all(t.files.map(async (f) => ({ originalname: path.basename(f), buffer: await fs.readFile(f) })));
+      const { files, filled, renumbered } = await fillGaps(own, (n) => bankFillers(body.subjectCode, t.title, own.map((f) => f.buffer), n));
+      if (filled.length) console.log(`FILLED ${t.title}: ${filled.map((f) => `Q${f.number}=bank ${f.id}`).join(", ")}`);
+      if (renumbered) console.log(`RENUMBERED ${t.title}: not enough bank questions, now ${files.length} q`);
       await adminExamUploadService.create(admin.id, body, files);
       done++;
     } catch (err) {
