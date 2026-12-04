@@ -49,6 +49,7 @@ export const TRANSACTION_LABEL: Record<TransactionType, string> = {
   COURSERA_CHARGE: "Đặt đơn Coursera",
   COURSERA_REFUND: "Hoàn phí Coursera",
   PLAN_CHARGE: "Mua gói Pro",
+  LESSON_CHARGE: "Mở khoá Bí Kíp FE",
   CHECKIN_REWARD: "Thưởng điểm danh",
   CREDIT_EXPIRED: "Credit hết hạn",
 };

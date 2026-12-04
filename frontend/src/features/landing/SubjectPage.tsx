@@ -43,7 +43,7 @@ export default function SubjectPage() {
           </Link>
           {!!lessons.data?.chapters.length && (
             <Link to={`/learn/${subject.code.toLowerCase()}`} className={buttonClass({ variant: "tonal" })}>
-              <BookOpen size={16} /> Hiểu Là Giải
+              <BookOpen size={16} /> Bí Kíp FE
             </Link>
           )}
         </div>
