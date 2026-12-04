@@ -21,12 +21,13 @@ export interface ExamFocus {
   onSubmit: () => void;
   onReset: () => void;
   onShowResult: () => void;
+  exitTo?: string; // nút thoát dẫn về đâu (mặc định trang chủ)
 }
 
-export function ExitButton({ onHome }: Pick<ExamFocus, "onHome">) {
+export function ExitButton({ onHome, exitTo = "/" }: Pick<ExamFocus, "onHome" | "exitTo">) {
   return (
     <Link
-      to="/"
+      to={exitTo}
       aria-label="Thoát bài làm"
       title="Thoát bài làm"
       className="panel-q-tool shrink-0"

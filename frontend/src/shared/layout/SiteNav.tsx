@@ -8,6 +8,7 @@ const LINKS = [
   { to: "/kho-de", text: "Kho đề", icon: NAV_ICON.library },
   { to: "/flashcard", text: "Flashcard", icon: NAV_ICON.flashcard },
   { to: "/account/coursera", text: "Coursera", icon: NAV_ICON.coursera },
+  { to: "/learn", text: "Bí Kíp FE", icon: NAV_ICON.exam },
   { to: "/pro", text: "Gói Pro", icon: NAV_ICON.pro },
 ];
 

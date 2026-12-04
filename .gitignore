@@ -22,3 +22,6 @@ flm-syllabus-*.json
 _workspace/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# lesson content (Pro, kept out of the public repo)
+backend/content/lessons/

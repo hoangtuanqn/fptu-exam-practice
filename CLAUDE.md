@@ -35,6 +35,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 | `architecture-rules` | new module/endpoint/feature folder, changes across layers, API shape changes, AI/external calls, money flows |
 | `marketing-psychology` | designing upsell, pricing, deposit or onboarding prompts. Project rules win over it: only real scarcity, no fake counters, always dismissible, never on exam screens while the timer runs |
 | `bank-resolve` | the owner asks to re-solve bank answers subject by subject with the curriculum ("giải lại đề"), or to list doubtful answers |
+| `lesson-writing` | writing or revising "Bí Kíp FE" lessons ("soạn bài", "viết bài giảng"), adding a subject, or checking lessons are understandable |
 | `changelog-entry` | a user-visible feature ships |
 | `deploy-checklist` | the user asks to deploy or import data on the VPS |
 

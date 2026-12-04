@@ -2,7 +2,7 @@
 @layer components {
   /* ---- Header công khai. Các bậc bề rộng (không mục nào được xuống dòng hay đè nhau):
      < 600 (compact): logo + nút biểu tượng, điều hướng nằm ở BottomNav.
-     600-1279: logo (+ tên sản phẩm từ 840) + nút menu gom điều hướng + tìm kiếm dạng biểu tượng + tài khoản.
+     600-1279: logo (+ tên sản phẩm từ 840; ẩn ở 1280-1535 vì hàng điều hướng chiếm chỗ) + nút menu gom điều hướng + tìm kiếm dạng biểu tượng + tài khoản.
      >= 1280 (xl): đủ hàng điều hướng và ô tìm kiếm. ---- */
   .site-header {
     @apply sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-outline-variant bg-surface/90 px-2 backdrop-blur sm:px-4;
@@ -12,7 +12,7 @@
   }
   /* Tên sản phẩm cạnh logo: chỉ hiện khi đủ chỗ, không bao giờ xuống dòng */
   .site-header-product {
-    @apply hidden min-w-0 items-center gap-3 truncate whitespace-nowrap text-base font-semibold tracking-tight text-on-surface expanded:flex;
+    @apply hidden min-w-0 items-center gap-3 truncate whitespace-nowrap text-base font-semibold tracking-tight text-on-surface expanded:flex xl:max-2xl:hidden;
   }
   .site-header-actions {
     @apply flex shrink-0 items-center gap-1 sm:gap-2;
@@ -23,7 +23,7 @@
   }
   /* Mục điều hướng trên hàng header: một dòng, không co; mục đang mở tô nền secondary-container */
   .site-nav-link {
-    @apply inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-on-surface-variant hover:text-on-surface 2xl:px-4;
+    @apply inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-on-surface-variant hover:text-on-surface 2xl:gap-2 2xl:px-4;
     @apply aria-[current=page]:bg-secondary-container aria-[current=page]:text-on-secondary-container;
   }
   /* Chip lọc M3 (lọc theo kỳ...): cao 32dp, vùng chạm 44dp nhờ phần mở rộng vô hình; đang chọn (aria-selected/aria-pressed) tô secondary-container.

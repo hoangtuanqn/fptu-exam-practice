@@ -27,6 +27,7 @@ export const WALLET_NOTICE: Record<TransactionType, Spec> = {
   EXPLAIN_CHARGE: { level: "info", title: paid("phí xem lời giải") },
   PE_CHARGE: { level: "info", title: paid("phí tải đề PE") },
   PLAN_CHARGE: { level: "info", title: paid("mua gói Pro") },
+  LESSON_CHARGE: { level: "info", title: paid("mở khoá Bí Kíp FE") },
   COURSERA_CHARGE: { level: "info", title: paid("cho đơn Coursera") },
   CRAWL_REFUND: { level: "warning", title: back("do lấy đề không thành công") },
   EXPLAIN_REFUND: { level: "warning", title: back("phí xem lời giải") },

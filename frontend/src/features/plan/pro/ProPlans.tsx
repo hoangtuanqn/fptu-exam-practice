@@ -94,7 +94,7 @@ export function ProPlans({ plan, promo, label, newExpiry, onBuy }: Props) {
             </button>
           </GlossCard>
         </div>
-        <p className="md-body-small mt-4 text-center text-on-surface-variant">Ôn lâu hơn {s.days} ngày thì Pro rẻ hơn mỗi ngày. Thiếu credit thì nạp thêm, xong quay lại mua ngay.</p>
+        <p className="md-body-small mt-4 text-center text-on-surface-variant">Ôn lâu hơn {s.days} ngày thì Pro rẻ hơn mỗi ngày. Thiếu credit thì nạp thêm, xong quay lại mua ngay. Bài học Bí Kíp FE bán riêng theo môn, không nằm trong gói Pro.</p>
       </Reveal>
     </section>
   );

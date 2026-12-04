@@ -62,6 +62,7 @@ model User {
   peDownloads        PeDownload[]
   dailyCheckIns      DailyCheckIn[]
   planPurchases      PlanPurchase[]
+  subjectPasses      SubjectPass[]
   promptEvents       PromptEvent[]
   proTickets         ProTicket[]
   reviewItems        ReviewItem[]
@@ -240,6 +241,7 @@ enum TransactionType {
   CREDIT_EXPIRED // credit nhan tu giftcode co han da het han ma chua dung
   COURSERA_CHARGE // coursera order payment
   COURSERA_REFUND // cancelled or rejected coursera order
+  LESSON_CHARGE // lesson pass of one subject
 }
 
 // Sá»• cĂ¡i vĂ­: má»—i láº§n sá»‘ dÆ° Ä‘á»•i lĂ  má»™t dĂ²ng (amount Ă¢m = trá»« tiá»n)
@@ -382,6 +384,7 @@ model BankQuestion {
 
   questions ExamQuestion[]
   mergeLog  BankMergeLog[]
+  lesson    LessonQuestion?
 
   @@unique([subjectCode, matchKey])
   @@map("bank_questions")
@@ -1668,4 +1671,46 @@ model UserBadge {
 
   @@unique([userId, badgeKey])
   @@map("user_badges")
+}
+
+// One short lesson of a subject chapter; the markdown comes from backend/content/lessons (npm run lessons)
+model Lesson {
+  id          String  @id @default(uuid(7)) @db.Char(36)
+  subjectCode String  @map("subject_code") @db.VarChar(20)
+  chapter     Int
+  slug        String  @db.VarChar(80)
+  position    Int
+  title       String  @db.VarChar(200)
+  content     String  @db.MediumText
+  published   Boolean @default(false)
+
+  questions LessonQuestion[]
+
+  @@unique([subjectCode, chapter, slug])
+  @@map("lessons")
+}
+
+// A bank question belongs to at most one lesson
+model LessonQuestion {
+  bankQuestionId Int @id @map("bank_question_id")
+  lessonId       String  @map("lesson_id") @db.Char(36)
+  position       Int
+  graded         Boolean @default(true) // false: the answer is still being checked
+
+  lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  bankQuestion BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("lesson_questions")
+}
+
+// One paid lesson pass per user and subject; buying again moves expiresAt forward
+model SubjectPass {
+  userId      String   @map("user_id") @db.Char(36)
+  subjectCode String   @map("subject_code") @db.VarChar(20)
+  expiresAt   DateTime @map("expires_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectCode])
+  @@map("subject_passes")
 }

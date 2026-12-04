@@ -61,6 +61,10 @@ const routePages = {
   FrequentPage: () => import("@/features/frequent/FrequentPage"),
   FlashcardSubjectsPage: () => import("@/features/flashcard/FlashcardSubjectsPage"),
   FlashcardSubjectPage: () => import("@/features/flashcard/FlashcardSubjectPage"),
+  LessonOutlinePage: () => import("@/features/lesson/LessonOutlinePage"),
+  LessonHomePage: () => import("@/features/lesson/LessonHomePage"),
+  LessonPage: () => import("@/features/lesson/LessonPage"),
+  LessonPracticePage: () => import("@/features/lesson/LessonPracticePage"),
   MaterialsPage: () => import("@/features/materials/MaterialsPage"),
   MaterialResultPage: () => import("@/features/materials/MaterialResultPage"),
   ReviewPracticePage: () => import("@/features/review/ReviewPracticePage"),
@@ -100,6 +104,10 @@ const PublicCatalogPage = lazy(routePages.PublicCatalogPage);
 const FrequentPage = lazy(routePages.FrequentPage);
 const FlashcardSubjectsPage = lazy(routePages.FlashcardSubjectsPage);
 const FlashcardSubjectPage = lazy(routePages.FlashcardSubjectPage);
+const LessonOutlinePage = lazy(routePages.LessonOutlinePage);
+const LessonHomePage = lazy(routePages.LessonHomePage);
+const LessonPage = lazy(routePages.LessonPage);
+const LessonPracticePage = lazy(routePages.LessonPracticePage);
 const MaterialsPage = lazy(routePages.MaterialsPage);
 const MaterialResultPage = lazy(routePages.MaterialResultPage);
 const ReviewPracticePage = lazy(routePages.ReviewPracticePage);
@@ -138,6 +146,7 @@ const ACCOUNT_NAV: NavItem[] = [
   { to: "/account/transactions", label: "Lịch sử giao dịch", icon: NAV_ICON.transactions, group: "Ví và Pro" },
   { to: "/account/giftcode", label: "Mã quà tặng", icon: NAV_ICON.giftcode, group: "Ưu đãi" },
   { to: "/account/referral", label: "Giới thiệu bạn bè", icon: NAV_ICON.referral, group: "Ưu đãi" },
+  { to: "/learn", label: "Bí Kíp FE", icon: NAV_ICON.exam, group: "Dịch vụ" },
   { to: "/account/coursera", label: "Đặt đơn Coursera", icon: NAV_ICON.coursera, group: "Dịch vụ" },
   { to: "/account/badges", label: "Huy hiệu", icon: NAV_ICON.badges, group: "Tài khoản" },
   { to: "/account/profile", label: "Hồ sơ", icon: NAV_ICON.profile, group: "Tài khoản" },
@@ -209,7 +218,13 @@ export default function App() {
         <Route path="/flashcard" element={<FlashcardSubjectsPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/flashcard/:code" element={<FlashcardSubjectPage />} />
+          <Route path="/learn/lessons/:id" element={<LessonPage />} />
+          <Route path="/learn/lessons/:id/practice" element={<LessonPracticePage />} />
+          <Route path="/learn/lessons/:id/chapter-practice" element={<LessonPracticePage chapter />} />
         </Route>
+        {/* Bí Kíp FE: trang giới thiệu và danh sách bài công khai, đọc bài phải đăng nhập */}
+        <Route path="/learn" element={<LessonHomePage />} />
+        <Route path="/learn/:code" element={<LessonOutlinePage />} />
         {/* Lịch sử thay đổi (Có gì mới) của web và tiện ích Chrome: công khai */}
         <Route path="/changelog" element={<ChangelogPage />} />
 

@@ -12,6 +12,7 @@ const linkClass = "md-motion hover:text-primary hover:underline";
 const PRODUCT_LINKS = [
   { to: "/kho-de", label: "Kho đề" },
   { to: "/features", label: "Tính năng" },
+  { to: "/learn", label: "Bí Kíp FE" },
   { to: "/pro", label: "Gói Pro" },
   { to: "/changelog", label: `Có gì mới (v${APP_VERSION})` },
 ];

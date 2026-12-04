@@ -8,6 +8,7 @@ import { buttonClass } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Loading } from "@/shared/ui/Feedback";
 import { PublicExamList } from "@/features/exam-store/PublicExamList";
+import { lessonApi } from "@/features/lesson/lesson.api";
 import { subjectApi } from "@/features/subject/subject.api";
 import NotFoundPage from "@/app/NotFoundPage";
 import { vnd } from "@/features/plan/pro/money";
@@ -19,6 +20,7 @@ export default function SubjectPage() {
   const subject = SUBJECTS.find((s) => s.code.toLowerCase() === code.toLowerCase());
   const prices = usePlanPrices();
   const info = useApi(() => (subject ? subjectApi.info(subject.code) : Promise.reject(new Error("no subject"))), [subject?.code]);
+  const lessons = useApi(() => (subject ? lessonApi.outline(subject.code) : Promise.reject(new Error("no subject"))), [subject?.code]);
   if (!subject) return <NotFoundPage />;
   const d = info.data;
 
@@ -39,6 +41,11 @@ export default function SubjectPage() {
           <Link to={`/flashcard/${subject.code.toLowerCase()}`} className={buttonClass({ variant: "outlined" })}>
             <SquareStack size={16} /> Ôn bằng flashcard
           </Link>
+          {!!lessons.data?.chapters.length && (
+            <Link to={`/learn/${subject.code.toLowerCase()}`} className={buttonClass({ variant: "tonal" })}>
+              <BookOpen size={16} /> Bí Kíp FE
+            </Link>
+          )}
         </div>
 
         <section className="mt-10 grid gap-4 sm:grid-cols-3" aria-label="Bạn nhận được gì">

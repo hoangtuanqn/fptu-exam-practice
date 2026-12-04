@@ -28,6 +28,10 @@ export const PUBLIC_PAGES: Record<string, PageSeo> = {
     description: "Xem danh sách đề thi FE của từng môn FPTU theo kỳ. Đăng ký miễn phí rồi mở đề ra luyện, có đáp án AI và chấm điểm thang 10.",
     index: true,
   },
+  "/learn": {
+    title: "Bí Kíp FE: học thuộc một cách thông minh",
+    description: "Bài học soạn theo đề thi FE: đề hỏi gì học cái đó, học xong luyện ngay. Học thử chương 1 miễn phí.",
+  },
   "/pro": {
     title: "Gói Pro trọn kỳ, không giới hạn lượt",
     description: "Trả một lần dùng cả kỳ. Không giới hạn lượt lấy đề và giải thích AI.",
@@ -149,6 +153,10 @@ export const PATTERN_PAGES: { test: RegExp; seo: PageSeo }[] = [
   { test: /^\/exam\/[^/]+\/trial$/, seo: { title: "Đề đang khoá", description: "Mở khoá đề này hoặc nâng cấp Pro để xem và làm bài." } },
   { test: /^\/exam\/[^/]+\/view$/, seo: { title: "Xem đề thi FE", description: "Xem cả đề thi FE kèm đáp án và chủ đề từng câu, lưu câu để xem lại." } },
   { test: /^\/flashcard\/[^/]+$/, seo: { title: "Flashcard theo môn", description: "Xem lần lượt từng câu hỏi của môn, bấm hiện đáp án để tự kiểm tra, phím mũi tên để chuyển câu." } },
+  { test: /^\/learn\/lessons\/[^/]+\/chapter-practice$/, seo: { title: "Luyện đề cả chương", description: "Luyện mọi câu của các phần trong một chương." } },
+  { test: /^\/learn\/lessons\/[^/]+\/practice$/, seo: { title: "Luyện đề theo phần", description: "Luyện mọi câu của một phần bài học, xem đề nào đã ra câu đó." } },
+  { test: /^\/learn\/lessons\/[^/]+$/, seo: { title: "Bài học Bí Kíp FE", description: "Đọc bài rồi luyện đúng các câu của phần đó." } },
+  { test: /^\/learn\/[^/]+$/, seo: { title: "Bí Kíp FE: học theo bài rồi làm đề", description: "Bài học theo chương, dạy đúng kiến thức đề FE hỏi, đọc xong luyện ngay." } },
   { test: /^\/deposit\/[^/]+$/, seo: { title: "Thanh toán nạp credit", description: "Quét mã QR để chuyển khoản cho lệnh nạp credit này." } },
   { test: /^\/account\/attempts\/[^/]+$/, seo: { title: "Chi tiết lần làm bài", description: "Xem lại từng câu, đáp án đã chọn và điểm của lần làm bài này." } },
   { test: /^\/attempts\/[^/]+\/review$/, seo: { title: "Xem lại bài đã làm", description: "Xem lại đề cùng đáp án bạn đã chọn trong lần làm bài này." } },

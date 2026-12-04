@@ -21,6 +21,7 @@ const components: Components = {
   h1: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h3>,
   h2: ({ children }) => <h3 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h3>,
   h3: ({ children }) => <h4 className="mb-1.5 mt-3 text-sm font-semibold uppercase tracking-wide text-slate-500 first:mt-0">{children}</h4>,
+  h4: ({ children }) => <h5 className="mb-1 mt-3 font-semibold text-slate-900 first:mt-0">{children}</h5>,
   ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
   ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
   li: ({ children }) => <li className="pl-0.5">{children}</li>,
@@ -60,11 +61,22 @@ const components: Components = {
   },
 };
 
+// Bài học: ảnh là hình trong giáo trình, chú thích lấy từ alt (span vì ảnh markdown nằm trong <p>)
+const withFigures: Components = {
+  ...components,
+  img: ({ src, alt }) => (
+    <span className="my-4 block text-center">
+      <img src={src} alt={alt ?? ""} loading="lazy" className="mx-auto h-auto max-h-96 w-auto max-w-full rounded border border-slate-200 bg-white p-2" />
+      {alt && <span className="mt-2 block text-sm italic text-slate-500">{alt}</span>}
+    </span>
+  ),
+};
+
 // Hiển thị nội dung markdown an toàn (không cho HTML thô). Dùng cho lời giải thích của AI.
-export function Markdown({ children }: { children: string }) {
+export function Markdown({ children, figures }: { children: string; figures?: boolean }) {
   return (
     <div className="text-sm leading-relaxed text-slate-700">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={figures ? withFigures : components}>{children}</ReactMarkdown>
     </div>
   );
 }

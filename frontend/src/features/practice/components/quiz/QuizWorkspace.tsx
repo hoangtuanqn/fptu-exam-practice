@@ -68,7 +68,7 @@ export function QuizWorkspace({ quiz, zoomOpen, onZoomChange, onSubmit, readOnly
   const question = quiz.questions[quiz.current];
   // Flashcard: đáp án còn đang tải thì chưa coi là đã hiện
   const flashcard = flashcardState && { ...flashcardState, shown: flashcardState.shown && !!question && (question.correct.length > 0 || !hasAnswer(question)) };
-  const exit = focus && <ExitButton onHome={focus.onHome} />;
+  const exit = focus && <ExitButton onHome={focus.onHome} exitTo={focus.exitTo} />;
   const actions = focus && <ExamActions focus={focus} />;
   // Đề xem thử: đứng ở ô khoá (sau các câu đã mở) thì hiện thẻ mời mở khoá thay cho câu hỏi
   if (!question && quiz.trialLocked > 0 && quiz.current < quiz.slots && quiz.examId) {
