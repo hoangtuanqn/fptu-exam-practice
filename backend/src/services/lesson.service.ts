@@ -56,7 +56,8 @@ export const lessonService = {
       const expiresAt = passExpiry(await lessonRepository.passEnd(tx, userId, code));
       await lessonRepository.savePass(tx, userId, code, expiresAt);
       return { expiresAt, balanceAfter: entry.balanceAfter };
-    });
+      // ReadCommitted: after waiting for the lock, see the pass the other purchase just saved (not the old snapshot)
+    }, { isolationLevel: "ReadCommitted" });
     userCache.invalidate(userId); // the balance changed
     return result;
   },
