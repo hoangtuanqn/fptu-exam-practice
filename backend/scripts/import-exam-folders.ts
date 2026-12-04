@@ -80,7 +80,11 @@ async function main() {
     const shared = new Map<string, number>();
     for (const h of t.hashes) for (const title of owners.get(h) ?? []) shared.set(title, (shared.get(title) ?? 0) + 1);
     const top = [...shared].sort((a, b) => b[1] - a[1])[0];
-    if (!top || top[1] < t.hashes.length * SAME_EXAM_RATIO) return true;
+    if (!top || top[1] < t.hashes.length * SAME_EXAM_RATIO) {
+      // Later folders are compared with this one too: two new folders can hold the same exam
+      for (const h of t.hashes) owners.set(h, (owners.get(h) ?? new Set()).add(t.title));
+      return true;
+    }
     skipped.push(`${t.folder}: ${top[1]}/${t.hashes.length} pictures already in "${top[0]}"`);
     return false;
   });

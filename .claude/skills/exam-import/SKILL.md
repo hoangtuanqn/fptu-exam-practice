@@ -25,6 +25,8 @@ Run in `backend/`, MySQL already started by the owner.
 ## Mistakes already made (do not repeat)
 
 - Counting missing exams by folder name only: exams already imported under another name (`SWR302 - 2ndFE - SUM23` = `SWR302 - SU23 - 2ndFE`) were reported as missing. Compare picture hashes too; the script does.
+- Comparing pictures only with the database: two new folders with the same exam were both imported (`SPM401 - SU23 - FE` / `- H1 - FE`). The script now compares them with each other too.
+- Trusting the preview count: an exam with a missing picture (`Q<n>.webp` gap) passes the preview and fails on `--apply`. Report every `FAILED` line with its missing numbers; never renumber or fill a gap yourself.
 - Listing the quiz exam among the exams to import.
 - Reporting a count before checking names against the standard format.
 - `_Done` in a subject folder name does not mean the exams are in the database.
