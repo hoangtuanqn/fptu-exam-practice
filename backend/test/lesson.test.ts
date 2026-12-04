@@ -33,7 +33,7 @@ describe("lesson", () => {
   });
 
   it("turns slide: picture references into links", () => {
-    const out = withFigureUrls("![Figure 1-1.](slide:ch01-p03.png) ![x](slide:../a.png)", (file) => `https://x/${file}`);
-    assert.equal(out, "![Figure 1-1.](https://x/ch01-p03.png) ![x](slide:../a.png)");
+    const out = withFigureUrls("![Figure 1-1.](slide:ch01-p03.webp) ![x](slide:../a.webp)", (file) => `https://x/${file}`);
+    assert.equal(out, "![Figure 1-1.](https://x/ch01-p03.webp) ![x](slide:../a.webp)");
   });
 });

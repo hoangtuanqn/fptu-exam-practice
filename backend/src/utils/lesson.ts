@@ -5,11 +5,11 @@ import { isProUser } from "./pro";
 export const FREE_LESSON_CHAPTER = 1;
 /** Lesson practice lists, per question, the exams among this many newest FE exams of the subject. */
 export const PRACTICE_EXAM_COUNT = 20;
-export const FIGURE_FILE_RE = /^[a-z0-9-]+\.png$/;
+export const FIGURE_FILE_RE = /^[a-z0-9-]+.webp$/;
 export const figureKey = (subjectCode: string, file: string) => `lessons/${subjectCode}/${file}`;
 
-/** Lesson markdown writes a slide picture as `(slide:name.png)`; readers get a link instead. */
-export const withFigureUrls = (content: string, url: (file: string) => string) => content.replace(/\(slide:([a-z0-9-]+\.png)\)/g, (_, file: string) => `(${url(file)})`);
+/** Lesson markdown writes a slide picture as `(slide:name.webp)`; readers get a link instead. */
+export const withFigureUrls = (content: string, url: (file: string) => string) => content.replace(/\(slide:([a-z0-9-]+.webp)\)/g, (_, file: string) => `(${url(file)})`);
 
 const lessonHeader = z.object({
   title: z.string().min(1).max(200),
