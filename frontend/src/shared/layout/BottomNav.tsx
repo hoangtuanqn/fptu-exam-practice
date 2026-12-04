@@ -17,6 +17,7 @@ const MEMBER_TABS: Tab[] = [
 const GUEST_TABS: Tab[] = [
   { to: "/", label: "Trang chủ", icon: NAV_ICON.home },
   { to: "/kho-de", label: "Kho đề", icon: NAV_ICON.library },
+  { to: "/learn", label: "Bí Kíp FE", icon: NAV_ICON.exam },
   { to: "/pro", label: "Gói Pro", icon: NAV_ICON.pro },
   { to: "/register", label: "Đăng ký", icon: NAV_ICON.referral }, // Đăng nhập nằm ở header
 ];
@@ -25,8 +26,8 @@ const GUEST_TABS: Tab[] = [
 // Trang đang làm đề ở "/" tự ẩn thanh qua thuộc tính data-no-bottom-nav (xem index.css).
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
 function shown(pathname: string) {
-  if (under(pathname, "/account/review/practice")) return false;
-  return pathname === "/" || ["/kho-de", "/flashcard", "/pro", "/features", "/changelog", "/mon", "/account"].some((p) => under(pathname, p));
+  if (under(pathname, "/account/review/practice") || under(pathname, "/learn/lessons")) return false;
+  return pathname === "/" || ["/kho-de", "/flashcard", "/pro", "/learn", "/features", "/changelog", "/mon", "/account"].some((p) => under(pathname, p));
 }
 
 // Thanh điều hướng dưới (M3 navigation bar) cho điện thoại (<600px). Mục "Thêm" mở ngăn trượt từ cạnh phải chứa danh sách đầy đủ của trang tài khoản.

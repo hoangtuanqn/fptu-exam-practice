@@ -146,6 +146,7 @@ const ACCOUNT_NAV: NavItem[] = [
   { to: "/account/transactions", label: "Lịch sử giao dịch", icon: NAV_ICON.transactions, group: "Ví và Pro" },
   { to: "/account/giftcode", label: "Mã quà tặng", icon: NAV_ICON.giftcode, group: "Ưu đãi" },
   { to: "/account/referral", label: "Giới thiệu bạn bè", icon: NAV_ICON.referral, group: "Ưu đãi" },
+  { to: "/learn", label: "Bí Kíp FE", icon: NAV_ICON.exam, group: "Dịch vụ" },
   { to: "/account/coursera", label: "Đặt đơn Coursera", icon: NAV_ICON.coursera, group: "Dịch vụ" },
   { to: "/account/badges", label: "Huy hiệu", icon: NAV_ICON.badges, group: "Tài khoản" },
   { to: "/account/profile", label: "Hồ sơ", icon: NAV_ICON.profile, group: "Tài khoản" },
