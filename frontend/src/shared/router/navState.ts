@@ -1,6 +1,3 @@
-// Thay cho state của react-router: Next giữ history.state cho riêng nó nên state đi theo đường dẫn đích, lưu trong tab
-const slot = (path: string) => `fepass.nav:${stripSlash(path.split(/[?#]/)[0]!)}`;
-
 export const stripSlash = (pathname: string) => pathname.replace(/(.)\/+$/, "$1");
 
 // Link/router của Next không tự thêm "/" khi bật skipTrailingSlashRedirect. Chỉ đường dẫn trang: bỏ qua /api, tệp, địa chỉ ngoài, "?..." và "#..."
@@ -10,19 +7,22 @@ export function pageHref(to: string): string {
   return `${path}/${rest}`;
 }
 
-export function putState(path: string, state: unknown): void {
-  try {
-    if (state === undefined || state === null) sessionStorage.removeItem(slot(path));
-    else sessionStorage.setItem(slot(path), JSON.stringify(state));
-  } catch {
-    // trình duyệt chặn lưu trữ: chỉ mất việc quay lại trang trước đó
-  }
+// State đi theo từng mục history như react-router: giữ qua tải lại và Back/Forward; địa chỉ tự gõ hay mục mới thì không có
+export interface Entry {
+  __fpIdx?: number;
+  __fpState?: unknown;
 }
 
-export function readState(path: string): unknown {
-  try {
-    return JSON.parse(sessionStorage.getItem(slot(path)) ?? "null");
-  } catch {
-    return null;
-  }
+export interface Pending {
+  to: string;
+  state: unknown;
+}
+
+export const samePage = (url: URL) => stripSlash(url.pathname) + url.search;
+
+// Trường cần ghi vào history.state. pending chỉ áp cho lượt ghi đúng địa chỉ đích; Next tự ghi lại mục hiện tại thì giữ nguyên state
+export function entryFields(method: "pushState" | "replaceState", current: Entry | null, to: string, pending: Pending | null): Entry & { used: boolean } {
+  const used = pending?.to === to;
+  const push = method === "pushState";
+  return { used, __fpIdx: (current?.__fpIdx ?? 0) + (push ? 1 : 0), __fpState: used ? pending!.state : push ? undefined : current?.__fpState };
 }

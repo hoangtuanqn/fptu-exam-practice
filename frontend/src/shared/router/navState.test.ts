@@ -1,22 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pageHref, putState, readState, stripSlash } from "./navState";
+import { entryFields, pageHref, stripSlash } from "./navState";
 
-const store = new Map<string, string>();
-Object.defineProperty(globalThis, "sessionStorage", {
-  configurable: true,
-  value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
-});
+const login = { to: "/login", state: { from: "/pro" } };
 
-test("state is returned for the same path", () => {
-  putState("/login", { from: "/pro" });
-  assert.deepEqual(readState("/login"), { from: "/pro" });
-  assert.deepEqual(readState("/login/"), { from: "/pro" });
+test("the write for the target url takes the pending state", () => {
+  assert.deepEqual(entryFields("pushState", { __fpIdx: 1 }, "/login", login), { used: true, __fpIdx: 2, __fpState: { from: "/pro" } });
 });
-test("state is not returned for another path", () => assert.equal(readState("/register"), null));
-test("navigating without state clears it", () => {
-  putState("/login", undefined);
-  assert.equal(readState("/login"), null);
+test("a new entry without pending state has none", () => {
+  assert.equal(entryFields("pushState", { __fpState: "old" }, "/login", null).__fpState, undefined);
+});
+test("rewriting the current entry keeps its state and does not consume another target", () => {
+  assert.deepEqual(entryFields("replaceState", { __fpIdx: 3, __fpState: "mine" }, "/pro", login), { used: false, __fpIdx: 3, __fpState: "mine" });
+});
+test("navigating to a url without state clears it", () => {
+  assert.equal(entryFields("replaceState", { __fpState: "old" }, "/pro", { to: "/pro", state: undefined }).__fpState, undefined);
 });
 
 test("page hrefs get a trailing slash, query and hash kept", () => {
