@@ -4,6 +4,7 @@ import type { CatalogPage, CatalogSubject, LibraryOverview } from "@/features/ex
 import PublicCatalogPage from "@/features/exam-store/PublicCatalogPage";
 import { loadExamPage, type ListQuery } from "@/features/exam-store/publicPage";
 import { serverGet } from "@/shared/api/server";
+import { Breadcrumbs } from "@/shared/seo/JsonLd";
 import { pageMetadata } from "@/shared/seo/metadata";
 import { subjectPath, subjectSeo } from "../../../seo.config";
 
@@ -27,6 +28,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function Page({ searchParams }: Props) {
-  const [{ subjects, list }, overview] = await Promise.all([load(searchParams), serverGet<LibraryOverview>("/catalog/overview")]);
-  return <PublicCatalogPage initial={{ subjects, overview, exams: list?.exams }} />;
+  const [{ subjects, subject, list }, overview] = await Promise.all([load(searchParams), serverGet<LibraryOverview>("/catalog/overview")]);
+  return (
+    <>
+      {/* Danh sách của một môn đã canonical về /mon/<mã> nên không mang breadcrumb của kho đề */}
+      {!subject && <Breadcrumbs items={[["Trang chủ", "/"], ["Kho đề", "/kho-de"]]} />}
+      <PublicCatalogPage initial={{ subjects, overview, exams: list?.exams }} />
+    </>
+  );
 }
