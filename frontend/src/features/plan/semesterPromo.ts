@@ -26,9 +26,9 @@ export const resetPlanInfo = () => {
   cache = null;
 };
 
-export function usePlanInfo(enabled = true) {
+export function usePlanInfo(enabled = true, initial?: PlanInfo) {
   const { user } = useAuth();
-  return useApi(() => (enabled ? loadPlanInfo(user?.id) : Promise.resolve(null)), [enabled, user?.id]);
+  return useApi(() => (enabled ? loadPlanInfo(user?.id) : Promise.resolve(null)), [enabled, user?.id], initial);
 }
 
 export interface ActivePromo extends SemesterPromo {

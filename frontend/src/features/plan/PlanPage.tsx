@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "@/shared/router";
 import { Crown } from "lucide-react";
@@ -11,7 +13,7 @@ import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { addMonths, isPro, proDaysLeft } from "@/shared/utils/pro";
 import { ActivateTicketDialog } from "./ActivateTicketDialog";
-import { planApi, type ProTicket } from "./plan.api";
+import { planApi, type PlanInfo, type ProTicket } from "./plan.api";
 import { ProBenefits } from "./pro/ProBenefits";
 import { ProFaq } from "./pro/ProFaq";
 import { ProFinalCta } from "./pro/ProFinalCta";
@@ -27,12 +29,12 @@ import { activePromo, resetPlanInfo, usePlanInfo, withPromo } from "./semesterPr
 
 // Trang bán gói Pro (công khai). Bố cục: tiêu đề -> hai gói cạnh nhau -> quyền lợi -> so với VIP -> 3 bước -> hỏi đáp.
 // Một hành động chính (mua Pro), gói Nước rút là lựa chọn ngắn hạn; thanh mua nổi hiện khi hai gói đã cuộn khỏi màn hình.
-export default function PlanPage() {
+export default function PlanPage({ initialPlan, initialPrice }: { initialPlan: PlanInfo; initialPrice?: { price: number } }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const info = usePlanInfo();
-  const fetchPrice = useApi(() => examApi.price(), []).data?.price ?? 0;
+  const info = usePlanInfo(true, initialPlan);
+  const fetchPrice = useApi(() => examApi.price(), [], initialPrice).data?.price ?? 0;
   const [open, setOpen] = useState<false | "pro" | "sprint">(false);
   const [openLater, setOpenLater] = useState(false); // mở hộp mua ở chế độ "giữ vé, dùng sau"
   const tickets = useApi(() => (user ? planApi.tickets() : Promise.resolve([] as ProTicket[])), [user?.id]);

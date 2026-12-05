@@ -13,7 +13,8 @@ export function PromoCountdown({ endsAt, className }: { endsAt: string; classNam
   const d = Math.floor(s / 86400);
   const clock = `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return (
-    <span className={`tabular-nums ${className ?? ""}`} role="timer" aria-label={`Ưu đãi còn ${d} ngày ${clock}`}>
+    // Giờ của server và trình duyệt lệch vài giây: bỏ qua khác biệt lúc hydrate
+    <span suppressHydrationWarning className={`tabular-nums ${className ?? ""}`} role="timer" aria-label={`Ưu đãi còn ${d} ngày ${clock}`}>
       {s === 0 ? "đã kết thúc" : `${d > 0 ? `${d} ngày ` : ""}${clock}`}
     </span>
   );
