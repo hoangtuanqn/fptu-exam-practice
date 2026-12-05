@@ -13,7 +13,7 @@ export function FeatureShowcase({ standalone = false }: { standalone?: boolean }
   return (
     <section id="tinh-nang" className={`bg-surface px-5 ${standalone ? "py-10" : "py-12 sm:py-16"}`}>
       <div className="mx-auto max-w-5xl">
-        <SectionTitle eyebrow="Tính năng chính" title="Mọi thứ bạn cần để ôn thi FE, trong một nơi" />
+        <SectionTitle as={standalone ? "h1" : "h2"} eyebrow="Tính năng chính" title="Mọi thứ bạn cần để ôn thi FE, trong một nơi" />
 
         <div className="mt-8 grid items-start gap-4 sm:mt-10 md:grid-cols-2">
           {FEATURE_GROUPS.map((g) => (

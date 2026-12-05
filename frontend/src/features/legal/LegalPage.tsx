@@ -1,3 +1,5 @@
+"use client";
+
 import { Link } from "@/shared/router";
 import { brand } from "@/shared/brand/brand";
 import { Footer } from "@/shared/layout/Footer";
