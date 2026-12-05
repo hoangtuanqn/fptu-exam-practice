@@ -1,21 +1,12 @@
-"use client";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/shared/seo/metadata";
+import { OldViewRedirect } from "./OldViewRedirect";
 
-import { useEffect } from "react";
-import { useNavigate, useParams } from "@/shared/router";
+export async function generateMetadata({ params }: { params: Promise<{ examId: string }> }): Promise<Metadata> {
+  const { examId } = await params;
+  return pageMetadata(`/exam/${examId}/view`);
+}
 
-// Trang "Xem đề" đã gỡ: liên kết cũ đưa sang trang xem trước, ?q=34 vẫn mở đúng câu
 export default function Page() {
-  const { examId } = useParams();
-  const navigate = useNavigate();
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const question = params.get("q");
-    if (question) {
-      params.set("target", question);
-      params.delete("q");
-    }
-    const query = params.toString();
-    navigate(`/exam/${examId}/preview${query ? `?${query}` : ""}`, { replace: true });
-  }, [examId, navigate]);
-  return null;
+  return <OldViewRedirect />;
 }

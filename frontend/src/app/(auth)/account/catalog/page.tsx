@@ -1,11 +1,8 @@
-"use client";
+import { pageMetadata } from "@/shared/seo/metadata";
+import { CatalogRedirect } from "./CatalogRedirect";
 
-import { Navigate, useLocation } from "@/shared/router";
+export const metadata = pageMetadata("/account/catalog");
 
-// Đường dẫn cũ của Thư viện đề (và liên kết từ trang môn): chuyển sang Kho đề > Theo môn, giữ mã môn
 export default function Page() {
-  const { search } = useLocation();
-  // Lúc prerender chưa có query: chỉ chuyển trang ở trình duyệt (RequireAuth giữ khung chờ tới lúc đó)
-  const subject = new URLSearchParams(search).get("subject");
-  return <Navigate to={`/account/exams?tab=subject${subject ? `&subject=${encodeURIComponent(subject)}` : ""}`} replace />;
+  return <CatalogRedirect />;
 }
