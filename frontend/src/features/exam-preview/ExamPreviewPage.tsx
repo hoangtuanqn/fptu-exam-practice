@@ -155,7 +155,11 @@ function Preview({ exam }: { exam: ImportedExam }) {
   const handled = useRef("");
   useEffect(() => {
     const key = `${visit}:${target}:${comment}`;
-    if (!Number.isInteger(target) || target === 0 || handled.current === key) return;
+    if (!Number.isInteger(target) || target === 0) {
+      handled.current = ""; // rời liên kết rồi bấm lại đúng "#N" thì location.key lặp lại, vẫn phải mở
+      return;
+    }
+    if (handled.current === key) return;
     // Chỉ ảnh (trang đề, tệp ảnh) có thảo luận; tệp khác không mở gì. Đang xem ảnh khác (bấm "#12" ngay trong đó) thì chuyển sang ảnh mới
     const shot = shots.find((s) => s.question === target);
     if (!shot) return;
