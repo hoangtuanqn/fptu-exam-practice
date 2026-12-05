@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { brand } from "../../brand.config";
+import { IMP_KEY, TOKEN_KEY } from "@/shared/api/client";
 import { ogBase, ogImage } from "@/shared/seo/metadata";
 import { AppShell } from "./AppShell";
 import { Providers } from "./providers";
@@ -12,6 +13,9 @@ const inter = Inter({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "
 
 // Áp chủ đề đã lưu trước khi trình duyệt vẽ để không bị nháy sáng/tối. Không có lựa chọn thì để CSS theo prefers-color-scheme.
 const themeScript = `try{var t=localStorage.getItem("fepass.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+
+// Có token thì đánh dấu trước khi vẽ: khối data-guest-only được giấu đến khi AuthProvider kiểm tra xong (không nháy bản khách)
+const authedScript = `try{if(sessionStorage.getItem("${IMP_KEY}")||localStorage.getItem("${TOKEN_KEY}"))document.documentElement.setAttribute("data-authed","")}catch(e){}`;
 
 // Không đặt canonical/og:url ở đây: trang không tự khai báo sẽ thừa hưởng và trỏ nhầm về trang chủ
 export const metadata: Metadata = {
@@ -37,10 +41,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // suppressHydrationWarning: script chủ đề thêm data-theme trước khi React chạy
+    // suppressHydrationWarning: script ở <head> thêm data-theme, data-authed trước khi React chạy
     <html lang="vi" className={inter.className} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: authedScript }} />
       </head>
       <body>
         <Providers>

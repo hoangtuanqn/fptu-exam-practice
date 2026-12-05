@@ -4,11 +4,11 @@ import type { Paged } from "@/shared/types/api";
 // Địa chỉ API khi web và API khác domain (vd https://api.fepass.top). Để trống khi dev: đi qua rewrite của Next
 export const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 export const BASE = `${API_ORIGIN}/api/v1`;
-const TOKEN_KEY = "auth_token";
+export const TOKEN_KEY = "auth_token";
 
 // Admin đăng nhập thay thành viên: token của thành viên chỉ nằm trong sessionStorage của TAB này,
 // token thật của admin (localStorage) giữ nguyên nên các tab khác và phiên của admin không bị ảnh hưởng.
-const IMP_KEY = "fepass_impersonate_token";
+export const IMP_KEY = "fepass_impersonate_token";
 export const impersonation = {
   active: () => {
     try {
