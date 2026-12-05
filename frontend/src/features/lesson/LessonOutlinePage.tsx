@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "@/shared/router";
 import { BookOpen, CheckCircle2, ListChecks, Lock } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { useApi } from "@/shared/hooks/useApi";
+import { useViewerApi } from "@/features/auth/useViewerApi";
 import { Footer } from "@/shared/layout/Footer";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { Button, buttonClass } from "@/shared/ui/Button";
@@ -17,7 +17,7 @@ import { doneLessons, lessonApi, type LessonOutline } from "./lesson.api";
 export default function LessonOutlinePage({ initial }: { initial: LessonOutline }) {
   const code = (useParams().code ?? "").toUpperCase();
   const { user } = useAuth();
-  const q = useApi(() => lessonApi.outline(code), [code, user?.id], initial);
+  const q = useViewerApi(() => lessonApi.outline(code), [code], initial);
   const [buying, setBuying] = useState(false);
   const pass = q.data?.pass;
   const openBuy = () => setBuying(true);
@@ -31,8 +31,11 @@ export default function LessonOutlinePage({ initial }: { initial: LessonOutline 
     <div className="flex min-h-screen flex-col bg-surface">
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
-        {/* Người có token: giấu bản khách (khoá bài, nút mua) đến khi kiểm tra xong phiên */}
-        <div className="space-y-6" data-guest-only={!user || undefined}>
+        {/* Người có token: giấu bản khách (khoá bài, nút mua) đến khi có dữ liệu của chính họ */}
+        {q.stale && q.failed ? (
+          <ErrorBox message={q.failed} onRetry={q.reload} />
+        ) : (
+        <div className={q.stale ? "invisible space-y-6" : "space-y-6"} data-guest-only={!user || undefined}>
         <header className="border-b border-outline-variant pb-5">
           <p className="md-label-large text-on-surface-variant">Môn {code}</p>
           <h1 className="md-headline-large mt-1 text-on-surface">
@@ -126,6 +129,7 @@ export default function LessonOutlinePage({ initial }: { initial: LessonOutline 
           ))
         )}
         </div>
+        )}
       </main>
       {buying && pass && <BuyPassDialog code={code} pass={pass} onClose={() => setBuying(false)} onBought={q.reload} />}
       <Footer />

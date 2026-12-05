@@ -4,7 +4,7 @@ import { Link } from "@/shared/router";
 import { ArrowRight, BookOpen, ListChecks, Target, Timer } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Reveal } from "@/features/plan/pro/Reveal";
-import { useApi } from "@/shared/hooks/useApi";
+import { useViewerApi } from "@/features/auth/useViewerApi";
 import { Footer } from "@/shared/layout/Footer";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { buttonClass } from "@/shared/ui/Button";
@@ -23,7 +23,7 @@ const POINTS = [
 // /learn: giới thiệu Bí Kíp FE và các môn đã có bài
 export default function LessonHomePage({ initial }: { initial: LessonSubjects }) {
   const { user } = useAuth();
-  const q = useApi(() => lessonApi.subjects(), [user?.id], initial);
+  const q = useViewerApi(() => lessonApi.subjects(), [], initial);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
@@ -66,8 +66,8 @@ export default function LessonHomePage({ initial }: { initial: LessonSubjects })
 
         <section id="subjects" aria-label="Các môn" className="scroll-mt-20">
           <h2 className="md-title-large mb-3 text-on-surface">Chọn môn của bạn</h2>
-          {q.error ? (
-            <ErrorBox message={q.error} onRetry={q.reload} />
+          {q.error || (q.stale && q.failed) ? (
+            <ErrorBox message={q.failed!} onRetry={q.reload} />
           ) : !q.data ? (
             <Loading />
           ) : q.data.subjects.length === 0 ? (
@@ -75,7 +75,7 @@ export default function LessonHomePage({ initial }: { initial: LessonSubjects })
               Bài học đang được soạn, bạn quay lại sau nhé.
             </Empty>
           ) : (
-            <ul className="space-y-3" data-guest-only={!user || undefined}>
+            <ul className={q.stale ? "invisible space-y-3" : "space-y-3"} data-guest-only={!user || undefined}>
               {q.data.subjects.map((s) => (
                 <li key={s.code}>
                   <GlossCard lift className="flex flex-wrap items-center justify-between gap-3 p-4">

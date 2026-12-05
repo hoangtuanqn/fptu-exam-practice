@@ -6,6 +6,7 @@ interface State<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
+  failed?: string; // lần tải gần nhất lỗi, kể cả khi vẫn giữ dữ liệu cũ
 }
 
 // Gọi API khi mount và mỗi khi `deps` đổi. `reload()` để tải lại tay (sau khi sửa dữ liệu).
@@ -27,7 +28,7 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: un
     const mine = ++ticket.current;
     abort.current?.abort(); // lần trước còn đang chạy thì huỷ; lỗi do huỷ bị bỏ qua vì ticket đã cũ
     abort.current = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: null }));
+    setState((s) => ({ ...s, loading: true, error: null, failed: undefined }));
     fetcherRef
       .current(abort.current.signal)
       .then((data) => {
@@ -40,8 +41,8 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: un
         const message = errorMessage(err, "Chưa tải được nội dung. Bạn bấm Thử lại nhé.");
         if (hasData.current) {
           toastRef.current.error(message, { action: { label: "Thử lại", onClick: () => run() } });
-          setState((s) => ({ ...s, loading: false }));
-        } else setState((s) => ({ ...s, error: message, loading: false }));
+          setState((s) => ({ ...s, loading: false, failed: message }));
+        } else setState((s) => ({ ...s, error: message, failed: message, loading: false }));
       });
   }, []);
 
