@@ -13,7 +13,8 @@ export const formatCreditSigned = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" 
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
-export const formatDate = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
+// Cố định giờ Việt Nam: server (UTC) và trình duyệt phải vẽ ra cùng một ngày
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 // 90 -> "1 giờ 30 phút", 2880 -> "2 ngày"
 export const formatMinutes = (minutes: number) => {

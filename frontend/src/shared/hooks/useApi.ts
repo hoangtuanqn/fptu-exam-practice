@@ -11,8 +11,9 @@ interface State<T> {
 // Gọi API khi mount và mỗi khi `deps` đổi. `reload()` để tải lại tay (sau khi sửa dữ liệu).
 // Bỏ qua kết quả của lần gọi cũ nếu đã có lần gọi mới hơn (tránh dữ liệu nhảy khi đổi trang nhanh).
 // `fetcher` nhận tín hiệu huỷ: chuyển nó cho http.get thì lần gọi cũ được huỷ hẳn khi có lần mới.
-export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: unknown[]) {
-  const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true });
+// `initial`: dữ liệu server đã lấy sẵn, hiện ngay ở lần vẽ đầu (có trong HTML) rồi vẫn gọi lại như thường.
+export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: unknown[], initial?: T) {
+  const [state, setState] = useState<State<T>>({ data: initial ?? null, error: null, loading: initial === undefined });
   const ticket = useRef(0);
   const abort = useRef<AbortController>();
   const fetcherRef = useRef(fetcher);
@@ -20,7 +21,7 @@ export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: un
   const toast = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
-  const hasData = useRef(false); // đã từng có dữ liệu: lần tải lại lỗi thì giữ dữ liệu cũ thay vì thay cả khối bằng hộp lỗi
+  const hasData = useRef(initial !== undefined); // đã từng có dữ liệu: lần tải lại lỗi thì giữ dữ liệu cũ thay vì thay cả khối bằng hộp lỗi
 
   const run = useCallback(() => {
     const mine = ++ticket.current;

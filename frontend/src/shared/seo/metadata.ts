@@ -7,9 +7,8 @@ export const ogImage = { url: `${brand.siteUrl}/og-cover.jpg?v=5`, width: 1200, 
 // Trang khai báo openGraph thì Next thay cả object của layout, nên phần chung phải lặp lại ở mỗi trang
 export const ogBase = { type: "website", locale: "vi_VN", siteName: brand.company, images: [ogImage] } as const;
 
-/** Tiêu đề, mô tả, canonical, OG, Twitter và robots của một trang (seo.config.ts). Truyền đường dẫn thật, vd "/mon/pro192". */
-export function pageMetadata(pathname: string): Metadata {
-  const seo = seoFor(pathname);
+/** Tiêu đề, mô tả, canonical, OG, Twitter và robots của một trang (seo.config.ts). Truyền đường dẫn thật, vd "/mon/pro192"; `seo` dùng khi dữ liệu trang lấy từ API. */
+export function pageMetadata(pathname: string, seo = seoFor(pathname)): Metadata {
   const title = fullTitle(pathname, seo);
   const { description } = seo;
   // Trang không tồn tại thì không có canonical
