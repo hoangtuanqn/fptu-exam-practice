@@ -43,8 +43,8 @@ for (const [path, h1] of Object.entries(PAGES)) {
 
 // Mỗi trang dữ liệu phải có sẵn dữ liệu từ server (không chỉ khung chữ cố định)
 const DATA = {
-  "/": [/href="\/\?subject=[A-Z0-9]+/, "latest exams"],
-  "/kho-de/": [/\d+ đề</, "subject tiles"],
+  "/": [/href="\/mon\/[a-z0-9]+\//, "latest exams"],
+  "/kho-de/": [/<a href="\/mon\/[a-z0-9]+\/"[^>]*title=/, "linked subject tiles"],
   "/kho-de/?subject=PRO192": [/<p class="md-title-small order-last[^"]*" title="[^"]+"/, "exam rows"],
   "/mon/pro192/": [/<p class="md-title-small order-last[^"]*" title="[^"]+"/, "exam rows"],
   "/learn/": [/href="\/learn\/[a-z0-9]+\//, "lesson subjects"],
@@ -75,8 +75,36 @@ for (const path of ["/mon/khong-co/", "/mon/zzz999/", "/learn/zzz999/"]) {
   const { status } = await get(path);
   check(path, status === 404, `status ${status}, want 404`);
 }
+const home = await get("/");
+check("/", (home.html.match(/<main[ >]/g) ?? []).length === 1, "need exactly one <main>");
 const account = await get("/account/");
 check("/account/", /<meta name="robots" content="noindex/.test(account.html), "noindex missing");
+
+// Bài học thử: chữ của bài nằm trong HTML, đi tiếp bằng liên kết thật tới bài khoá đầu tiên; bài khoá không lộ nội dung
+const LESSON = /href="(\/learn\/lessons\/[0-9a-f-]{36}\/)"/;
+const visible = (html) => html.replace(/<script.*?<\/script>/gs, "");
+let next = LESSON.exec((await get("/learn/osg202/")).html)?.[1];
+check("/learn/osg202/", next, "no link to a free lesson");
+let free = 0;
+while (next && free < 50) {
+  const { status, html } = await get(next);
+  check(next, status === 200, `status ${status}`);
+  if (/<meta name="robots" content="noindex/.test(html)) {
+    check(next, !/<h1|<h3/.test(visible(html)), "locked lesson content in HTML");
+    break;
+  }
+  free++;
+  const body = visible(html);
+  check(next, /<h1[^>]*>.+?<\/h1>/s.test(body) && /<h3[^>]*>/.test(body) && text(body).length > 800, "free lesson text not in HTML");
+  check(next, /<link rel="canonical" href="[^"]*\/learn\/lessons\/[^"]+\/"/.test(html), "canonical missing");
+  check(next, html.includes("BreadcrumbList"), "breadcrumb missing");
+  next = [...body.matchAll(new RegExp(LESSON, "g"))].map((m) => m[1]).find((href) => href !== next);
+}
+check("/learn/osg202/", free > 1 && free < 50, `walked ${free} free lessons without reaching a locked one`);
+for (const path of ["/learn/lessons/01900000-0000-7000-8000-000000000000/", "/learn/lessons/khong-co/"]) {
+  const { status } = await get(path);
+  check(path, status === 404, `status ${status}, want 404`);
+}
 
 console.log(failed ? `${failed} check(s) failed` : "smoke: all checks passed");
 process.exit(failed ? 1 : 0);
