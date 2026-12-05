@@ -226,6 +226,11 @@ Notes:
 Not checked in this task: they need real accounts, a backend with data, or the production domain.
 
 - [ ] Email, Google and GitHub login; register; expired session; impersonation start and exit.
+  Checked locally in Task 4 against a stub API only: guard redirects, return after login, register to `/`, admin to `/admin`, expired-session toast, impersonation exit.
+- [ ] Reload `/account` while signed in stays there; signed out `/account/saved` goes to `/login` and back after login (once the account pages exist).
+- [ ] Google login and GitHub popup login with the real providers (the GitHub callback URL now gains a trailing slash through a redirect).
+- [ ] Start impersonation from `/admin/users/:id`, then exit.
+- [ ] Signed in, reload `/`: no flash of the guest header or guest subject list.
 - [ ] Every `account` and `admin` row above with a real account and data.
 - [ ] Deposit and bank matching, Pro purchase, gift code, referral reward.
 - [ ] Mail links: verify email, reset password, unsubscribe.
