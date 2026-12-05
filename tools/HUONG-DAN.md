@@ -49,7 +49,7 @@ Nên chạy `--sample` trước để xem nhãn có hợp lý không.
 cd backend
 npm run export:subjects      # ghi lại frontend/seo.subjects.json từ DB
 ```
-Sau đó commit file `frontend/seo.subjects.json`, chạy `release.cmd` ở thư mục gốc, upload file zip lên hosting và Purge Cloudflare như mọi lần deploy frontend. Muốn đủ mọi môn thì chạy lệnh `export:subjects` với DB đã có đủ syllabus (DB web thật).
+Sau đó commit file `frontend/seo.subjects.json`, build và đưa web lên VPS như `deploy/README.md` mục 6 (xong nhớ Purge Cloudflare). Sitemap lấy danh sách môn từ API, file này chỉ dùng dự phòng. Muốn đủ mọi môn thì chạy lệnh `export:subjects` với DB đã có đủ syllabus (DB web thật).
 
 ---
 

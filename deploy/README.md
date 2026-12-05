@@ -6,7 +6,7 @@ Hai môi trường:
 |---|---|---|
 | Chạy ở | máy bạn | VPS Ubuntu 22.04 (1 core, 2 GB) |
 | Web | `http://localhost:5173` | `https://fepass.top` (Nginx → Next cổng 3000) |
-| API | `http://localhost:8000` (Vite proxy `/api`) | `https://api.fepass.top` (Nginx → Node cổng 8000) |
+| API | `http://localhost:8000` (Next dev chuyển tiếp `/api`) | `https://api.fepass.top` (Nginx → Node cổng 8000) |
 | Cấu hình | `backend/.env` (từ `.env.example`) | `backend/.env` trên VPS (từ `.env.production.example`) |
 | Tiến trình | `npm run dev` | PM2 (`fepass-api`, `fepass-web`) |
 

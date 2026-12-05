@@ -4,7 +4,7 @@ Tài liệu này là quy tắc để mọi người cùng làm giao diện theo 
 
 ## 1. Công nghệ
 
-React 18 + Vite + TypeScript + **Tailwind v4** (giữ nguyên). M3 được dựng bằng **biến CSS (token) + các thành phần tự viết trong `frontend/src/shared/ui`**, không dùng MUI hay Material Web:
+React 19 + Next.js + TypeScript + **Tailwind v4** (giữ nguyên). M3 được dựng bằng **biến CSS (token) + các thành phần tự viết trong `frontend/src/shared/ui`**, không dùng MUI hay Material Web:
 
 - MUI v6 vẫn theo Material 2, không phải M3 chuẩn; Material Web đang ở chế độ bảo trì.
 - Giữ nguyên API của các thành phần (`Button`, `Modal`, `Input`...) nên hàng trăm chỗ gọi không phải sửa; logic nghiệp vụ và lời gọi API không đổi, chỉ thay lớp trình bày.
@@ -21,7 +21,7 @@ React 18 + Vite + TypeScript + **Tailwind v4** (giữ nguyên). M3 được dự
 Đổi màu thương hiệu: sửa `SEED` rồi `cd frontend && npx tsx scripts/gen-m3-tokens.mjs`. Không sửa tay hai file tự sinh.
 
 ### Chủ đề sáng / tối
-Cùng một bộ vai trò. `ThemeProvider` (`shared/theme/ThemeContext.tsx`) đặt `data-theme="light|dark"` lên `<html>`; chọn "Theo hệ thống" thì bỏ thuộc tính và CSS dùng `prefers-color-scheme`. Lựa chọn lưu ở `localStorage` (`fepass.theme`); một đoạn script trong `index.html` áp chủ đề trước khi vẽ để không nháy. Đổi chủ đề: nút ở thanh ứng dụng (`ThemeToggle`) hoặc menu avatar. `meta theme-color` tự đồng bộ.
+Cùng một bộ vai trò. `ThemeProvider` (`shared/theme/ThemeContext.tsx`) đặt `data-theme="light|dark"` lên `<html>`; chọn "Theo hệ thống" thì bỏ thuộc tính và CSS dùng `prefers-color-scheme`. Lựa chọn lưu ở `localStorage` (`fepass.theme`); một đoạn script trong `src/app/layout.tsx` áp chủ đề trước khi vẽ để không nháy. Đổi chủ đề: nút ở thanh ứng dụng (`ThemeToggle`) hoặc menu avatar. `meta theme-color` tự đồng bộ.
 
 ### Vai trò màu
 | Nhóm | Vai trò | Dùng cho |

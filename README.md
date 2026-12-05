@@ -32,7 +32,7 @@ npm run dev
 - **Logo, favicon, ảnh bìa:** thay file cùng tên trong `frontend/public/` (`brand/logo-*.png`, `favicon.ico`, `icon-*.png`, `og-cover.jpg`).
 - **Màu chủ đạo, font, quy tắc dùng logo:** xem [`BRAND.md`](BRAND.md). Sửa bảng `--color-*` ở đầu `frontend/src/index.css`.
 
-Vite chuyển tiếp `/api` sang `localhost:8000` nên không cần cấu hình CORS khi phát triển.
+Khi chạy `npm run dev`, Next chuyển tiếp `/api` sang `localhost:8000` nên không cần cấu hình CORS khi phát triển.
 
 ## Bật nạp tiền SePay
 
@@ -49,7 +49,7 @@ frontend/
   brand.config.ts        tên, slogan, founder, đối tác (sửa một nơi)
   public/                logo, favicon, ảnh bìa
   src/
-    app/                 App (khai báo route), NotFoundPage
+    app/                 route của Next.js (mỗi trang một page.tsx), layout, sitemap, robots
     shared/              dùng chung nhiều tính năng
       ui/                nút, ô nhập, bảng, thẻ, hộp thoại, công tắc...
       layout/            Footer, PanelLayout (khung panel), UserMenu
