@@ -47,7 +47,7 @@ Trong trang server, phần phụ thuộc người dùng (giá ưu đãi, trạng
 
 - `generateMetadata` lấy từ `seo.config.ts` (vẫn là một nguồn duy nhất): title, description, canonical, Open Graph, Twitter, robots.
 - Giữ URL có dấu `/` cuối cho khớp canonical và sitemap đã được index.
-- `sitemap` và `robots` sinh bằng Next, gồm đủ trang môn. `/learn` và `/learn/[code]` hiện đang chặn index: chờ chủ dự án quyết.
+- `sitemap` và `robots` sinh bằng Next, gồm đủ trang môn. `/learn` và `/learn/[code]` được mở cho index và có trong sitemap; nội dung bài vẫn phải đăng nhập.
 - Dữ liệu có cấu trúc (JSON-LD): Organization, WebSite, BreadcrumbList cho trang môn và Bí Kíp.
 - Trang môn không tồn tại trả HTTP 404 thật.
 - Giữ file xác minh Google, `llms.txt`, manifest PWA, ảnh chia sẻ, GTM.
@@ -65,7 +65,7 @@ Trong trang server, phần phụ thuộc người dùng (giá ưu đãi, trạng
 8. Server Next gọi API công khai sẽ dồn về một địa chỉ và dính giới hạn tốc độ. Backend cần cho phép cuộc gọi nội bộ từ chính máy chủ, không nới giới hạn cho người ngoài.
 9. API lỗi lúc render: giữ bản ISR cũ; không cache trang rỗng hay trang 404 giả.
 
-## Tối ưu (đề xuất, chờ duyệt)
+## Tối ưu
 
 Chỉ trong các trang được SSR và API chúng gọi: bớt truy vấn thừa và N+1, kiểm tra index bằng EXPLAIN, cache ở Next, giảm JavaScript gửi xuống. Ghi số đo trước và sau.
 
@@ -75,6 +75,8 @@ Chỉ trong các trang được SSR và API chúng gọi: bớt truy vấn thừ
 - Bỏ quy trình zip lên hosting tĩnh; viết quy trình deploy mới. Hosting cũ giữ nguyên để quay lại bằng cách trỏ DNS.
 - Đo RAM còn trống trên VPS trước khi chuyển.
 - Không deploy, không đổi DNS khi chủ dự án chưa yêu cầu.
+
+Trong lúc chuyển, chủ dự án không thêm tính năng mới.
 
 ## Trình tự và kiểm chứng
 
