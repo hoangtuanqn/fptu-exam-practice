@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Crown } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { isPro, proDaysLeft } from "@/shared/utils/pro";

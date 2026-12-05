@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import remarkGfm from "remark-gfm";
 import { markRefs } from "./format";
 

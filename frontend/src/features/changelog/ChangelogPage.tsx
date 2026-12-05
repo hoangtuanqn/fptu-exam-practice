@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/shared/router";
 import { Bug, Download, Rocket, Sparkles, Zap, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ExtensionDownloadButton } from "@/features/landing/components/ExtensionDownloadButton";

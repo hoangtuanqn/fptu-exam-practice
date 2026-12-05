@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { brand, logoFallback, useLogos } from "@/shared/brand/brand";
 import { buttonClass } from "@/shared/ui/Button";
 import { DARK_GOLD, GOLD_BUTTON } from "@/shared/ui/gold";

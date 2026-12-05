@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { PanelLayout } from "@/shared/layout/PanelLayout";
 import { ADMIN_NAV } from "@/features/admin/admin.routes";
 import { AdminGuide } from "@/features/admin/AdminGuide";

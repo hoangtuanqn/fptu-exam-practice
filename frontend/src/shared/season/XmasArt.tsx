@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { xmasTree } from "@/shared/ui/xmas-tree";
 import { useSeason } from "./SeasonContext";
 

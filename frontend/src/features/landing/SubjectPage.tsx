@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { BookOpen, Flame, Layers, Play, SquareStack } from "lucide-react";
 import { SUBJECTS } from "../../../seo.config";
 import { Footer } from "@/shared/layout/Footer";

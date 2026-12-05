@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, ClipboardList, Coins, KeyRound, Loader2, LogIn, LogOut, Mail, Minus, MonitorSmartphone, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { adminApi, type UserSummary } from "@/features/admin/api/admin.api";
 import { useAuth } from "@/features/auth/AuthContext";

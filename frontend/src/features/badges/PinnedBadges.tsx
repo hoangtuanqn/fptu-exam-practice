@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { useApi } from "@/shared/hooks/useApi";
 import { badgesApi, type MyBadge } from "./badges.api";
 import { BadgeMedal, medalTier, TIER_NAME } from "./BadgeMedal";

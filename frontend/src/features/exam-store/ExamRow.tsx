@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check, ChevronRight } from "lucide-react";
 import { formatDate } from "@/shared/utils/formatters";
 import type { CatalogItem } from "./catalog.api";

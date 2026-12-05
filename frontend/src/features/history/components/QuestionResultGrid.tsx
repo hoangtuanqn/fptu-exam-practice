@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check, Minus, X } from "lucide-react";
 import type { AttemptQuestion, Outcome } from "@/features/history/types";
 import { Empty } from "@/shared/ui/Feedback";

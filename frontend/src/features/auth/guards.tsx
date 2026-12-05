@@ -1,4 +1,5 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "@/shared/router";
+import { Outlet } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { PageSkeleton } from "@/shared/ui/Skeleton";
 import type { Role } from "@/shared/types/api";

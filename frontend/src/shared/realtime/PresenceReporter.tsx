@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { reportPage } from "./socket";
 
 const UUID = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{4,}/gi;

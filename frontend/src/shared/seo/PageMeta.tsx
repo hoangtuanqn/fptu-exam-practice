@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { fullTitle, seoFor } from "../../../seo.config";
 import { brand } from "@/shared/brand/brand";
 

@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/shared/router";
 import type { ImportedExam } from "@/features/exam/types";
 import type { PickFolder } from "@/features/practice/components/FolderInput";
 import { brand } from "@/shared/brand/brand";

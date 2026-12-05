@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Loader2, Trash2 } from "lucide-react";
 import { userApi } from "@/features/account/api/user.api";
 import { useAuth } from "@/features/auth/AuthContext";

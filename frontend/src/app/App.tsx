@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "@/shared/router";
+import { Route, Routes } from "react-router-dom";
 import { PanelLayout, type NavItem } from "@/shared/layout/PanelLayout";
 import { NAV_ICON } from "@/shared/layout/navIcons";
 import { BottomNav } from "@/shared/layout/BottomNav";

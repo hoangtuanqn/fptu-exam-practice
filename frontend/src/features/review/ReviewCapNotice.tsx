@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Crown, X } from "lucide-react";
 import { useUpsell } from "@/shared/hooks/useUpsell";
 import { buttonClass } from "@/shared/ui/Button";

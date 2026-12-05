@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "@/shared/router";
 import { examApi } from "@/features/exam/exam.api";
 import { historyApi } from "@/features/history/history.api";
 import { Header } from "@/features/practice/components/Header";

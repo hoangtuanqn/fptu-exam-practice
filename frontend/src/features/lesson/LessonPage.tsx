@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, ArrowRight, ListChecks } from "lucide-react";
 import { useApi } from "@/shared/hooks/useApi";
 import { SiteHeader } from "@/shared/layout/SiteHeader";

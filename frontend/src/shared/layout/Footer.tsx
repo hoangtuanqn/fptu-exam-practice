@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Snowflake } from "lucide-react";
 import { useSeason } from "@/shared/season/SeasonContext";
 import { XmasTree } from "@/shared/season/XmasArt";

@@ -1,5 +1,6 @@
 import { lazy } from "react";
-import { Navigate, Route } from "react-router-dom";
+import { Navigate } from "@/shared/router";
+import { Route } from "react-router-dom";
 import { NAV_ICON } from "@/shared/layout/navIcons";
 import type { NavItem } from "@/shared/layout/PanelLayout";
 

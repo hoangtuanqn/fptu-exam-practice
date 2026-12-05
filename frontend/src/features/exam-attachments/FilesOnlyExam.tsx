@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowLeft } from "lucide-react";
 import type { ExamAttachment } from "@/features/exam/types";
 import { buttonClass } from "@/shared/ui/Button";

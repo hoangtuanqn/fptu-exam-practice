@@ -1,5 +1,5 @@
 import { Bell, CheckCheck } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { errorMessage } from "@/shared/api/errors";
 import { useToast } from "@/shared/context/ToastContext";
 import { useApi } from "@/shared/hooks/useApi";

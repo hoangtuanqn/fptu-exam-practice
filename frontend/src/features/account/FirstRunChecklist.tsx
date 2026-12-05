@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check, Circle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { examLibraryApi } from "@/features/exam-store/exam-library.api";

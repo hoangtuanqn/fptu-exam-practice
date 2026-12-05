@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Gauge } from "lucide-react";
 import { useApi } from "@/shared/hooks/useApi";
 import { Badge, type Tone } from "@/shared/ui/Badge";

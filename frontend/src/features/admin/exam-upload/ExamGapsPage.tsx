@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { FilePlus2, Pencil, SearchCheck } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { useApi } from "@/shared/hooks/useApi";
 import { useClampPage } from "@/shared/hooks/useClampPage";
 import { useUrlSearch } from "@/shared/hooks/useUrlSearch";

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { CheckCircle2, Clock, ShieldCheck, TimerOff } from "lucide-react";
 import { depositApi, type PublicDepositDetail } from "@/features/account/api/deposit.api";
 import { useAuth } from "@/features/auth/AuthContext";

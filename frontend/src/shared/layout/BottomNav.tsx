@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/shared/router";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { IconButton } from "@/shared/ui/Button";

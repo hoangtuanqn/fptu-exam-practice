@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/shared/router";
 import { Check, Crown, PartyPopper, Sparkles, Ticket } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { depositLink } from "@/features/explanation/depositLink";

@@ -1,11 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "@/shared/router";
+import { Outlet } from "react-router-dom";
 import {
   ChevronDown,
   LogOut,

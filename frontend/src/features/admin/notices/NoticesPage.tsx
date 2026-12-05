@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCheck, CheckCircle2, Circle, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import {
   adminApi,
   type AdminNotice,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { useApi } from "@/shared/hooks/useApi";
 import { Badge, type Tone } from "@/shared/ui/Badge";
 import { buttonClass } from "@/shared/ui/Button";

@@ -1,5 +1,5 @@
 import { AlertCircle, Loader2, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Badge, type Tone } from "@/shared/ui/Badge";
 import { Button, IconButton, buttonClass } from "@/shared/ui/Button";
 import { Card, CardHeader } from "@/shared/ui/Card";

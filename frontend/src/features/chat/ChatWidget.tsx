@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { ArrowUp, Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
 import { chatApi, type ChatMessage } from "@/features/chat/chat.api";
 import { MASCOT_SVG, MASCOT_XMAS_SVG } from "@/shared/ui/mascot-art";

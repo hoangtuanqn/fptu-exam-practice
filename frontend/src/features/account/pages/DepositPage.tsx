@@ -4,7 +4,7 @@ import {
   useNavigate,
   useParams,
   useSearchParams,
-} from "react-router-dom";
+} from "@/shared/router";
 import { ArrowLeft, Gift, Loader2, Plus } from "lucide-react";
 import { depositApi } from "@/features/account/api/deposit.api";
 import { DepositStatusBadge } from "@/shared/components/StatusBadge";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, ChevronDown, ClipboardCheck, NotebookPen, PenLine } from "lucide-react";
 import { reviewApi } from "@/features/review/review.api";
 import { ReadinessCard } from "@/features/review/ReadinessCard";

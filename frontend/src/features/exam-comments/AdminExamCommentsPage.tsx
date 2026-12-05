@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check, MessagesSquare, Trash2, X } from "lucide-react";
 import { refreshReviewCounts } from "@/features/admin/review-counts.store";
 import { openImageHandler } from "@/shared/api/protectedImage";

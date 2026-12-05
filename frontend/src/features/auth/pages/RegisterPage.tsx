@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/shared/router";
 import { Loader2 } from "lucide-react";
 import { referralApi, referralCodeStore } from "@/features/referral/referral.api";
 import { authApi } from "@/features/auth/auth.api";

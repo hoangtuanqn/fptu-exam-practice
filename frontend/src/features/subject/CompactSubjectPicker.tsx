@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/shared/ui/Badge";
 import { Empty, ErrorBox, Loading } from "@/shared/ui/Feedback";

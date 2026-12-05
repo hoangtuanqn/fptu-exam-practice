@@ -3,7 +3,7 @@ import { RevealAnswer } from "@/shared/ui/RevealAnswer";
 import { openImageHandler } from "@/shared/api/protectedImage";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { AlertTriangle, Crown, Flame, Loader2, Tag } from "lucide-react";
 import { useApi } from "@/shared/hooks/useApi";
 import { useUrlState } from "@/shared/hooks/useUrlState";

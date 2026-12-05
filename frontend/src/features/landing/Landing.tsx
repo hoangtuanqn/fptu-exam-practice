@@ -7,7 +7,7 @@ import { CtaSection } from "./components/CtaSection";
 import { FeatureShowcase } from "./components/FeatureShowcase";
 import { HeroSection } from "./components/HeroSection";
 import { LandingNoticePopup } from "./components/LandingNoticePopup";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/shared/router";
 
 interface Props {
   onPick: PickFolder;

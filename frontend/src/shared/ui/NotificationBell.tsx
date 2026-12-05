@@ -8,7 +8,7 @@ import {
   Info,
   type LucideIcon,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { useApi } from "@/shared/hooks/useApi";
 import { formatDateTime } from "@/shared/utils/formatters";
 import { IconButton } from "./Button";

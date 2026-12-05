@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { BookOpen } from "lucide-react";
 import { adminApi, type ExamAdminDetail, type ExamPatch } from "@/features/admin/api/admin.api";
 import { KIND_LABEL, type ExamKind } from "@/features/admin/exam-upload/exam-upload.api";

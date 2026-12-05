@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ChevronRight, Flame } from "lucide-react";
 import { catalogApi } from "@/features/exam-store/catalog.api";
 import { ExamKindBadge } from "@/features/exam-store/ExamKindBadge";

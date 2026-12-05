@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowUp, ChevronDown, Crown, MessageCircleQuestion, RotateCcw, X } from "lucide-react";
 import { ApiError } from "@/shared/api/client";
 import { errorMessage, isRetryable } from "@/shared/api/errors";

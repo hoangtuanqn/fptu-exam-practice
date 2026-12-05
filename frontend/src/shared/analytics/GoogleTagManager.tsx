@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 
 // ID container GTM đặt ở NEXT_PUBLIC_GTM_ID (frontend/.env.production). Không đặt thì không nạp GTM.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;

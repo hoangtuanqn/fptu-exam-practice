@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, BookOpen, ListChecks, Target, Timer } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Reveal } from "@/features/plan/pro/Reveal";
