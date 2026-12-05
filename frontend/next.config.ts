@@ -11,7 +11,13 @@ const config: NextConfig = {
   images: { unoptimized: true },
   agentRules: false, // không để `next dev` tự sinh AGENTS.md
   experimental: { agentUpgrade: false },
-  redirects: async () => [{ source: "/:page((?!api(?:/|$)|_next/|[.]well-known/)(?:[^/]+/)*[^/.]+(?!/))", destination: "/:page/", permanent: true }],
+  redirects: async () => [
+    // Địa chỉ cũ của trang quản trị
+    { source: "/admin/settings", destination: "/admin/sepay/", permanent: false },
+    { source: "/admin/crawler", destination: "/admin/crawl-jobs/", permanent: false },
+    { source: "/admin/fuo-sources", destination: "/admin/exam-upload/", permanent: false },
+    { source: "/:page((?!api(?:/|$)|_next/|[.]well-known/)(?:[^/]+/)*[^/.]+(?!/))", destination: "/:page/", permanent: true },
+  ],
   // Dev: trình duyệt gọi /api/... rồi Next chuyển sang backend (tránh CORS), kể cả kênh socket.io
   rewrites: async () =>
     process.env.NODE_ENV === "development"

@@ -1,7 +1,9 @@
+"use client";
+
 import { useEffect, useMemo, type ReactNode } from "react";
 import { useLocation } from "@/shared/router";
 import { PanelLayout } from "@/shared/layout/PanelLayout";
-import { ADMIN_NAV } from "@/features/admin/admin.routes";
+import { ADMIN_NAV } from "@/features/admin/admin.nav";
 import { AdminGuide } from "@/features/admin/AdminGuide";
 import { NoticeBell } from "@/features/admin/notices/NoticeBell";
 import { refreshReviewCounts, useReviewCounts } from "@/features/admin/review-counts.store";
