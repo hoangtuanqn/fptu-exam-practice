@@ -1,14 +1,14 @@
-# Triển khai backend lên VPS
+# Triển khai backend và web lên VPS
 
 Hai môi trường:
 
 | | Development | Production |
 |---|---|---|
 | Chạy ở | máy bạn | VPS Ubuntu 22.04 (1 core, 2 GB) |
-| Web | `http://localhost:5173` | `https://fepass.top` (frontend deploy chỗ khác) |
+| Web | `http://localhost:5173` | `https://fepass.top` (Nginx → Next cổng 3000) |
 | API | `http://localhost:8000` (Vite proxy `/api`) | `https://api.fepass.top` (Nginx → Node cổng 8000) |
 | Cấu hình | `backend/.env` (từ `.env.example`) | `backend/.env` trên VPS (từ `.env.production.example`) |
-| Tiến trình | `npm run dev` | PM2 (`fepass-api`) |
+| Tiến trình | `npm run dev` | PM2 (`fepass-api`, `fepass-web`) |
 
 Khác biệt chính trong `.env` production: `NODE_ENV=production`, `CLIENT_URL=https://fepass.top`, `API_URL=https://api.fepass.top`, `TRUST_PROXY=1`, `STORAGE_DIR=/home/fepass/storage`.
 
@@ -73,9 +73,74 @@ sudo certbot --nginx -d api.fepass.top --redirect -m <email của bạn> --agree
 
 Certbot tự gia hạn. Kiểm tra: `curl https://api.fepass.top/api/v1/auth/google/config`.
 
-## 6. Frontend (chỗ bạn tự deploy)
+## 6. Web (Next.js)
 
-Build với biến môi trường: `VITE_API_URL=https://api.fepass.top` và `VITE_SITE_URL=https://fepass.top`. Đổi biến xong phải build lại.
+Web chạy bản `standalone` của Next bằng PM2 (`fepass-web`, chỉ nghe `127.0.0.1:3000`), Nginx phục vụ `fepass.top`. PM2 chỉ khai báo `fepass-web` khi có `~/app/release/web/server.js`; chưa có thì `deploy.sh` chỉ deploy API như cũ.
+
+### 6.1 Kiểm tra máy trước (một lần)
+
+```bash
+free -h          # xem cột "available": cần còn trống vài trăm MB cho tiến trình web
+swapon --show    # phải có swap
+```
+
+Chưa có swap thì tạo (`setup-server.sh` đã làm sẵn trên máy mới):
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Vẫn thiếu RAM thì nâng máy, đừng chuyển DNS.
+
+### 6.2 Build và đưa lên
+
+Không build web trên VPS. Build ở máy Linux hoặc CI với các biến `NEXT_PUBLIC_*` của production (`NEXT_PUBLIC_API_URL=https://api.fepass.top`, `NEXT_PUBLIC_SITE_URL=https://fepass.top`...; đổi biến phải build lại). Bản build là thư mục `release/web` (có `server.js`, đã chép kèm `static` và `public`).
+
+```bash
+scp -r release/web fepass@<IP VPS>:~/app/release/web.new     # trên VPS cần có sẵn ~/app/release
+# trên VPS:
+cd ~/app/release && rm -rf web.old && { [ ! -d web ] || mv web web.old; } && mv web.new web
+pm2 startOrReload ~/app/backend/ecosystem.config.cjs --only fepass-web --update-env && pm2 save
+curl -I http://127.0.0.1:3000/
+```
+
+Lỗi thì đổi `web.old` về `web` rồi chạy lại lệnh `pm2`. Sau mỗi lần đưa bản mới lên: Cloudflare → Caching → Purge Everything.
+
+### 6.3 Nginx và HTTPS (làm trước khi đổi DNS)
+
+```bash
+sudo cp ~/app/deploy/nginx-web.conf /etc/nginx/sites-available/fepass-web
+sudo ln -sf /etc/nginx/sites-available/fepass-web /etc/nginx/sites-enabled/fepass-web
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+DNS còn trỏ hosting cũ nên lấy chứng chỉ lần đầu bằng bản ghi TXT (certbot in ra, thêm vào Cloudflare):
+
+```bash
+sudo certbot certonly --manual --preferred-challenges dns --cert-name fepass.top -d fepass.top -d www.fepass.top
+sudo certbot install --nginx --cert-name fepass.top --redirect
+curl -I --resolve fepass.top:443:127.0.0.1 https://fepass.top/    # phải ra 200
+```
+
+File `nginx-web.conf` không tự cập nhật. Copy đè sẽ mất phần HTTPS certbot đã thêm: copy xong chạy lại `sudo certbot install --nginx --cert-name fepass.top --redirect`.
+
+### 6.4 Đổi DNS
+
+1. **Ghi lại** loại và giá trị hiện tại của bản ghi `fepass.top` và `www` (để quay lại).
+2. Cloudflare → DNS: trỏ `fepass.top` (A) và `www` về IP VPS, giữ proxy (đám mây cam). Nếu bản ghi cũ có AAAA mà VPS không dùng IPv6 thì xoá.
+3. Purge Everything.
+4. Kiểm tra: trang chủ, một trang môn, đăng nhập, `www` chuyển về `fepass.top`, `/sw.js`, file xác minh Google, `llms.txt`.
+5. Chuyển chứng chỉ sang kiểu tự gia hạn được (bản `--manual` ở trên **không** tự gia hạn):
+
+```bash
+sudo certbot --nginx --cert-name fepass.top -d fepass.top -d www.fepass.top --redirect --force-renewal
+sudo certbot renew --dry-run
+```
+
+### 6.5 Quay lại hosting tĩnh cũ
+
+Giữ nguyên hosting cũ (không xoá file) cho tới khi bản mới chạy ổn. Khi cần quay lại: đặt bản ghi `fepass.top` và `www` về giá trị đã ghi ở 6.4, rồi Purge Everything. Không cần đụng tới API. Muốn dừng web trên VPS: `pm2 delete fepass-web && mv ~/app/release/web ~/app/release/web.off && pm2 save` (đổi tên để `deploy.sh` không bật lại).
 
 Việc cần làm ở dịch vụ ngoài khi lên domain:
 - **Google OAuth:** thêm `https://fepass.top` vào *Authorized JavaScript origins*.
@@ -96,14 +161,14 @@ Script này (cron chạy mỗi thứ Hai) làm hai việc: Nginx tin header `CF-
 Lưu ý:
 - Tên `api.fepass.top` giờ trỏ về Cloudflare nên **SSH phải dùng IP gốc của VPS**, không dùng tên miền (Cloudflare không proxy cổng 22).
 - Đừng bật *I'm Under Attack Mode* cho cả site: các lời gọi API của frontend không vượt được trang kiểm tra nên web hỏng. Chỉ bật tạm khi đang bị tấn công thật.
-- Sau mỗi lần upload frontend mới lên cPanel, vào Cloudflare → Caching → Purge Everything.
+- Sau mỗi lần đưa bản web mới lên, vào Cloudflare → Caching → Purge Everything.
 
 ## Vận hành
 
 | Việc | Lệnh |
 |---|---|
 | Cập nhật phiên bản mới | `bash ~/app/deploy/deploy.sh` |
-| Xem log | `pm2 logs fepass-api --lines 100` |
+| Xem log | `pm2 logs fepass-api --lines 100` (web: `fepass-web`) |
 | Trạng thái, RAM | `pm2 status`, `free -h`, `df -h` |
 | Khởi động lại | `pm2 restart fepass-api` |
 | Backup thủ công | `bash ~/app/deploy/backup-db.sh` (file ở `~/backups`, giữ 7 ngày) |
