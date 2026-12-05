@@ -101,7 +101,7 @@ export default function ChangelogPage() {
             (user ? (
               <ExtensionDownloadButton className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary disabled:opacity-60">Tải tiện ích v{EXTENSION_VERSION}</ExtensionDownloadButton>
             ) : (
-              <Link to="/login" className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary">
+              <Link data-guest-only to="/login" className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary">
                 <Download size={16} /> Đăng nhập để tải tiện ích v{EXTENSION_VERSION}
               </Link>
             ))}

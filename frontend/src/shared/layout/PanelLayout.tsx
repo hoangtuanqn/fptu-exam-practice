@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "@/shared/router";
 import {
   ChevronDown,
@@ -208,8 +208,11 @@ export function DrawerContent({
           <IconButton
             label="Đăng xuất"
             onClick={() => {
-              signOut();
-              navigate("/");
+              // Cùng một transition: nếu setUser vẽ trước, RequireAuth sẽ đẩy sang /login trước khi kịp về trang chủ
+              startTransition(() => {
+                signOut();
+                navigate("/");
+              });
             }}
           >
             <LogOut size={20} />

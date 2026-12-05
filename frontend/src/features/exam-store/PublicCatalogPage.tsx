@@ -57,7 +57,7 @@ export default function PublicCatalogPage() {
                 </h1>
                 <p className="md-body-large mx-auto mt-3 max-w-xl text-on-surface-variant">Chọn môn (lọc theo Kỳ 0 đến Kỳ 9) để xem danh sách đề, số credit mở mỗi đề ghi ngay trên nút. Mở đề ra luyện với đáp án, giải thích từng câu và chấm điểm thang 10.</p>
                 {!user && (
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <div data-guest-only className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     <Link to="/register" className={`md-label-large inline-flex h-11 items-center justify-center rounded-full px-6 transition hover:brightness-105 ${GOLD_BUTTON}`}>
                       Đăng ký miễn phí
                     </Link>
@@ -75,9 +75,11 @@ export default function PublicCatalogPage() {
             user ? (
               <SubjectBrowser />
             ) : (
-              <Card>
-                <PublicExamList code={code} />
-              </Card>
+              <div data-guest-only>
+                <Card>
+                  <PublicExamList code={code} />
+                </Card>
+              </div>
             )
           ) : (
             <CatalogOverview subjects={subjects} overview={overview} onPick={(c) => setUrl({ subject: c })} />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { startTransition, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useNavigate } from "@/shared/router";
 import { CalendarCheck, Check, ChevronDown, Crown, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Snowflake, Sun, Wallet } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -163,8 +163,11 @@ export function UserMenu() {
             className={item}
             onClick={() => {
               close(false);
-              signOut();
-              navigate("/");
+              // Cùng một transition: nếu setUser vẽ trước, RequireAuth sẽ đẩy sang /login trước khi kịp về trang chủ
+              startTransition(() => {
+                signOut();
+                navigate("/");
+              });
             }}
           >
             <LogOut size={20} className="text-on-surface-variant" /> Đăng xuất
