@@ -162,9 +162,21 @@ type SearchInit = URLSearchParams | Record<string, string>;
 // Trang prerender gọi hook này phải nằm trong <Suspense>
 export function useSearchParams() {
   const next = useNextSearchParams();
-  const navigate = useNavigate();
   const params = useMemo(() => new URLSearchParams(next.toString()), [next]);
-  const set = useCallback(
+  return [params, useSetSearchParams()] as const;
+}
+
+// Cho phần phải có sẵn trong HTML prerender (trang chủ): server và lần hydrate đầu coi như không có query,
+// sau đó mới đọc địa chỉ thật. Không cần <Suspense> nên nội dung không bị thay bằng khung chờ.
+export function useStaticSearchParams() {
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  return [params, useSetSearchParams()] as const;
+}
+
+function useSetSearchParams() {
+  const navigate = useNavigate();
+  return useCallback(
     (init: SearchInit | ((prev: URLSearchParams) => SearchInit), options?: NavigateOptions) => {
       const value = typeof init === "function" ? init(new URLSearchParams(window.location.search)) : init;
       const query = new URLSearchParams(value).toString();
@@ -172,5 +184,4 @@ export function useSearchParams() {
     },
     [navigate],
   );
-  return [params, set] as const;
 }

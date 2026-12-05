@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { useSearchParams } from "@/shared/router";
+import { useStaticSearchParams } from "@/shared/router";
 import type { ImportedExam } from "@/features/exam/types";
 import type { PickFolder } from "@/features/practice/components/FolderInput";
 import { brand } from "@/shared/brand/brand";
@@ -25,7 +25,7 @@ interface Props {
 export function HeroSection({ onPick, onImported, userName }: Props) {
   const isGuest = !userName;
   const { showDecor } = useSeason();
-  const picked = !!useSearchParams()[0].get("subject");
+  const picked = !!useStaticSearchParams()[0].get("subject");
   // Dòng nhấn mạnh trải nghiệm miễn phí: hiện cho cả khách và người đã đăng nhập
   const freeNote = (
     <p className="free-shine mx-auto mt-5 inline-flex max-w-full items-center justify-center gap-2 text-xl font-bold sm:text-2xl">
