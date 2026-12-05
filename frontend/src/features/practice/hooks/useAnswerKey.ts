@@ -7,6 +7,7 @@ import type { Quiz } from "./useQuiz";
 
 const RETRY_MS = 10_000; // chấm bài lỗi: thử lại sau chừng này, tối đa MAX_TRIES lần
 const MAX_TRIES = 3;
+const REVEAL_WAIT_MS = 5_000; // chờ đáp án một câu tối đa chừng này rồi để câu đó được chấm như thường
 
 /**
  * Đáp án không đi kèm đề. Câu đang xem vừa cần hiện kết quả thì xin đúng đáp án câu đó; các câu khác đã chốt
@@ -23,20 +24,26 @@ export function useAnswerKey(quiz: Quiz, flashcardShown = false, load?: (number:
 
   const wanted = !!question && !!source && (flashcardShown || quiz.isRevealed(question)) && hasAnswer(question) && question.correct.length === 0;
   const number = question?.number;
-  const revealing = useRef(new Set<string>()); // câu đang chờ đáp án: không xin lại, cũng không gửi chấm thêm
-  const [, setRevealFailed] = useState(0); // xin đáp án lỗi: vẽ lại để câu đó được chấm bù
+  const revealing = useRef(new Set<string>()); // câu đang chờ đáp án: không xin lại, chưa nộp bài thì cũng chưa gửi chấm
+  const [, setReleased] = useState(0); // thôi chờ một câu (lỗi hoặc quá lâu): vẽ lại để câu đó được chấm bù
   useEffect(() => {
     const asking = `${examId}:${number}`;
     if (!wanted || number === undefined || revealing.current.has(asking)) return;
     revealing.current.add(asking);
+    const release = () => {
+      revealing.current.delete(asking);
+      setReleased((n) => n + 1);
+    };
+    const timer = window.setTimeout(release, REVEAL_WAIT_MS); // GET không có hạn chờ: request treo không được chặn việc chấm
     source!(number)
       .then((correct) => {
+        window.clearTimeout(timer);
         revealing.current.delete(asking);
         if (examRef.current === examId) quiz.applyReveal(number, correct);
       })
       .catch((err: unknown) => {
-        revealing.current.delete(asking);
-        setRevealFailed((n) => n + 1);
+        window.clearTimeout(timer);
+        release();
         toast.error(errorMessage(err, "Chưa tải được đáp án, bạn chuyển câu rồi quay lại nhé"));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ xin lại khi sang câu khác hoặc câu vừa được chốt
@@ -46,7 +53,7 @@ export function useAnswerKey(quiz: Quiz, flashcardShown = false, load?: (number:
     examId === null
       ? []
       : quiz.questions
-          .filter((q) => q.number !== number && !revealing.current.has(`${examId}:${q.number}`) && quiz.isRevealed(q) && hasAnswer(q) && q.correct.length === 0 && !q.outcome && (answers[q.number]?.length ?? 0) > 0)
+          .filter((q) => q.number !== number && (quiz.submitted || !revealing.current.has(`${examId}:${q.number}`)) &&quiz.isRevealed(q) && hasAnswer(q) && q.correct.length === 0 && !q.outcome && (answers[q.number]?.length ?? 0) > 0)
           .map((q) => q.number);
   const key = ungraded.join(",");
   const [retry, setRetry] = useState(0);
