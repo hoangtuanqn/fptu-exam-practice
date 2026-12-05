@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@/shared/router";
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react";

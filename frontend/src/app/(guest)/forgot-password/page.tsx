@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/shared/seo/metadata";
-import { ForgotPasswordPage } from "@/app/authPages";
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 
 export const metadata = pageMetadata("/forgot-password");
 

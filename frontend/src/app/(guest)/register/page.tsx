@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/shared/seo/metadata";
-import { RegisterPage } from "@/app/authPages";
+import RegisterPage from "@/features/auth/pages/RegisterPage";
 
 export const metadata = pageMetadata("/register");
 

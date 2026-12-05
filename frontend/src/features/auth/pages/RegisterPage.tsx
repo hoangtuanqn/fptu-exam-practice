@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "@/shared/router";
 import { Loader2 } from "lucide-react";
