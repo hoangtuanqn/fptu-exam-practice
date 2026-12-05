@@ -1,18 +1,12 @@
-"use client";
-
+import { connection } from "next/server";
 import type { ReactNode } from "react";
-import PracticePage from "@/features/practice/PracticePage";
-import { useParams } from "@/shared/router";
-import { isUuid } from "@/shared/utils/uuid";
+import type { LatestExam } from "@/features/exam-store/catalog.api";
+import { serverGet } from "@/shared/api/server";
+import { PracticeShell } from "./PracticeShell";
 
-// "/" và "/exam/:examId" dùng chung một thể hiện của trang để đổi địa chỉ không làm mất bài đang làm.
-// Chỉ hai địa chỉ này nằm trong nhóm (practice); trang con khác của đề (xem trước, làm thử) đặt ngoài nhóm.
-export default function Layout({ children }: { children: ReactNode }) {
-  const examId = useParams().examId;
-  return (
-    <>
-      <PracticePage examId={isUuid(examId) ? examId : undefined} />
-      {children}
-    </>
-  );
+export default async function Layout({ children }: { children: ReactNode }) {
+  await connection();
+  // Khối "Mới đăng" là phụ: API lỗi thì trang vẫn mở (không cache gì), trình duyệt tự tải lại
+  const latest = await serverGet<LatestExam[]>("/catalog/latest").catch(() => undefined);
+  return <PracticeShell latest={latest}>{children}</PracticeShell>;
 }
