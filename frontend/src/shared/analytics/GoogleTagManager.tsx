@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
-// ID container GTM đặt ở VITE_GTM_ID (frontend/.env.production). Không đặt thì không nạp GTM.
-const GTM_ID = import.meta.env.VITE_GTM_ID as string | undefined;
+// ID container GTM đặt ở NEXT_PUBLIC_GTM_ID (frontend/.env.production). Không đặt thì không nạp GTM.
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
 declare global {
   interface Window {
@@ -12,7 +12,7 @@ declare global {
 }
 
 // Chỉ chạy trên bản production thật: không chạy khi dev, xem thử bản build ở máy (localhost) hay trên tên miền khác
-const enabled = () => !!GTM_ID && import.meta.env.PROD && /(^|\.)fepass\.top$/.test(window.location.hostname);
+const enabled = () => !!GTM_ID && process.env.NODE_ENV === "production" && /(^|\.)fepass\.top$/.test(window.location.hostname);
 
 // Nạp Google Tag Manager một lần, rồi báo cho GTM mỗi khi người dùng đổi trang (SPA không tải lại trang).
 // Trong GTM: tạo trigger kiểu "Custom Event" tên `route_change` (hoặc "History Change") cho thẻ GA4 page_view.

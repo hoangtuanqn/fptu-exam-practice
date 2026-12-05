@@ -3,7 +3,7 @@
 // Hết mùa: từ 0h ngày 06/01/2027 (giờ máy người dùng) tự về giao diện thường dù cờ máy chủ còn bật
 export const XMAS_END = new Date(2027, 0, 6);
 
-/** Bật khi biến build ép (VITE_SEASON=xmas / off), hoặc cờ máy chủ bật và chưa tới ngày kết thúc */
+/** Bật khi biến build ép (NEXT_PUBLIC_SEASON=xmas / off), hoặc cờ máy chủ bật và chưa tới ngày kết thúc */
 export function isXmas(serverFlag: boolean, now: Date, force?: string): boolean {
   if (force === "xmas") return true;
   if (force === "off") return false;

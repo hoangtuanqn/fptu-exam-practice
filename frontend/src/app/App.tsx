@@ -87,7 +87,7 @@ const routePages = {
 
 const ChatWidget = lazy(routePages.ChatWidget);
 // Thư viện thành phần M3 (chỉ khi chạy npm run dev)
-const M3Gallery = import.meta.env.DEV ? lazy(() => import("@/features/design-system/M3Gallery")) : null;
+const M3Gallery = process.env.NODE_ENV === "development" ? lazy(() => import("@/features/design-system/M3Gallery")) : null;
 const ClaimTurnPage = lazy(routePages.ClaimTurnPage);
 const PublicDepositPage = lazy(routePages.PublicDepositPage);
 const UnsubscribePage = lazy(routePages.UnsubscribePage);

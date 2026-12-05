@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 let scriptReady: Promise<void> | null = null;
 const loadScript = () =>

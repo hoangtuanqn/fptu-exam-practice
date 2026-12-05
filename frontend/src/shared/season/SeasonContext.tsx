@@ -14,7 +14,7 @@ interface SeasonApi {
 // Mặc định khi nằm ngoài provider: giao diện thường
 const SeasonContext = createContext<SeasonApi>({ xmas: false, decor: false, setDecor: () => {}, showDecor: false });
 
-const FORCE = import.meta.env.VITE_SEASON as string | undefined;
+const FORCE = process.env.NEXT_PUBLIC_SEASON;
 
 export function SeasonProvider({ children }: { children: ReactNode }) {
   // Dùng cờ đã lưu lần trước làm giá trị đầu: không nháy; lỗi mạng giữ nguyên; chưa có gì lưu = tắt

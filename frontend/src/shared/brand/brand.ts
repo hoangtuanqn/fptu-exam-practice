@@ -1,9 +1,9 @@
 import type { SyntheticEvent } from "react";
-import { loadBrand } from "../../../brand.config";
+import { brand } from "../../../brand.config";
 import { useSeason } from "@/shared/season/SeasonContext";
 
 // Thông tin thương hiệu dùng trong giao diện. Đổi ở frontend/brand.config.ts hoặc frontend/.env
-export const brand = loadBrand(import.meta.env);
+export { brand };
 
 // Tài sản logo nằm ở public/brand/ (thay file cùng tên để đổi logo toàn site)
 export const logos = {
