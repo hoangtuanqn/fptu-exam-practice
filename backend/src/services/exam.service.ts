@@ -68,14 +68,15 @@ export const examService = {
   // Mỗi câu có số, ảnh và dạng câu; chữ cái đáp án xin riêng từng câu (examAnswerService)
   async getDetail(actor: Actor, id: string) {
     // Thành viên (kể cả admin, ngoài trang quản trị) chưa có đề: chỉ xem thử vài câu đầu (đề có trong Kho đề); khách và đề lạ vẫn 404
-    if (isMember(actor.owner) && !(await userExamRepository.has(actor.owner, id))) {
+    const owned = isMember(actor.owner) && (await userExamRepository.has(actor.owner, id));
+    if (isMember(actor.owner) && !owned) {
       // Admin sửa đề chưa vào Kho đề (AI đang giải, lỗi...) vẫn cần xem đủ: đề ngoài Kho đề thì rơi xuống kiểm tra quyền thường
       const trial = await catalogService.trialDetail(id, actor.owner.userId).catch((err: unknown) => (actor.isAdmin ? null : Promise.reject(err)));
       // Pro mở đề miễn phí (như crawlJobService.submit): tự thêm vào Kho đề thay vì bắt bấm "Mở khoá"; đề đã qua kiểm tra usableExams nên là đề hợp lệ
       if (trial && PRO_BENEFITS.freeFetch && (await planService.isPro(actor.owner.userId))) await userExamRepository.add(actor.owner, id, undefined, true);
       else if (trial) return trial;
     }
-    await this.assertAccess(actor, id);
+    if (!owned) await this.assertAccess(actor, id); // đã biết có trong kho thì không hỏi lại
     const exam = await examRepository.findDetail(id);
     if (!exam) throw AppError.notFound(EXAM_NOT_FOUND);
     void topicLabelerService.ensure(id); // đề còn câu chưa có chủ đề: gắn nền, kết quả về qua realtime
