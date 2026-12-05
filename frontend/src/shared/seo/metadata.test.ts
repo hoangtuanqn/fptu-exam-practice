@@ -16,7 +16,7 @@ test("pageMetadata", async () => {
 
   const second = pageMetadata("/mon/pro192", undefined, 2);
   assert.equal(second.alternates?.canonical, "https://example.test/mon/pro192/?page=2");
-  assert.match(String(second.title), /(trang 2) | FEPass$/);
+  assert.match(String(second.title), /\(trang 2\) \| FEPass$/);
 
   assert.equal(pageMetadata("/404").alternates?.canonical, null);
 });
