@@ -48,6 +48,7 @@
 - [ ] Install `next@^16.5.0 react@^19 react-dom@^19 @tailwindcss/postcss`; React 19 types. Run `npm audit --omit=dev`.
 - [ ] `next.config.ts`: `output: "standalone"`, `trailingSlash: true`, `reactCompiler: true`, `images: { unoptimized: true }`; dev rewrite `/api/:path*` to `http://localhost:8000`. Scripts: `dev` = `next dev -p 5173`; `build` = `node scripts/check-seo.mjs && next build && node scripts/pack-extension.mjs`.
 - [ ] Rename env reads. `NEXT_PUBLIC_*` must be written out one by one (Next does not inline a whole env object). `import.meta.env.DEV/PROD` becomes `process.env.NODE_ENV`.
+- [ ] Check that `trailingSlash` does not redirect `/api/...` calls through the dev rewrite (POST and socket.io included); if it does, use `skipTrailingSlashRedirect` and redirect page URLs yourself.
 - [ ] Root layout: `lang="vi"`, the theme script from `index.html`, every `<head>` tag from `index.html` as `metadata`/`viewport`, Inter via `next/font/google` (`display: "optional"`, weights 400-700, italic, subsets `latin`, `vietnamese`), import `index.css`.
 - [ ] `manifest.ts` returns the object now built in `vite.config.ts`; keep the URL `/manifest.webmanifest`.
 - [ ] Verify: `npm run dev` serves a placeholder page with brand title and styles. Type errors from not yet migrated files are expected until Task 6; record the count.
