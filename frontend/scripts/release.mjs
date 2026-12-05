@@ -2,7 +2,8 @@
 //   1. `npm run build` (kiểm tra SEO + next build + kiểm tra phiên bản tiện ích)
 //   2. Gom .next/standalone, .next/static và public vào <repo>/release/web (chạy bằng `node server.js`)
 // Cách đưa lên máy chủ: deploy/README.md mục 6. Bản chạy thật nên build trên Linux.
-// Build cần NEXT_PUBLIC_SITE_URL, thiếu thì sitemap rỗng.
+// Bắt buộc có NEXT_PUBLIC_API_URL và NEXT_PUBLIC_SITE_URL (biến môi trường hoặc file .env), thiếu thì dừng.
+import nextEnv from "@next/env";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -27,6 +28,11 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "chrome-extension", 
 const published = JSON.parse(fs.readFileSync(path.join(publicDir, "extension-version.json"), "utf8"));
 if (manifest.version !== published.version) warn(`Phiên bản tiện ích không khớp: manifest ${manifest.version}, extension-version.json ${published.version}`);
 
+// Đọc .env đúng như `next build` sẽ đọc. Chỉ báo tên biến còn thiếu, không bao giờ in giá trị.
+nextEnv.loadEnvConfig(frontend, false, { info: () => {}, error: console.error });
+const unset = ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_SITE_URL"].filter((name) => !process.env[name]?.trim());
+if (unset.length) fail(`chưa đặt ${unset.join(", ")} (xem frontend/.env.example và deploy/README.md mục 6.2).`);
+
 // --- 1. Build
 step("Build frontend");
 fs.rmSync(out, { recursive: true, force: true }); // build hỏng thì không để lại bản cũ cho người ta upload nhầm
@@ -35,10 +41,6 @@ try {
 } catch {
   fail("build thất bại, xem lỗi ở trên.");
 }
-
-// Website không được chứa file zip/exe công khai (Google sẽ gắn cảnh báo "tệp tải xuống không phổ biến"). Tiện ích chỉ tải qua API sau khi đăng nhập.
-const risky = fs.readdirSync(publicDir, { recursive: true }).map(String).filter((f) => /\.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
-if (risky.length) fail(`public có file tải xuống công khai: ${risky.join(", ")}`);
 
 // --- 2. Gom bản chạy
 step("Gom bản standalone vào release/web");
@@ -61,15 +63,18 @@ copy(publicDir, path.join(out, "public"));
 step("Kiểm tra nội dung gói");
 const required = ["server.js", ".next/static", ...["llms.txt", "sw.js", "extension-version.json", "og-cover.jpg"].map((f) => `public/${f}`)];
 const google = fs.readdirSync(path.join(out, "public")).filter((f) => /^google[\w-]+\.html$/.test(f));
-let ok = true;
-for (const f of required) {
-  const has = fs.existsSync(path.join(out, f));
-  if (!has) ok = false;
-  console.log(`   ${has ? "✔" : "✘"} ${f}`);
-}
-console.log(`   ${google.length ? "✔" : "✘"} file xác minh Google ${google.join(", ")}`);
-if (!google.length) ok = false;
-if (!ok) warn("Thiếu file bắt buộc ở trên: kiểm tra frontend/public rồi chạy lại.");
+const missing = required.filter((f) => !fs.existsSync(path.join(out, f)));
+if (!google.length) missing.push("public/google*.html (file xác minh Google)");
+// Gói hỏng thì xoá đi để không ai upload nhầm
+const reject = (msg) => {
+  fs.rmSync(out, { recursive: true, force: true });
+  fail(msg);
+};
+if (missing.length) reject(`thiếu file bắt buộc: ${missing.join(", ")}. Kiểm tra frontend/public rồi chạy lại.`);
+// Website không được chứa file zip/exe công khai (Google sẽ gắn cảnh báo "tệp tải xuống không phổ biến"). Tiện ích chỉ tải qua API sau khi đăng nhập.
+const risky = fs.readdirSync(out, { recursive: true }).map(String).filter((f) => /.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
+if (risky.length) reject(`gói có file tải xuống: ${risky.join(", ")}`);
+console.log("   ✔ đủ file bắt buộc, không có file tải xuống");
 if (process.platform !== "linux") warn("Bản build không phải trên Linux: có thể không chạy được trên máy chủ, xem deploy/README.md mục 6.2.");
 
 console.log(`\n\x1b[32mXong.\x1b[0m Thư mục để đưa lên máy chủ: ${out}`);
