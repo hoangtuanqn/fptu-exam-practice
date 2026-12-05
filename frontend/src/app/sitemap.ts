@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { brand } from "../../brand.config";
-import { PUBLIC_PAGES, SUBJECTS, seoFor, subjectPath } from "../../seo.config";
+import { PUBLIC_PAGES, SUBJECTS, subjectPath } from "../../seo.config";
 
 export const revalidate = 300;
 
@@ -17,17 +17,25 @@ const HINTS: Record<string, [Freq, number]> = {
   "/login": ["monthly", 0.3],
 };
 
+// Cùng mã khách với serverGet (shared/api/server.ts): thiếu thì /lessons/subjects trả 401
+async function apiGet<T>(path: string): Promise<T> {
+  const origin = (process.env.API_INTERNAL_URL || "http://localhost:8000").replace(/\/+$/, "");
+  const res = await fetch(`${origin}/api/v1${path}`, { headers: { "X-Guest-Id": "web-server-render-guest" }, next: { revalidate }, signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`API ${res.status} ${path}`);
+  return ((await res.json()) as { data: T }).data;
+}
+
+// Mọi môn trong hệ thống (môn mới vào sitemap ngay). API lỗi hoặc rỗng thì dùng seo.subjects.json.
+async function subjectCodes(): Promise<string[]> {
+  const list = await apiGet<{ code: string }[]>("/subjects").catch(() => []);
+  // Mã sai dạng thì trang trả 404 (cùng mẫu với subjectCodeOr404)
+  return (list.length ? list : SUBJECTS).map((s) => s.code.toUpperCase()).filter((code) => /^[A-Z]{2,6}\d{3}[A-Z]?$/.test(code));
+}
+
 // Môn đã có bài học (API chỉ trả bài đã xuất bản cho khách). API lỗi thì bỏ phần này, lần làm mới sau tự có lại.
-async function lessonPaths(): Promise<string[]> {
+async function lessonCodes(): Promise<string[]> {
   try {
-    const res = await fetch(`${process.env.API_INTERNAL_URL || "http://localhost:8000"}/api/v1/lessons/subjects`, {
-      next: { revalidate },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return [];
-    const body = (await res.json()) as { data: { subjects: { code: string }[] } };
-    // Môn không có trong seo.subjects.json thì trang bị noindex, nên không đưa vào sitemap
-    return body.data.subjects.map((s) => `/learn/${s.code.toLowerCase()}`).filter((p) => seoFor(p).index);
+    return (await apiGet<{ subjects: { code: string }[] }>("/lessons/subjects")).subjects.map((s) => s.code.toUpperCase());
   } catch {
     return [];
   }
@@ -41,5 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   });
   const pages = Object.keys(PUBLIC_PAGES).filter((p) => PUBLIC_PAGES[p]!.index);
-  return [...pages.map((p) => entry(p, HINTS[p])), ...[...SUBJECTS.map((s) => subjectPath(s.code)), ...(await lessonPaths())].map((p) => entry(p))];
+  const [codes, withLessons] = await Promise.all([subjectCodes(), lessonCodes()]);
+  const paths = [...codes.map(subjectPath), ...withLessons.filter((c) => codes.includes(c)).map((c) => `/learn/${c.toLowerCase()}`)];
+  return [...pages.map((p) => entry(p, HINTS[p])), ...paths.map((p) => entry(p))];
 }
