@@ -95,6 +95,11 @@ Vẫn thiếu RAM thì nâng máy, đừng chuyển DNS.
 
 ### 6.2 Build và đưa lên
 
+**Trước khi deploy** (web đọc dữ liệu bằng cách gọi thẳng API ở cổng 8000):
+
+1. Mọi `location` của Nginx đang chạy có `proxy_pass` tới cổng 8000 phải đặt `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Thiếu header, API coi khách là cuộc gọi nội bộ và không giới hạn tốc độ. `deploy.sh` **không** chép cấu hình Nginx, nên kiểm tra trên VPS bằng `sudo nginx -T | grep -nE "location|proxy_pass|X-Forwarded-For"`, so với `deploy/nginx-api.conf`, sửa xong chạy `sudo nginx -t && sudo systemctl reload nginx`.
+2. Deploy backend **trước** (`bash ~/app/deploy/deploy.sh`), web sau.
+
 Không build web trên VPS. Build ở máy Linux hoặc CI với các biến `NEXT_PUBLIC_*` của production (`NEXT_PUBLIC_API_URL=https://api.fepass.top`, `NEXT_PUBLIC_SITE_URL=https://fepass.top`...; đổi biến phải build lại; thiếu `NEXT_PUBLIC_SITE_URL` thì sitemap rỗng). Bản build là thư mục `release/web` (có `server.js`, đã chép kèm `static` và `public`).
 
 ```bash
