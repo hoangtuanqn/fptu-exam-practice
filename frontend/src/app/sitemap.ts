@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import type { LessonOutline } from "@/features/lesson/lesson.api";
 import { brand } from "../../brand.config";
 import { PUBLIC_PAGES, SUBJECTS, subjectPath } from "../../seo.config";
 
@@ -25,20 +26,31 @@ async function apiGet<T>(path: string): Promise<T> {
   return ((await res.json()) as { data: T }).data;
 }
 
-// Mọi môn trong hệ thống (môn mới vào sitemap ngay). API lỗi hoặc rỗng thì dùng seo.subjects.json.
-async function subjectCodes(): Promise<string[]> {
-  const list = await apiGet<{ code: string }[]>("/subjects").catch(() => []);
-  // Mã sai dạng thì trang trả 404 (cùng mẫu với subjectCodeOr404)
-  return (list.length ? list : SUBJECTS).map((s) => s.code.toUpperCase()).filter((code) => /^[A-Z]{2,6}\d{3}[A-Z]?$/.test(code));
-}
+// Cùng mẫu với subjectCodeOr404: mã sai dạng thì trang trả 404
+const valid = (list: { code: string }[]) => list.map((s) => s.code.toUpperCase()).filter((code) => /^[A-Z]{2,6}\d{3}[A-Z]?$/.test(code));
 
-// Môn đã có bài học (API chỉ trả bài đã xuất bản cho khách). API lỗi thì bỏ phần này, lần làm mới sau tự có lại.
-async function lessonCodes(): Promise<string[]> {
-  try {
-    return (await apiGet<{ subjects: { code: string }[] }>("/lessons/subjects")).subjects.map((s) => s.code.toUpperCase());
-  } catch {
-    return [];
-  }
+// Môn có đề hoặc có bài học (môn trống bị noindex nên không đưa vào), cùng trang bài học và các bài học thử.
+// API đề lỗi hoặc rỗng thì dùng seo.subjects.json; API bài học lỗi thì bỏ phần đó, lần làm mới sau tự có lại.
+async function dataPaths(): Promise<string[]> {
+  const [rows, catalog, lessons] = await Promise.all([
+    apiGet<{ code: string }[]>("/subjects").catch(() => []),
+    apiGet<{ code: string; total: number }[]>("/catalog/subjects").catch(() => []),
+    // API chỉ trả bài đã xuất bản cho khách
+    apiGet<{ subjects: { code: string }[] }>("/lessons/subjects").then((d) => valid(d.subjects), () => []),
+  ]);
+  // Trang /learn/<mã> chỉ mở với mã có trong hai danh sách môn (findSubject)
+  const known = new Set(valid([...rows, ...catalog]));
+  const learn = lessons.filter((code) => known.has(code));
+  const withExams = catalog.length ? valid(catalog.filter((s) => s.total > 0)) : valid(SUBJECTS);
+  const free = await Promise.all(
+    learn.map((code) =>
+      apiGet<LessonOutline>(`/lessons/subjects/${code}`).then(
+        (o) => o.chapters.flatMap((c) => c.lessons.filter((l) => !l.locked).map((l) => `/learn/lessons/${l.id}`)),
+        () => [],
+      ),
+    ),
+  );
+  return [...[...new Set([...withExams, ...learn])].map(subjectPath), ...learn.map((c) => `/learn/${c.toLowerCase()}`), ...free.flat()];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -49,7 +61,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   });
   const pages = Object.keys(PUBLIC_PAGES).filter((p) => PUBLIC_PAGES[p]!.index);
-  const [codes, withLessons] = await Promise.all([subjectCodes(), lessonCodes()]);
-  const paths = [...codes.map(subjectPath), ...withLessons.filter((c) => codes.includes(c)).map((c) => `/learn/${c.toLowerCase()}`)];
+  const paths = await dataPaths();
   return [...pages.map((p) => entry(p, HINTS[p])), ...paths.map((p) => entry(p))];
 }

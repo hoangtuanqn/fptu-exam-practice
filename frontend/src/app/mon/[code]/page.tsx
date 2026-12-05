@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import type { CatalogPage } from "@/features/exam-store/catalog.api";
 import { loadExamPage, type ListQuery } from "@/features/exam-store/publicPage";
 import SubjectPage from "@/features/landing/SubjectPage";
-import type { LessonOutline } from "@/features/lesson/lesson.api";
+import type { LessonOutline, LessonSubjects } from "@/features/lesson/lesson.api";
 import type { SubjectInfo } from "@/features/subject/subject.api";
 import { findSubject, serverGet } from "@/shared/api/server";
 import { Breadcrumbs } from "@/shared/seo/JsonLd";
@@ -29,7 +29,10 @@ async function loadList(code: string, searchParams: Props["searchParams"]) {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const subject = await load(params);
   const { page } = await loadList(subject.code, searchParams);
-  return pageMetadata(subjectPath(subject.code), subjectSeo(subject), page);
+  const metadata = pageMetadata(subjectPath(subject.code), subjectSeo(subject), page);
+  // Môn chưa có đề lẫn bài học: trang vẫn mở nhưng không cho lên Google (sitemap cũng bỏ)
+  const empty = !subject.exams && !(await serverGet<LessonSubjects>("/lessons/subjects")).subjects.some((s) => s.code.toUpperCase() === subject.code);
+  return empty ? { ...metadata, robots: { index: false, follow: true } } : metadata;
 }
 
 export default async function Page({ params, searchParams }: Props) {
