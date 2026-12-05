@@ -12,6 +12,10 @@ const config: NextConfig = {
   agentRules: false, // không để `next dev` tự sinh AGENTS.md
   experimental: { agentUpgrade: false },
   redirects: async () => [
+    // Đường dẫn cũ phía người dùng (/fetch: tiện ích Chrome); trang đích tự đòi đăng nhập
+    { source: "/fetch", destination: "/account/exams/", permanent: false },
+    { source: "/account/chapters", destination: "/account/exams/?tab=chapters", permanent: false },
+    { source: "/account/pe", destination: "/", permanent: false },
     // Địa chỉ cũ của trang quản trị
     { source: "/admin/settings", destination: "/admin/sepay/", permanent: false },
     { source: "/admin/crawler", destination: "/admin/crawl-jobs/", permanent: false },
