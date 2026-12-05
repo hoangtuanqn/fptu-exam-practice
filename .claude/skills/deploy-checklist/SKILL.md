@@ -35,7 +35,7 @@ If `deploy/nginx-api.conf` changed (e.g. the `/api/v1/exam-contributions` or adm
 1. Read the migration header and follow its mandatory steps (it lists them; do not skip any).
 2. Run `SELECT VERSION(), @@sql_require_primary_key;` (the second value must be 0) and check no crawl or AI job is running.
 3. Stop the API first: `pm2 stop fepass-api`, then `bash deploy/backup-db.sh`, then `bash deploy/deploy.sh` (it restarts PM2).
-4. Ship the frontend zip right after the backend: the old frontend gets 422 from the new backend until it is replaced.
+4. Ship the new frontend right after the backend: the old frontend gets 422 from the new backend until it is replaced.
 5. If it fails half-way, do not re-run: restore the dump, follow the rollback notes in the header, redeploy the previous backend and frontend builds.
 
 `0091_drop_fuoverflow` drops the `fuo_*` tables: before it, `crawl_jobs` must have no QUEUED/RUNNING row (the worker that finished or refunded them was removed); see the migration header.
@@ -46,8 +46,8 @@ If `deploy/nginx-api.conf` changed (e.g. the `/api/v1/exam-contributions` or adm
 
 ## Frontend
 
-1. On the local machine run `release.cmd` (builds and produces `release/fepass-web.zip`).
-2. The user uploads the zip to the hosting and purges the Cloudflare cache. Claude does not do this.
+1. The web is a Next.js server (PM2 `fepass-web`). Build on Linux or CI with `npm run release` in `frontend/` (output `release/web`); `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SITE_URL` must be set. `release.cmd` on Windows builds the same folder but it may not run on the server.
+2. Upload, switch, roll back and purge Cloudflare as in `deploy/README.md` section 6. `API_INTERNAL_URL` on the server must be a loopback origin. The user does the upload and purge unless they ask.
 3. If `seo.subjects.json` should include new subjects, run `npm run export:subjects` in `backend` against a DB that has them, commit the file, then build.
 
 ## Data imports (FLM syllabus)
@@ -56,4 +56,4 @@ Follow `tools/HUONG-DAN.md`. Always `--dry-run` first, back up the DB before the
 
 ## After
 
-Report: what was deployed, migrations applied, anything the user still has to do (upload zip, purge cache, run imports), and what was not verified.
+Report: what was deployed, migrations applied, anything the user still has to do (upload the web build, purge cache, run imports), and what was not verified.
