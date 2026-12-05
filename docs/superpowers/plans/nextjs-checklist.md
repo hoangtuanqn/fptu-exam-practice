@@ -191,7 +191,6 @@ Method: Lighthouse 12.8.2 through `npx` (not a project dependency), default mobi
 | `/mon/pro192/` | 200 | 66 (66, 66, 67) | 100 | 4.7 s | 5.6 s | 160 ms | 0 | 342 (79) |
 | `/mon/khong-co/` | 200 | 66 (59, 66, 67) | 66 | 4.8 s | 5.6 s | 120 ms | 0 | 342 (79) |
 | `/khong-co/` | 200 | 63 (46, 63, 67) | 66 | 5.4 s | 7.0 s | 60 ms | 0 | 539 (79) |
-| `/khong-co/` | 200 | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 
 | Path | Title | Canonical | Robots after JS | `<h1>` in served HTML / after JS |
 |---|---|---|---|---|
@@ -221,6 +220,67 @@ Notes:
 - Performance scores vary between runs on this machine; compare before and after on the same machine.
 - Not measured: `/learn/:code`, and every guarded page.
 
+## After: Next.js
+
+Measured 2026-12-05 at `ae42dc17`: clean `npm run build` (`NEXT_PUBLIC_SITE_URL=https://fepass.top`, `NEXT_PUBLIC_API_URL=http://localhost:8000`), `next start` on port 5198, local backend with the local database and no cron jobs. Same machine, Lighthouse 12.8.2, same preset, 3 runs, median by performance. The two 404 pages also needed `--ignore-status-code`.
+
+Not like for like: the baseline had no backend (every `/api` call returned 500, so pages rendered little data), and the browser now calls the API cross-origin (with preflights). Turnstile and GTM keys were not set in this build.
+
+Each cell is `before -> after`. JS is all script transferred; where a third-party script is included, own-host KB is in brackets.
+
+| Path | HTTP | Perf | Perf runs after | SEO | FCP | LCP | TBT | CLS | JS KB | JS requests |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `/` | 200 -> 200 | 34 -> 41 | 39, 41, 49 | 100 -> 100 | 5.4 s -> 2.1 s | 6.6 s -> 7.7 s | 3,310 ms -> 3,270 ms | 0 -> 0 | 335 -> 402 | 79 -> 25 |
+| `/features/` | 200 -> 200 | 37 -> 49 | 50, 45, 49 | 100 -> 100 | 4.9 s -> 1.5 s | 5.9 s -> 6.0 s | 2,280 ms -> 1,820 ms | 0 -> 0 | 337 -> 274 | 79 -> 18 |
+| `/kho-de/` | 200 -> 200 | 55 -> 45 | 43, 45, 45 | 100 -> 100 | 5.2 s -> 1.7 s | 6.2 s -> 6.1 s | 400 ms -> 3,800 ms | 0 -> 0.019 | 340 -> 233 | 79 -> 19 |
+| `/learn/` | 200 -> 200 | 37 -> 49 | 48, 49, 63 | 69 -> 100 | 5.0 s -> 1.5 s | 5.6 s -> 5.5 s | 2,320 ms -> 2,040 ms | 0 -> 0 | 341 -> 217 | 79 -> 18 |
+| `/pro/` | 200 -> 200 | 42 -> 47 | 51, 45, 47 | 100 -> 100 | 4.7 s -> 2.0 s | 5.5 s -> 5.3 s | 1,480 ms -> 2,380 ms | 0.001 -> 0 | 351 -> 231 | 79 -> 19 |
+| `/flashcard/` | 200 -> 200 | 42 -> 46 | 46, 46, 44 | 100 -> 100 | 6.4 s -> 1.5 s | 8.3 s -> 5.8 s | 710 ms -> 4,010 ms | 0 -> 0 | 340 -> 277 | 79 -> 18 |
+| `/changelog/` | 200 -> 200 | 66 -> 51 | 50, 70, 51 | 100 -> 100 | 4.7 s -> 1.5 s | 5.5 s -> 5.3 s | 140 ms -> 2,210 ms | 0 -> 0 | 339 -> 213 | 79 -> 18 |
+| `/chinh-sach/` | 200 -> 200 | 64 -> 50 | 66, 50, 49 | 100 -> 100 | 4.7 s -> 1.5 s | 5.4 s -> 5.5 s | 230 ms -> 2,820 ms | 0 -> 0 | 341 -> 275 | 80 -> 20 |
+| `/dieu-khoan/` | 200 -> 200 | 67 -> 53 | 53, 52, 53 | 100 -> 100 | 4.5 s -> 1.5 s | 5.2 s -> 5.5 s | 170 ms -> 1,630 ms | 0 -> 0 | 341 -> 275 | 80 -> 18 |
+| `/bao-mat/` | 200 -> 200 | 66 -> 50 | 49, 50, 62 | 100 -> 100 | 4.5 s -> 1.5 s | 5.2 s -> 5.6 s | 220 ms -> 2,290 ms | 0 -> 0 | 341 -> 275 | 80 -> 18 |
+| `/thanh-toan-hoan-tien/` | 200 -> 200 | 67 -> 51 | 51, 52, 50 | 100 -> 100 | 4.8 s -> 1.5 s | 5.5 s -> 5.6 s | 100 ms -> 2,050 ms | 0 -> 0 | 341 -> 275 | 80 -> 18 |
+| `/register/` | 200 -> 200 | 64 -> 45 | 51, 45, 43 | 100 -> 100 | 4.7 s -> 1.5 s | 5.5 s -> 7.1 s | 210 ms -> 2,570 ms | 0 -> 0 | 335 -> 382 (277 own) | 79 -> 20 |
+| `/login/` | 200 -> 200 | 63 -> 44 | 46, 44, 37 | 100 -> 100 | 5.0 s -> 1.5 s | 5.6 s -> 7.2 s | 210 ms -> 2,950 ms | 0 -> 0 | 335 -> 378 (277 own) | 79 -> 21 |
+| `/mon/pro192/` | 200 -> 200 | 66 -> 48 | 45, 68, 48 | 100 -> 100 | 4.7 s -> 1.5 s | 5.6 s -> 5.9 s | 160 ms -> 2,340 ms | 0 -> 0 | 342 -> 284 | 79 -> 21 |
+| `/mon/khong-co/` | 200 -> 404 | 66 -> 58 | 57, 58, 59 | 66 -> 54 | 4.8 s -> 3.1 s | 5.6 s -> 5.5 s | 120 ms -> 610 ms | 0 -> 0 | 342 -> 266 | 79 -> 17 |
+| `/khong-co/` | 200 -> 404 | 63 -> 59 | 59, 61, 57 | 66 -> 54 | 5.4 s -> 1.5 s | 7.0 s -> 4.2 s | 60 ms -> 1,720 ms | 0 -> 0 | 539 -> 264 | 79 -> 15 |
+| `/learn/osg202/` | not measured -> 200 | not measured -> 60 | 69, 48, 60 | not measured -> 100 | not measured -> 1.5 s | not measured -> 5.5 s | not measured -> 730 ms | not measured -> 0 | not measured -> 219 | not measured -> 18 |
+
+| Path | `<h1>` in served HTML, before -> after | `<h1>` after JS | Title | Canonical | Robots in served HTML |
+|---|---|---|---|---|---|
+| `/` | no -> yes | yes | same | same | index, follow |
+| `/features/` | no -> yes | yes | same | same | index, follow |
+| `/kho-de/` | no -> yes | yes | same | same | index, follow |
+| `/learn/` | no -> yes | yes | same | same | index, follow |
+| `/pro/` | no -> yes | yes | same | same | index, follow |
+| `/flashcard/` | no -> yes | yes | same | same | index, follow |
+| `/changelog/` | no -> yes | yes | same | same | index, follow |
+| `/chinh-sach/` | no -> yes | yes | same | same | index, follow |
+| `/dieu-khoan/` | no -> yes | yes | same | same | index, follow |
+| `/bao-mat/` | no -> yes | yes | same | same | index, follow |
+| `/thanh-toan-hoan-tien/` | no -> yes | yes | same | same | index, follow |
+| `/register/` | no -> no | yes | same | same | index, follow |
+| `/login/` | no -> no | yes | same | same | index, follow |
+| `/mon/pro192/` | no -> yes | yes | same | same | index, follow |
+| `/mon/khong-co/` | no -> no | no | same | - | noindex |
+| `/khong-co/` | no -> no | no | same | - | noindex |
+| `/learn/osg202/` | not measured -> yes | yes | not measured | not measured | index, follow |
+
+Regressions:
+- Performance score is lower on `/kho-de/`, `/changelog/`, `/chinh-sach/`, `/dieu-khoan/`, `/bao-mat/`, `/thanh-toan-hoan-tien/`, `/register/`, `/login/`, `/mon/pro192/`, `/mon/khong-co/` and `/khong-co/`. Total blocking time is much higher on most of these; Total blocking time is also higher on `/pro/` (1,480 -> 2,380 ms) and `/flashcard/` (710 -> 4,010 ms) although their score rose. FCP improved everywhere measured. Runs vary a lot on this machine (up to about 20 points).
+- `/` transfers more JS (335 -> 402 KB). `/register/` and `/login/` transfer more in total (335 -> 382 and 378 KB) because Google sign-in (102 KB) now loads, as the backend returns its config; own-host JS there is 277 KB.
+- LCP is clearly higher on `/` (6.6 -> 7.7 s), `/register/` (5.5 -> 7.1 s) and `/login/` (5.6 -> 7.2 s); a few other pages are up by 0.1 to 0.4 s.
+- SEO score on the two unknown pages is 66 -> 54: they now answer a real 404, which Lighthouse counts as one more failed audit. Intended.
+- `/login/` and `/register/` still have no `<h1>` or page text in the served HTML (as before). `/mon/khong-co/` serves an empty body and shows its message after JS.
+
+Better: `/learn/` is indexable (SEO 69 -> 100); the other measured public pages stay at 100, with title and canonical in the served HTML and an `<h1>` on all except login and register.
+
+JavaScript on public pages: no admin page or chart library chunk was loaded (checked by string search of the loaded chunks). Small admin pieces do ship: the admin role label and impersonation exit (shared chunk, all pages), and the exam comment moderation API calls (`/`). Not refactored.
+
+Checks: `smoke.mjs` passed. Guest click-through in headless Chrome (desktop and phone width): console errors only `401 /events/prompt` on `/kho-de/` (the page reports a prompt for guests, the endpoint needs login; same code on `main`), `422` for an unknown deposit code and `404` for unknown pages. Signed-in pages were not checked.
+
 ## Owner to verify
 
 Not checked in this task: they need real accounts, a backend with data, or the production domain.
@@ -237,4 +297,4 @@ Not checked in this task: they need real accounts, a backend with data, or the p
 - [ ] Chrome extension: exam import, FAP grade sync.
 - [ ] Google Tag Manager events and Search Console on the production domain.
 - [ ] PWA install on a real phone and upgrade from the currently installed version.
-- [ ] Baseline with data: repeat the measurements with the backend running (see the notes under Baseline).
+- [x] Measurements with the backend running (see After: Next.js; the old build was not re-measured with data). Item was: repeat the measurements with the backend running (see the notes under Baseline).
