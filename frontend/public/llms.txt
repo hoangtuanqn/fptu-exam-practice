@@ -9,6 +9,19 @@
 - [Tính năng](https://fepass.top/features/): các tính năng của FEPass
 - [Gói Pro](https://fepass.top/pro/): quyền lợi gói Pro
 - [Nhật ký thay đổi](https://fepass.top/changelog/): các cập nhật mới
+- [Bí Kíp FE](https://fepass.top/learn/): bài học soạn theo đề thi FE, học xong luyện ngay, học thử chương 1 miễn phí
+- [Flashcard](https://fepass.top/flashcard/): xem lần lượt từng câu hỏi của môn, bấm hiện đáp án để tự kiểm tra
+
+## Trang theo môn
+
+- Mỗi môn có một trang tại https://fepass.top/mon/<mã môn viết thường>/, ví dụ [PRO192](https://fepass.top/mon/pro192/): danh sách đề thi FE của môn, đề có đáp án AI, giải thích từng câu, chấm điểm thang 10
+
+## Chính sách
+
+- [Chính sách của FEPass](https://fepass.top/chinh-sach/): điều khoản sử dụng, bảo mật, thanh toán và hoàn tiền
+- [Điều khoản sử dụng](https://fepass.top/dieu-khoan/): tài khoản, nội dung, credit, bản quyền và xử lý vi phạm
+- [Chính sách bảo mật](https://fepass.top/bao-mat/): dữ liệu được thu thập, cách dùng và quyền của bạn
+- [Thanh toán và hoàn tiền](https://fepass.top/thanh-toan-hoan-tien/): nạp credit, gói Pro, hạn dùng và hoàn tiền
 
 ## Tài nguyên
 
