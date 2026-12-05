@@ -40,6 +40,7 @@ export function PublicSubjectBrowser({ subjects, compact = false }: { subjects: 
   if (compact)
     return (
       <CompactSubjectPicker
+        link
         subjects={list}
         loading={subjects.loading}
         error={subjects.error}

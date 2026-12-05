@@ -4,6 +4,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/shared/ui/Badge";
 import { Empty, ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { useSlow } from "@/shared/hooks/useSlow";
+import { subjectLink } from "./subjectLink";
 import { SubjectSearchInput } from "./SubjectSearchInput";
 import type { PickableSubject } from "./SubjectPicker";
 import { SubjectTile } from "./SubjectTile";
@@ -16,22 +17,24 @@ const NO_QUICK: string[] = [];
 type Pick = (code: string, subject: PickableSubject) => void;
 
 // Một dòng kết quả tìm kiếm: mã môn, tên môn và số đề (memo: gõ thêm phím không vẽ lại dòng vẫn còn khớp)
-const SubjectRow = memo(function SubjectRow({ subject, onPick }: { subject: PickableSubject; onPick: Pick }) {
+const SubjectRow = memo(function SubjectRow({ subject, onPick, link }: { subject: PickableSubject; onPick: Pick; link?: boolean }) {
   const name = subject.name ?? "Môn học";
+  const pick = () => onPick(subject.code, subject);
+  const Tag = link ? "a" : "button";
   return (
-    <button type="button" onClick={() => onPick(subject.code, subject)} className="md-state flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-200 hover:bg-primary-container/30">
+    <Tag {...(link ? subjectLink(subject.code, pick) : { type: "button" as const, onClick: pick })} className="md-state flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-200 hover:bg-primary-container/30">
       <span className="md-title-small w-16 shrink-0 text-primary sm:w-20">{subject.code}</span>
       <span className="md-body-medium min-w-0 flex-1 truncate text-on-surface" title={name}>
         {name}
       </span>
       {subject.badge && <Badge tone="info">{subject.badge}</Badge>}
-    </button>
+    </Tag>
   );
 });
 
 // Lưới môn gợi ý. Luôn nằm trong trang (đang tìm thì chỉ ẩn) và memo, nên gõ phím không dựng lại các ô.
 // `animate` tắt sau lần tìm đầu: xoá hết chữ thì các ô hiện ngay, không chạy lại hiệu ứng.
-const QuickGrid = memo(function QuickGrid({ subjects, quick, animate, onPick }: { subjects: PickableSubject[]; quick: string[]; animate: boolean; onPick: Pick }) {
+const QuickGrid = memo(function QuickGrid({ subjects, quick, animate, onPick, link }: { subjects: PickableSubject[]; quick: string[]; animate: boolean; onPick: Pick; link?: boolean }) {
   const byCode = new Map(subjects.map((s) => [s.code, s]));
   const chips = quick.map((c) => byCode.get(c)).filter((s): s is PickableSubject => !!s);
   if (chips.length === 0) return null;
@@ -42,7 +45,7 @@ const QuickGrid = memo(function QuickGrid({ subjects, quick, animate, onPick }: 
         {chips.map((s, i) => (
           // Ô xuất hiện lần lượt từ trái sang phải, từ trên xuống dưới
           <li key={s.code} className={animate ? "tile-in" : undefined} style={animate ? { animationDelay: `${i * 60}ms` } : undefined}>
-            <SubjectTile subject={s} onPick={() => onPick(s.code, s)} />
+            <SubjectTile link={link} subject={s} onPick={() => onPick(s.code, s)} />
           </li>
         ))}
       </ul>
@@ -58,11 +61,12 @@ interface Props {
   onPick: (code: string, subject: PickableSubject) => void;
   quick?: string[]; // mã môn hiện thành nút chọn nhanh khi chưa gõ tìm
   allHref?: string; // liên kết "Xem tất cả" tới trang có đủ danh sách
+  link?: boolean; // trang công khai: ô và dòng môn là liên kết tới /mon/<mã>/
 }
 
 // Bộ chọn môn gọn cho trang chủ: ô tìm kiếm là chính, vài nút chọn nhanh, chỉ hiện kết quả khi người dùng gõ.
 // Không bày cả trăm môn ra một lúc nên không đẩy các phần bên dưới trang chủ đi quá xa.
-export function CompactSubjectPicker({ subjects, loading, error, onRetry, onPick, quick = NO_QUICK, allHref }: Props) {
+export function CompactSubjectPicker({ subjects, loading, error, onRetry, onPick, quick = NO_QUICK, allHref, link }: Props) {
   const [q, setQ] = useState("");
   const { results, term, stale } = useSubjectSearch(subjects, q);
   const slow = useSlow(stale);
@@ -92,7 +96,7 @@ export function CompactSubjectPicker({ subjects, loading, error, onRetry, onPick
                   <ul className="divide-y divide-outline-variant overflow-hidden rounded-m3-md border border-outline-variant bg-surface" aria-live="polite">
                     {results.slice(0, MAX_RESULTS).map((s) => (
                       <li key={s.code}>
-                        <SubjectRow subject={s} onPick={onPick} />
+                        <SubjectRow subject={s} onPick={onPick} link={link} />
                       </li>
                     ))}
                   </ul>
@@ -102,7 +106,7 @@ export function CompactSubjectPicker({ subjects, loading, error, onRetry, onPick
             </div>
           )}
           <div hidden={!!term}>
-            <QuickGrid subjects={subjects ?? NONE} quick={quick} animate={!searched.current} onPick={onPick} />
+            <QuickGrid subjects={subjects ?? NONE} quick={quick} animate={!searched.current} onPick={onPick} link={link} />
           </div>
         </>
       )}

@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, type MouseEvent, type ReactNode } from "react";
-import { Link } from "@/shared/router";
+import { createContext, type ReactNode } from "react";
+import { useNavigate } from "@/shared/router";
 import { ChevronRight, Flame } from "lucide-react";
 import { catalogApi, type LatestExam } from "@/features/exam-store/catalog.api";
 import { ExamKindBadge } from "@/features/exam-store/ExamKindBadge";
 import { NewExamBadge } from "@/features/exam-store/NewExamBadge";
+import { subjectLink } from "@/features/subject/subjectLink";
 import { useApi } from "@/shared/hooks/useApi";
 
 export const PICK_SECTION_ID = "chon-de"; // id khối "Chọn môn và đề" (ExamSourcePicker), đích cuộn khi bấm một đề
@@ -17,9 +18,8 @@ const DAY_MS = 86_400_000;
 export const LatestExamsSlot = createContext<ReactNode>(null); // khối này do slot @latest của trang chủ vẽ (đã có sẵn dữ liệu)
 
 // Bấm một đề: địa chỉ đổi sang ?subject=..., khối chọn môn phía trên nạp môn đó. Cuộn khối ấy lên đầu để người dùng thấy ngay,
-// kể cả khi môn đã đang được chọn. Mở tab mới (Ctrl/Shift/Cmd) thì không cuộn trang hiện tại.
-function scrollToPicker(ev: MouseEvent) {
-  if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+// kể cả khi môn đã đang được chọn. Mở tab mới (Ctrl/Shift/Cmd) thì vào trang môn, không cuộn trang hiện tại.
+function scrollToPicker() {
   requestAnimationFrame(() => {
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -37,6 +37,12 @@ function scrollToPicker(ev: MouseEvent) {
 // nên đây là lý do để mở web ngay thay vì để sau. Không có đề đăng trong FRESH_DAYS ngày gần đây thì ẩn hẳn (không dựng số liệu).
 export function LatestExamsStrip({ initial }: { initial?: LatestExam[] }) {
   const { data, loading } = useApi(() => catalogApi.latest(), [], initial);
+  const navigate = useNavigate();
+  const pick = (code: string) => {
+    const to = `/?subject=${encodeURIComponent(code)}`;
+    navigate(to, { replace: window.location.pathname + window.location.search === to });
+    scrollToPicker();
+  };
   const now = Date.now();
   const fresh = (data ?? []).filter(
     (e) => now - new Date(e.postedAt).getTime() <= FRESH_DAYS * DAY_MS,
@@ -71,9 +77,8 @@ export function LatestExamsStrip({ initial }: { initial?: LatestExam[] }) {
       <ul className="grid gap-2.5 p-3 sm:grid-cols-2 sm:p-4">
         {fresh.map((e) => (
           <li key={e.threadId} className="min-w-0">
-            <Link
-              to={`/?subject=${encodeURIComponent(e.subjectCode)}`}
-              onClick={scrollToPicker}
+            <a
+              {...subjectLink(e.subjectCode, () => pick(e.subjectCode))}
               className="md-state group flex min-h-14 items-start sm:items-center gap-3 rounded-m3-md border border-outline-variant/70 bg-surface px-3 py-2.5 transition hover:-translate-y-0.5 hover:border-[#e0a100]/70 hover:shadow-m3-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             >
               <span className="min-w-0 flex-1">
@@ -97,7 +102,7 @@ export function LatestExamsStrip({ initial }: { initial?: LatestExam[] }) {
                 className="shrink-0 self-center text-on-surface-variant transition group-hover:translate-x-0.5 motion-reduce:transition-none"
                 aria-hidden
               />
-            </Link>
+            </a>
           </li>
         ))}
       </ul>
