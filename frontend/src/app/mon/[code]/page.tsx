@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { CatalogPage } from "@/features/exam-store/catalog.api";
+import { loadExamPage, type ListQuery } from "@/features/exam-store/publicPage";
 import SubjectPage from "@/features/landing/SubjectPage";
 import type { LessonOutline } from "@/features/lesson/lesson.api";
 import type { SubjectInfo } from "@/features/subject/subject.api";
@@ -9,7 +11,7 @@ import { Breadcrumbs } from "@/shared/seo/JsonLd";
 import { pageMetadata } from "@/shared/seo/metadata";
 import { subjectPath, subjectSeo } from "../../../../seo.config";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<ListQuery> };
 
 // Tên môn đọc từ API (môn mới có trang ngay, không cần build lại); seo.subjects.json chỉ để dự phòng.
 async function load(params: Props["params"]) {
@@ -18,17 +20,24 @@ async function load(params: Props["params"]) {
   return findSubject(raw);
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const subject = await load(params);
-  return pageMetadata(subjectPath(subject.code), subjectSeo(subject));
+// ?page không hợp lệ hoặc vượt số trang: 404 như mã môn bịa
+async function loadList(code: string, searchParams: Props["searchParams"]) {
+  const list = await loadExamPage(await searchParams, (page) => serverGet<CatalogPage>(`/catalog/exams?subject=${code}&page=${page}`));
+  return list ?? notFound();
 }
 
-export default async function Page({ params }: Props) {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const subject = await load(params);
+  const { page } = await loadList(subject.code, searchParams);
+  return pageMetadata(subjectPath(subject.code), subjectSeo(subject), page);
+}
+
+export default async function Page({ params, searchParams }: Props) {
   const subject = await load(params);
   const { code, name, hasRow } = subject;
   // Môn chưa có bản ghi thì không có API thông tin: dùng tên và số đề đã biết
   const info: SubjectInfo = hasRow ? { ...(await serverGet<SubjectInfo>(`/subjects/${code}`)), name } : { code, name, chapters: [], exams: subject.exams };
-  const [lessons, exams] = await Promise.all([serverGet<LessonOutline>(`/lessons/subjects/${info.code}`), serverGet<CatalogPage>(`/catalog/exams?subject=${info.code}&page=1`)]);
+  const [lessons, { exams }] = await Promise.all([serverGet<LessonOutline>(`/lessons/subjects/${info.code}`), loadList(info.code, searchParams)]);
   return (
     <>
       <Breadcrumbs items={[["Trang chủ", "/"], ["Kho đề", "/kho-de"], [info.code, subjectPath(info.code)]]} />

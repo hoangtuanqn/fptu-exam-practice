@@ -56,6 +56,21 @@ for (const [path, [pattern, what]] of Object.entries(DATA)) {
   const { html } = await get(path);
   check(path, pattern.test(html.replace(/<script.*?<\/script>/gs, "")), `no server data: ${what}`);
 }
+// Tên đề của trang 1 và trang 2 có trong HTML, nối nhau bằng liên kết thật (PRO192 có hơn một trang đề)
+const NAMES = /<p class="md-title-small order-last[^"]*" title="([^"]+)"/g;
+const names = (html) => [...html.matchAll(NAMES)].map((m) => m[1]);
+for (const [first, second] of [["/mon/pro192/", "/mon/pro192/?page=2"], ["/kho-de/?subject=PRO192", "/kho-de/?subject=PRO192&page=2"]]) {
+  const [one, two] = [await get(first), await get(second)];
+  const link = (html, href) => html.replaceAll("&amp;", "&").includes(`href="${href}"`);
+  check(first, link(one.html, second), "no link to page 2");
+  check(second, link(two.html, first), "no link back to page 1");
+  check(second, names(two.html).length > 0 && names(two.html)[0] !== names(one.html)[0], "page 2 exam names not in HTML");
+  check(second, /<link rel="canonical" href="[^"]*\/mon\/pro192\/\?page=2"/.test(two.html), "page 2 is not self-canonical");
+}
+for (const path of ["/mon/pro192/?page=999", "/mon/pro192/?page=abc"]) {
+  const { status } = await get(path);
+  check(path, status === 404, `status ${status}, want 404`);
+}
 for (const path of ["/mon/khong-co/", "/mon/zzz999/", "/learn/zzz999/"]) {
   const { status } = await get(path);
   check(path, status === 404, `status ${status}, want 404`);

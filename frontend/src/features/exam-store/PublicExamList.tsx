@@ -1,4 +1,6 @@
 import { BookOpen } from "lucide-react";
+import { useLocation, useSearchParams } from "@/shared/router";
+import { pageHref } from "@/shared/router/navState";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useViewerApi } from "@/features/auth/useViewerApi";
 import { Empty, ErrorBox } from "@/shared/ui/Feedback";
@@ -18,7 +20,16 @@ export function PublicExamList({ code, pageSize, initial }: { code: string; page
   const { user } = useAuth();
   const query = useExamListQuery();
   const { url, setUrl, page } = query;
-  const list = useViewerApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize], url.q || url.term || url.kind || page > 1 ? undefined : initial); // server chỉ lấy trang 1 chưa lọc
+  const { pathname } = useLocation();
+  const [search] = useSearchParams(); // useLocation().search rỗng lúc server dựng trang
+  const hrefFor = (p: number) => {
+    const params = new URLSearchParams(search);
+    if (p > 1) params.set("page", String(p));
+    else params.delete("page");
+    const next = params.toString();
+    return pageHref(pathname) + (next && `?${next}`);
+  };
+  const list = useViewerApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize], url.q || url.term || url.kind || initial?.meta.page !== page ? undefined : initial); // server chỉ lấy danh sách chưa lọc, đúng trang trên địa chỉ
   const target = `/kho-de?subject=${encodeURIComponent(code)}`;
   // Đã có trong kho: vào làm; thành viên chưa có: xem thử vài câu đầu hoặc trang khoá, rồi mới trả phí; khách: đăng ký rồi quay lại đây
   const linkOf = (e: CatalogItem) =>
@@ -50,7 +61,7 @@ export function PublicExamList({ code, pageSize, initial }: { code: string; page
                   <ExamRow key={e.examId} item={e} known={!!user} {...linkOf(e)} hint={fee(e) > 0 ? formatCredit(fee(e)) : undefined} />
                 ))}
               </ul>
-              <Pagination meta={data.meta} onPage={(p) => setUrl({ page: String(p) })} />
+              <Pagination meta={data.meta} onPage={(p) => setUrl({ page: String(p) })} hrefFor={hrefFor} />
             </>
           );
         }}

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
+import { useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { PageMeta } from "@/shared/types/api";
 
@@ -43,7 +43,8 @@ export const Td = ({ className = "", ...p }: TdHTMLAttributes<HTMLTableCellEleme
   <td className={`px-6 py-3.5 align-middle ${className}`} {...p} />
 );
 
-export function Pagination({ meta, onPage }: { meta: PageMeta; onPage: (page: number) => void }) {
+// hrefFor: chỉ cho trang công khai, để nút là liên kết thật cho máy tìm kiếm; bấm thường vẫn đổi trang tại chỗ qua onPage
+export function Pagination({ meta, onPage, hrefFor }: { meta: PageMeta; onPage: (page: number) => void; hrefFor?: (page: number) => string }) {
   const root = useRef<HTMLDivElement>(null);
   // Đổi trang thì cuộn về đầu thẻ chứa bảng: bấm "Trang sau" ở cuối bảng dài sẽ thấy ngay dòng đầu của trang mới
   const go = (page: number) => {
@@ -56,23 +57,34 @@ export function Pagination({ meta, onPage }: { meta: PageMeta; onPage: (page: nu
   }
   const btn =
     "panel-hit relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-surface-container-lowest text-slate-600 shadow-soft hover:bg-slate-50 disabled:opacity-40";
+  const arrow = (page: number, disabled: boolean, label: string, icon: ReactNode) =>
+    hrefFor && !disabled ? (
+      <a
+        className={btn}
+        href={hrefFor(page)}
+        aria-label={label}
+        title={label}
+        onClick={(e: MouseEvent) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // mở tab mới: để trình duyệt lo
+          e.preventDefault();
+          go(page);
+        }}
+      >
+        {icon}
+      </a>
+    ) : (
+      <button className={btn} disabled={disabled} onClick={() => go(page)} aria-label={label} title={label}>
+        {icon}
+      </button>
+    );
   return (
     <div ref={root} className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
       <span>
         Trang {meta.page} / {meta.totalPages} · {meta.total} kết quả
       </span>
       <div className="flex gap-4">
-        <button className={btn} disabled={meta.page <= 1} onClick={() => go(meta.page - 1)} aria-label="Trang trước" title="Trang trước">
-          <ChevronLeft size={16} />
-        </button>
-        <button
-          className={btn}
-          disabled={meta.page >= meta.totalPages}
-          onClick={() => go(meta.page + 1)}
-          aria-label="Trang sau" title="Trang sau"
-        >
-          <ChevronRight size={16} />
-        </button>
+        {arrow(meta.page - 1, meta.page <= 1, "Trang trước", <ChevronLeft size={16} />)}
+        {arrow(meta.page + 1, meta.page >= meta.totalPages, "Trang sau", <ChevronRight size={16} />)}
       </div>
     </div>
   );
