@@ -1,6 +1,6 @@
 // Tiêu đề và mô tả riêng cho từng trang (SEO + khi chia sẻ link). Dùng chung cho:
 //  - trình duyệt (src/shared/seo/metadata.ts sinh metadata cho từng trang)
-//  - lúc build (vite.config.ts sinh sẵn file HTML cho các trang công khai, để Facebook/Zalo/bot đọc được mà không cần chạy JS)
+//  - lúc build (Next dựng sẵn HTML cho các trang công khai, để Facebook/Zalo/bot đọc được mà không cần chạy JS)
 // Mỗi trang một mô tả khác nhau, vì bot coi các trang trùng mô tả là một trang.
 
 import subjectList from "./seo.subjects.json";

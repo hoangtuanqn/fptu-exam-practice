@@ -69,7 +69,11 @@ const SeasonDecor = lazy(() => import("./SeasonDecor"));
 
 // Gắn một lần ở App: chỉ tải code tuyết khi đang mùa và người dùng chưa tắt
 export function SeasonLayer() {
-  if (!useSeason().showDecor) return null;
+  const { showDecor } = useSeason();
+  // SeasonDecor đọc document/navigator lúc vẽ: chỉ vẽ sau khi đã chạy ở trình duyệt
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || !showDecor) return null;
   return (
     <Suspense fallback={null}>
       <SeasonDecor />

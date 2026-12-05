@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "@/shared/router";
 import { BottomNav } from "@/shared/layout/BottomNav";
 import { ScrollToTop } from "@/shared/layout/ScrollToTop";
@@ -33,6 +34,10 @@ if (typeof window !== "undefined") {
 // Phần dùng chung mọi trang. Không bọc children trong Suspense/ssr:false: trang công khai phải có nội dung ngay từ HTML của server.
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  // Trang 404 được dựng sẵn với đường dẫn "/_not-found", khác đường dẫn ở trình duyệt: thanh dưới (ẩn/hiện theo đường dẫn) chỉ vẽ sau khi hydrate
+  const notFound = useSelectedLayoutSegment() === "/_not-found";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   return (
     <SearchProvider>
       <ScrollToTop />
@@ -44,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <DailyCheckInPopup />
       <ChatWidget />
       <SeasonLayer />
-      <BottomNav more={ACCOUNT_NAV} />
+      {(!notFound || mounted) && <BottomNav more={ACCOUNT_NAV} />}
       <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
     </SearchProvider>
   );
