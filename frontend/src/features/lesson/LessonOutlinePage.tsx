@@ -13,7 +13,7 @@ import { formatCredit, formatDate } from "@/shared/utils/formatters";
 import { BuyPassDialog } from "./BuyPassDialog";
 import { doneLessons, lessonApi, type LessonOutline } from "./lesson.api";
 
-// /learn/:code: các chương và bài của môn. Khách xem được danh sách, đọc bài phải đăng nhập.
+// /learn/:code: các chương và bài của môn. Khách đọc được bài chương học thử; bài khác và luyện đề phải đăng nhập.
 export default function LessonOutlinePage({ initial }: { initial: LessonOutline }) {
   const code = (useParams().code ?? "").toUpperCase();
   const { user } = useAuth();
