@@ -1,4 +1,6 @@
-import { useState } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import { Link, useParams } from "@/shared/router";
 import { BookOpen, CheckCircle2, ListChecks, Lock } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -9,17 +11,19 @@ import { Button, buttonClass } from "@/shared/ui/Button";
 import { Empty, ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { formatCredit, formatDate } from "@/shared/utils/formatters";
 import { BuyPassDialog } from "./BuyPassDialog";
-import { doneLessons, lessonApi } from "./lesson.api";
+import { doneLessons, lessonApi, type LessonOutline } from "./lesson.api";
 
 // /learn/:code: các chương và bài của môn. Khách xem được danh sách, đọc bài phải đăng nhập.
-export default function LessonOutlinePage() {
+export default function LessonOutlinePage({ initial }: { initial: LessonOutline }) {
   const code = (useParams().code ?? "").toUpperCase();
   const { user } = useAuth();
-  const q = useApi(() => lessonApi.outline(code), [code, user?.id]);
+  const q = useApi(() => lessonApi.outline(code), [code, user?.id], initial);
   const [buying, setBuying] = useState(false);
   const pass = q.data?.pass;
   const openBuy = () => setBuying(true);
-  const done = doneLessons();
+  // Tiến độ nằm ở localStorage, server không có: đọc sau khi hydrate
+  const [done, setDone] = useState(() => new Set<string>());
+  useEffect(() => setDone(doneLessons()), [code]);
   const all = q.data?.chapters.flatMap((c) => c.lessons) ?? [];
   const learned = all.filter((l) => done.has(l.id)).length;
 
@@ -27,6 +31,8 @@ export default function LessonOutlinePage() {
     <div className="flex min-h-screen flex-col bg-surface">
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+        {/* Người có token: giấu bản khách (khoá bài, nút mua) đến khi kiểm tra xong phiên */}
+        <div className="space-y-6" data-guest-only={!user || undefined}>
         <header className="border-b border-outline-variant pb-5">
           <p className="md-label-large text-on-surface-variant">Môn {code}</p>
           <h1 className="md-headline-large mt-1 text-on-surface">
@@ -119,6 +125,7 @@ export default function LessonOutlinePage() {
             </section>
           ))
         )}
+        </div>
       </main>
       {buying && pass && <BuyPassDialog code={code} pass={pass} onClose={() => setBuying(false)} onBought={q.reload} />}
       <Footer />

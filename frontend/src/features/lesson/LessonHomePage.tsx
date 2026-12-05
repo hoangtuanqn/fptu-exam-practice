@@ -1,3 +1,5 @@
+"use client";
+
 import { Link } from "@/shared/router";
 import { ArrowRight, BookOpen, ListChecks, Target, Timer } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -10,7 +12,7 @@ import { Empty, ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { GlossCard } from "@/shared/ui/GlossCard";
 import { GOLD_BUTTON, GOLD_GLOSS } from "@/shared/ui/gold";
 import { formatCredit, formatDate } from "@/shared/utils/formatters";
-import { lessonApi } from "./lesson.api";
+import { lessonApi, type LessonSubjects } from "./lesson.api";
 
 const POINTS = [
   { icon: Target, title: "Đề hỏi gì, học cái đó", text: "Kiến thức soạn theo chính câu hỏi trong đề. Không lan man, không nhồi phần thừa." },
@@ -19,9 +21,9 @@ const POINTS = [
 ];
 
 // /learn: giới thiệu Bí Kíp FE và các môn đã có bài
-export default function LessonHomePage() {
+export default function LessonHomePage({ initial }: { initial: LessonSubjects }) {
   const { user } = useAuth();
-  const q = useApi(() => lessonApi.subjects(), [user?.id]);
+  const q = useApi(() => lessonApi.subjects(), [user?.id], initial);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
@@ -73,7 +75,7 @@ export default function LessonHomePage() {
               Bài học đang được soạn, bạn quay lại sau nhé.
             </Empty>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-3" data-guest-only={!user || undefined}>
               {q.data.subjects.map((s) => (
                 <li key={s.code}>
                   <GlossCard lift className="flex flex-wrap items-center justify-between gap-3 p-4">

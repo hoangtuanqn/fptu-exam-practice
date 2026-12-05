@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@/shared/router";
 import { Info, Layers } from "lucide-react";
@@ -11,15 +13,15 @@ import { SubjectSearchInput } from "@/features/subject/SubjectSearchInput";
 import { SubjectTile } from "@/features/subject/SubjectTile";
 import { useSubjectSearch } from "@/features/subject/useSubjectSearch";
 import { useSlow } from "@/shared/hooks/useSlow";
-import { flashcardApi } from "./flashcard.api";
+import { flashcardApi, type FlashcardSubject } from "./flashcard.api";
 
 const STEP = 24; // mỗi lần hiện thêm bấy nhiêu môn
 type Sort = "most" | "az";
 
 // /flashcard: cùng bố cục với Kho đề (tiêu đề, ô tìm, lưới môn) nhưng không có lọc theo kỳ. Khách xem được.
-export default function FlashcardSubjectsPage() {
+export default function FlashcardSubjectsPage({ initial }: { initial: { items: FlashcardSubject[] } }) {
   const navigate = useNavigate();
-  const q = useApi(() => flashcardApi.subjects(), []);
+  const q = useApi(() => flashcardApi.subjects(), [], initial);
   const [term, setTerm] = useState("");
   const [sort, setSort] = useState<Sort>("most");
   const [limit, setLimit] = useState(STEP);
