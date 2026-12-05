@@ -18,7 +18,7 @@ export function PublicExamList({ code, pageSize, initial }: { code: string; page
   const { user } = useAuth();
   const query = useExamListQuery();
   const { url, setUrl, page } = query;
-  const list = useApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize, user?.id], initial);
+  const list = useApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize, user?.id], url.q || url.term || url.kind || page > 1 ? undefined : initial); // server chỉ lấy trang 1 chưa lọc
   const target = `/kho-de?subject=${encodeURIComponent(code)}`;
   // Đã có trong kho: vào làm; thành viên chưa có: xem thử vài câu đầu hoặc trang khoá, rồi mới trả phí; khách: đăng ký rồi quay lại đây
   const linkOf = (e: CatalogItem) =>

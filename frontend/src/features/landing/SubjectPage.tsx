@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/features/auth/AuthContext";
 import { Link } from "@/shared/router";
 import { BookOpen, Flame, Layers, Play, SquareStack } from "lucide-react";
 import { Footer } from "@/shared/layout/Footer";
@@ -16,10 +17,11 @@ import { vnd } from "@/features/plan/pro/money";
 import { usePlanPrices } from "@/features/plan/semesterPromo";
 
 // Trang giới thiệu một môn (SEO): /mon/pro192. Server lấy sẵn thông tin, bài học và danh sách đề nên có trong HTML.
-export default function SubjectPage(props: { info: SubjectInfo; lessons: LessonOutline; exams: CatalogPage }) {
+export default function SubjectPage(props: { info: SubjectInfo; hasRow: boolean; lessons: LessonOutline; exams: CatalogPage }) {
   const subject = props.info;
+  const { user } = useAuth();
   const prices = usePlanPrices();
-  const info = useApi(() => subjectApi.info(subject.code), [subject.code], props.info);
+  const info = useApi(() => (props.hasRow ? subjectApi.info(subject.code) : Promise.resolve(props.info)), [subject.code], props.info);
   const lessons = useApi(() => lessonApi.outline(subject.code), [subject.code], props.lessons);
   const d = info.data;
 
@@ -63,9 +65,12 @@ export default function SubjectPage(props: { info: SubjectInfo; lessons: LessonO
 
         <section className="mt-10" aria-label={`Danh sách đề môn ${subject.code}`}>
           <h2 className="md-title-large mb-3 text-on-surface">Các đề thi FE môn {subject.code}</h2>
-          <Card>
-            <PublicExamList code={subject.code} initial={props.exams} />
-          </Card>
+          {/* Người có token: giấu bản khách (link đăng ký, phí mở) đến khi kiểm tra xong phiên */}
+          <div data-guest-only={!user || undefined}>
+            <Card>
+              <PublicExamList code={subject.code} initial={props.exams} />
+            </Card>
+          </div>
         </section>
 
         <section className="mt-10" aria-label="Các chương của môn">

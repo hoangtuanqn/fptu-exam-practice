@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type MouseEvent } from "react";
+import { createContext, type MouseEvent, type ReactNode } from "react";
 import { Link } from "@/shared/router";
 import { ChevronRight, Flame } from "lucide-react";
 import { catalogApi, type LatestExam } from "@/features/exam-store/catalog.api";
@@ -14,7 +14,7 @@ const FRESH_DAYS = 30; // chỉ coi là "mới" khi đăng trong chừng này ng
 
 const DAY_MS = 86_400_000;
 
-export const LatestExamsContext = createContext<LatestExam[] | undefined>(undefined); // layout của trang chủ lấy sẵn ở server
+export const LatestExamsSlot = createContext<ReactNode>(null); // khối này do slot @latest của trang chủ vẽ (đã có sẵn dữ liệu)
 
 // Bấm một đề: địa chỉ đổi sang ?subject=..., khối chọn môn phía trên nạp môn đó. Cuộn khối ấy lên đầu để người dùng thấy ngay,
 // kể cả khi môn đã đang được chọn. Mở tab mới (Ctrl/Shift/Cmd) thì không cuộn trang hiện tại.
@@ -35,8 +35,8 @@ function scrollToPicker(ev: MouseEvent) {
 
 // Khối "Đề mới đăng": các đề vừa được đăng gần đây, lấy từ danh mục thật. Người học sắp thi sẽ muốn biết đề kỳ này đã có chưa,
 // nên đây là lý do để mở web ngay thay vì để sau. Không có đề đăng trong FRESH_DAYS ngày gần đây thì ẩn hẳn (không dựng số liệu).
-export function LatestExamsStrip() {
-  const { data, loading } = useApi(() => catalogApi.latest(), [], useContext(LatestExamsContext));
+export function LatestExamsStrip({ initial }: { initial?: LatestExam[] }) {
+  const { data, loading } = useApi(() => catalogApi.latest(), [], initial);
   const now = Date.now();
   const fresh = (data ?? []).filter(
     (e) => now - new Date(e.postedAt).getTime() <= FRESH_DAYS * DAY_MS,

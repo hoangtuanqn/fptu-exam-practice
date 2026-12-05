@@ -15,7 +15,7 @@ interface State<T> {
 export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: unknown[], initial?: T) {
   const [state, setState] = useState<State<T>>({ data: initial ?? null, error: null, loading: initial === undefined });
   const ticket = useRef(0);
-  const abort = useRef<AbortController>();
+  const abort = useRef<AbortController | undefined>(undefined);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
   const toast = useToast();

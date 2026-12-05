@@ -41,9 +41,22 @@ for (const [path, h1] of Object.entries(PAGES)) {
   check(path, !PERSONAL.test(html.replace(/<script.*?<\/script>/gs, "")), "per-user text in signed-out HTML");
 }
 
-const subject = await get("/mon/pro192/");
-check("/mon/pro192/", /<p class="md-title-small order-last[^"]*" title="[^"]+"/.test(subject.html), "no exam title in HTML");
-for (const path of ["/mon/khong-co/", "/mon/zzz999/"]) {
+// Mỗi trang dữ liệu phải có sẵn dữ liệu từ server (không chỉ khung chữ cố định)
+const DATA = {
+  "/": [/href="\/\?subject=[A-Z0-9]+/, "latest exams"],
+  "/kho-de/": [/\d+ đề</, "subject tiles"],
+  "/kho-de/?subject=PRO192": [/<p class="md-title-small order-last[^"]*" title="[^"]+"/, "exam rows"],
+  "/mon/pro192/": [/<p class="md-title-small order-last[^"]*" title="[^"]+"/, "exam rows"],
+  "/learn/": [/href="\/learn\/[a-z0-9]+\//, "lesson subjects"],
+  "/learn/osg202/": [/Chương (<!-- -->)?1</, "chapters"],
+  "/flashcard/": [/\d+ thẻ</, "card counts"],
+  "/pro/": [/Nước rút (<!-- -->)?\d+/, "plan"],
+};
+for (const [path, [pattern, what]] of Object.entries(DATA)) {
+  const { html } = await get(path);
+  check(path, pattern.test(html.replace(/<script.*?<\/script>/gs, "")), `no server data: ${what}`);
+}
+for (const path of ["/mon/khong-co/", "/mon/zzz999/", "/learn/zzz999/"]) {
   const { status } = await get(path);
   check(path, status === 404, `status ${status}, want 404`);
 }

@@ -1,5 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import type { CatalogSubject } from "@/features/exam-store/catalog.api";
+import type { SubjectItem } from "@/features/subject/subject.api";
+import { SUBJECTS } from "../../../seo.config";
 
 // Gọi thẳng API qua loopback (backend không tính giới hạn tốc độ cho cuộc gọi nội bộ).
 // KHÔNG chuyển tiếp header của khách (X-Forwarded-For, cookie, token): HTML của server luôn là bản dành cho khách.
@@ -20,4 +23,18 @@ export async function serverGet<T>(path: string): Promise<T> {
 export function subjectCodeOr404(raw: string): string {
   if (!/^[A-Za-z]{2,6}\d{3}[A-Za-z]?$/.test(raw)) notFound();
   return raw.toUpperCase();
+}
+
+/**
+ * Đối chiếu mã với danh sách môn (đã cache) TRƯỚC khi gọi API theo mã: mã bịa thì 404, không tạo thêm cache hay tải cho backend.
+ * Mã chỉ có đề (không có bản ghi môn) hoặc chỉ có trong seo.subjects.json vẫn mở được như trước.
+ */
+export async function findSubject(raw: string) {
+  const code = subjectCodeOr404(raw);
+  const [rows, catalog] = await Promise.all([serverGet<SubjectItem[]>("/subjects"), serverGet<CatalogSubject[]>("/catalog/subjects")]);
+  const row = rows.find((s) => s.code === code);
+  const listed = catalog.find((s) => s.code === code);
+  const saved = SUBJECTS.find((s) => s.code === code);
+  if (!row && !listed && !saved) notFound();
+  return { code, hasRow: !!row, exams: listed?.total ?? 0, name: row?.name || listed?.name || saved?.name || code };
 }
