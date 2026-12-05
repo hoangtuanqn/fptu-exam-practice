@@ -7,13 +7,13 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const seo = fs.readFileSync(path.join(root, "seo.config.ts"), "utf8");
 
-// ---- Paths the app serves: one per src/app/**/page.tsx; (groups) are not part of the URL, [param] becomes :param
+// ---- Paths the app serves: one per src/app/**/page.tsx; (groups) and @slots are not part of the URL, [param] becomes :param
 const routes = new Set(
   fs
     .readdirSync(path.join(root, "src", "app"), { recursive: true })
     .map((f) => String(f).replaceAll("\\", "/"))
     .filter((f) => /(^|\/)page\.tsx$/.test(f))
-    .map((f) => "/" + f.split("/").slice(0, -1).filter((s) => !/^\(.*\)$/.test(s)).map((s) => s.replace(/^\[+(?:\.\.\.)?(.*?)\]+$/, ":$1")).join("/")),
+    .map((f) => "/" + f.split("/").slice(0, -1).filter((s) => !/^(\(.*\)$|@)/.test(s)).map((s) => s.replace(/^\[+(?:\.\.\.)?(.*?)\]+$/, ":$1")).join("/")),
 );
 if (routes.size < 2) throw new Error("check-seo: found no pages under src/app");
 
