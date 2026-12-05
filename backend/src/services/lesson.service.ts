@@ -39,9 +39,12 @@ export const lessonService = {
   /** Landing page: subjects that have lessons, and the viewer's running passes. */
   async subjects(user: unknown) {
     const subjects = await lessonRepository.subjects(isAdmin(user));
+    const id = (user as { id?: string } | undefined)?.id;
+    const passes = id ? await lessonRepository.runningPasses(id, subjects.map((s) => s.code), new Date()) : [];
+    const ends = new Map(passes.map((p) => [p.subjectCode.toUpperCase(), p.expiresAt]));
     return {
       ...LESSON_PASS,
-      subjects: await Promise.all(subjects.map(async (s) => ({ ...s, expiresAt: await activePass(user, s.code) }))),
+      subjects: subjects.map((s) => ({ ...s, expiresAt: ends.get(s.code.toUpperCase()) ?? null })),
     };
   },
 
@@ -65,7 +68,8 @@ export const lessonService = {
   /** Public outline of a subject: chapters, lessons and which ones this viewer cannot open. */
   async outline(codeRaw: string, user: unknown) {
     const code = codeRaw.toUpperCase();
-    const [lessons, titles, expiresAt, forSale] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code), activePass(user, code), lessonRepository.hasPublished(code)]);
+    const [lessons, titles, expiresAt] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code), activePass(user, code)]);
+    const forSale = lessons.some((l) => l.published); // the list already holds every published lesson
     const titleOf = new Map(titles.map((t) => [t.number, t.title]));
     const numbers = [...new Set(lessons.map((l) => l.chapter))].sort((a, b) => (a || Infinity) - (b || Infinity));
     return {
