@@ -1,45 +1,35 @@
-// Một lệnh làm xong mọi thứ để đưa frontend lên hosting:  npm run release   (hoặc bấm đúp release.cmd ở thư mục gốc)
-//   1. `npm run build`: tsc + vite build ra frontend/dist, rồi tự nén chrome-extension/ thành dist/fepass_extension.zip
-//   2. Nén toàn bộ dist (kể cả .htaccess và file xác minh Google) thành release/fepass-web.zip
-// Trên hosting chỉ cần giải nén fepass-web.zip vào thư mục gốc của web (public_html), rồi Purge Everything trên Cloudflare.
+// Đóng gói web Next.js (bản standalone) để đưa lên máy chủ:  npm run release   (hoặc bấm đúp release.cmd ở thư mục gốc)
+//   1. `npm run build` (kiểm tra SEO + next build + kiểm tra phiên bản tiện ích)
+//   2. Gom .next/standalone, .next/static và public vào <repo>/release/web (chạy bằng `node server.js`)
+// Cách đưa lên máy chủ: deploy/README.md mục 6. Bản chạy thật nên build trên Linux.
+// Build cần NEXT_PUBLIC_SITE_URL, thiếu thì sitemap rỗng.
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { zipSync } from "fflate";
 
 const frontend = path.resolve(import.meta.dirname, "..");
 const root = path.resolve(frontend, "..");
-const dist = path.join(frontend, "dist");
-const extDir = path.join(root, "chrome-extension");
-const outDir = path.join(root, "release");
+const publicDir = path.join(frontend, "public");
+const standalone = path.join(frontend, ".next", "standalone");
+const out = path.join(root, "release", "web");
 
-const fmt = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`);
 const step = (msg) => console.log(`\n\x1b[36m==> ${msg}\x1b[0m`);
 const warn = (msg) => console.log(`\x1b[33m!!  ${msg}\x1b[0m`);
 const fail = (msg) => {
   console.error(`\x1b[31mLỗi: ${msg}\x1b[0m`);
   process.exit(1);
 };
+// verbatimSymlinks: giữ liên kết tương đối, không đổi thành đường dẫn tuyệt đối trỏ về máy build
+const copy = (from, to) => fs.cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 
-// Đọc đệ quy một thư mục thành { "đường/dẫn/posix": [dữ liệu, {mtime}] } (kể cả file ẩn như .htaccess), bỏ qua những tên trong `skip`
-function collect(dir, skip = () => false, base = dir, out = {}) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const abs = path.join(dir, entry.name);
-    const rel = path.relative(base, abs).split(path.sep).join("/");
-    if (skip(rel, entry)) continue;
-    if (entry.isDirectory()) collect(abs, skip, base, out);
-    else out[rel] = [new Uint8Array(fs.readFileSync(abs)), { mtime: fs.statSync(abs).mtime }];
-  }
-  return out;
-}
-
-// --- 0. Kiểm tra nhanh phiên bản tiện ích: file version công khai phải khớp manifest, nếu không người dùng sẽ không được báo cập nhật
-const manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
-const published = JSON.parse(fs.readFileSync(path.join(frontend, "public", "extension-version.json"), "utf8"));
+// --- 0. Phiên bản tiện ích: file version công khai phải khớp manifest, nếu không người dùng sẽ không được báo cập nhật
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "chrome-extension", "manifest.json"), "utf8"));
+const published = JSON.parse(fs.readFileSync(path.join(publicDir, "extension-version.json"), "utf8"));
 if (manifest.version !== published.version) warn(`Phiên bản tiện ích không khớp: manifest ${manifest.version}, extension-version.json ${published.version}`);
 
-// --- 1. Build (tsc + vite build + nén tiện ích Chrome)
+// --- 1. Build
 step("Build frontend");
+fs.rmSync(out, { recursive: true, force: true }); // build hỏng thì không để lại bản cũ cho người ta upload nhầm
 try {
   execSync("npm run build", { cwd: frontend, stdio: "inherit" });
 } catch {
@@ -47,34 +37,40 @@ try {
 }
 
 // Website không được chứa file zip/exe công khai (Google sẽ gắn cảnh báo "tệp tải xuống không phổ biến"). Tiện ích chỉ tải qua API sau khi đăng nhập.
-const risky = fs.readdirSync(dist, { recursive: true }).map(String).filter((f) => /\.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
-if (risky.length) fail(`dist có file tải xuống công khai: ${risky.join(", ")}`);
+const risky = fs.readdirSync(publicDir, { recursive: true }).map(String).filter((f) => /\.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
+if (risky.length) fail(`public có file tải xuống công khai: ${risky.join(", ")}`);
 
-// --- 3. Nén cả dist thành một file để upload một lần
-step("Nén toàn bộ web thành một file");
-const webFiles = collect(dist);
-const webZip = zipSync(webFiles, { level: 9 });
-fs.mkdirSync(outDir, { recursive: true });
-const webPath = path.join(outDir, "fepass-web.zip");
-fs.writeFileSync(webPath, webZip);
-console.log(`   ${Object.keys(webFiles).length} file → ${path.relative(root, webPath)} (${fmt(webZip.length)})`);
+// --- 2. Gom bản chạy
+step("Gom bản standalone vào release/web");
+// Next đặt server.js trong thư mục con (standalone/frontend) khi nó coi thư mục cha là gốc dự án: kéo lên cho phẳng
+const nested = path.join(standalone, path.basename(frontend));
+const isNested = !fs.existsSync(path.join(standalone, "server.js"));
+if (isNested && !fs.existsSync(path.join(nested, "server.js"))) fail('không thấy server.js trong .next/standalone (next.config phải có output: "standalone").');
+copy(standalone, out);
+if (isNested) {
+  const sub = path.join(out, path.basename(frontend));
+  copy(sub, out);
+  fs.rmSync(sub, { recursive: true, force: true });
+}
+// Không mang file .env của máy build lên máy chủ (biến NEXT_PUBLIC_* đã nằm trong bản build, API_INTERNAL_URL do PM2 đặt)
+for (const f of fs.readdirSync(out)) if (f.startsWith(".env")) fs.rmSync(path.join(out, f));
+copy(path.join(frontend, ".next", "static"), path.join(out, ".next", "static"));
+copy(publicDir, path.join(out, "public"));
 
-// --- Kiểm tra các file bắt buộc đã nằm trong gói (đặc biệt .htaccess và file xác minh Google do bạn thêm tay)
+// --- 3. Kiểm tra các file bắt buộc (đặc biệt file xác minh Google do bạn thêm tay)
 step("Kiểm tra nội dung gói");
-const required = ["index.html", ".htaccess", "robots.txt", "sitemap.xml", "extension-version.json", "og-cover.jpg"];
-const google = Object.keys(webFiles).filter((f) => /^google[\w-]+\.html$/.test(f));
+const required = ["server.js", ".next/static", ...["llms.txt", "sw.js", "extension-version.json", "og-cover.jpg"].map((f) => `public/${f}`)];
+const google = fs.readdirSync(path.join(out, "public")).filter((f) => /^google[\w-]+\.html$/.test(f));
 let ok = true;
 for (const f of required) {
-  const has = !!webFiles[f];
+  const has = fs.existsSync(path.join(out, f));
   if (!has) ok = false;
   console.log(`   ${has ? "✔" : "✘"} ${f}`);
 }
 console.log(`   ${google.length ? "✔" : "✘"} file xác minh Google ${google.join(", ")}`);
 if (!google.length) ok = false;
 if (!ok) warn("Thiếu file bắt buộc ở trên: kiểm tra frontend/public rồi chạy lại.");
+if (process.platform !== "linux") warn("Bản build không phải trên Linux: có thể không chạy được trên máy chủ, xem deploy/README.md mục 6.2.");
 
-console.log(`\n\x1b[32mXong.\x1b[0m File để upload: ${webPath}`);
-console.log("Trên hosting: giải nén vào thư mục gốc của web (public_html), ghi đè file cũ; sau đó Purge Everything ở Cloudflare.");
-if (!/\/$/.test("") && fs.readFileSync(path.join(frontend, "public", ".htaccess"), "utf8").includes("RewriteBase /subdirectory")) {
-  warn('.htaccess đang có "RewriteBase /subdirectory" (giá trị mẫu). Web ở thư mục gốc nên đổi thành "RewriteBase /" cho đúng.');
-}
+console.log(`\n\x1b[32mXong.\x1b[0m Thư mục để đưa lên máy chủ: ${out}`);
+console.log("Các bước tiếp theo: deploy/README.md mục 6.2; sau đó Purge Everything ở Cloudflare.");

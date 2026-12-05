@@ -95,7 +95,7 @@ Vẫn thiếu RAM thì nâng máy, đừng chuyển DNS.
 
 ### 6.2 Build và đưa lên
 
-Không build web trên VPS. Build ở máy Linux hoặc CI với các biến `NEXT_PUBLIC_*` của production (`NEXT_PUBLIC_API_URL=https://api.fepass.top`, `NEXT_PUBLIC_SITE_URL=https://fepass.top`...; đổi biến phải build lại). Bản build là thư mục `release/web` (có `server.js`, đã chép kèm `static` và `public`).
+Không build web trên VPS. Build ở máy Linux hoặc CI với các biến `NEXT_PUBLIC_*` của production (`NEXT_PUBLIC_API_URL=https://api.fepass.top`, `NEXT_PUBLIC_SITE_URL=https://fepass.top`...; đổi biến phải build lại; thiếu `NEXT_PUBLIC_SITE_URL` thì sitemap rỗng). Bản build là thư mục `release/web` (có `server.js`, đã chép kèm `static` và `public`).
 
 ```bash
 ssh fepass@<IP VPS> 'mkdir -p ~/app/release && rm -rf ~/app/release/web.new'   # xoá bản tải dở lần trước

@@ -1,5 +1,5 @@
 @echo off
-rem Bam dup file nay: build frontend + nen tien ich Chrome + nen ca web thanh mot file release\fepass-web.zip
+rem Bam dup file nay: build web Next.js ra thu muc release\web (cach upload: deploy\README.md muc 6)
 cd /d "%~dp0frontend"
 call npm run release
 if errorlevel 1 (
