@@ -298,3 +298,36 @@ Not checked in this task: they need real accounts, a backend with data, or the p
 - [ ] Google Tag Manager events and Search Console on the production domain.
 - [ ] PWA install on a real phone and upgrade from the currently installed version.
 - [x] Measurements with the backend running (see After: Next.js; the old build was not re-measured with data). Item was: repeat the measurements with the backend running (see the notes under Baseline).
+
+## Performance follow-up: old and new on the same machine
+
+Measured 2026-12-05. `main` (Vite, `vite preview`) built in a temporary copy and run alternately with the Next build, same backend code and local database, Lighthouse 12.8.2 mobile preset, 5 runs, median. The machine had background load and runs spread widely (TBT of one page ranged 100 to 4,800 ms), so single numbers are rough. These replace the "before -> after" comparison above for TBT and LCP, whose two sides were measured under different conditions.
+
+| Path | TBT old -> Next | LCP old -> Next | FCP old -> Next |
+|---|---|---|---|
+| `/` | 2,688 -> 4,209 ms | 7.5 -> 7.6 s | 5.9 -> 2.1 s |
+| `/kho-de/` | 2,375 -> 4,218 ms | 6.6 -> 6.1 s | 5.3 -> 1.7 s |
+| `/changelog/` | 1,214 -> 1,865 ms | 5.6 -> 5.2 s | 4.8 -> 1.5 s |
+| `/dieu-khoan/` | 130 -> 1,968 ms | 5.7 -> 5.5 s | 5.1 -> 1.5 s |
+| `/mon/pro192/` | 1,786 -> 1,887 ms | 6.1 -> 5.8 s | 6.1 -> 1.5 s |
+| `/login/` (with the fix) | 506 -> 937 ms | 6.5 -> 6.6 s (before fix 7.2) | 4.8 -> 3.0 s |
+| `/register/` (with the fix) | 265 -> 1,616 ms | 6.7 -> 6.6 s (before fix 7.0) | 4.7 -> 3.0 s |
+
+Why Lighthouse TBT is higher: TBT only counts blocking after first paint. The old app painted nothing until its JavaScript had run, so that work was not counted; the Next pages paint server HTML first, so it is. Blocking over the whole load, measured in Chrome with 4x CPU throttling and no network throttling (5 runs, median):
+
+| Path | Blocking, whole load, old -> Next | LCP, old -> Next |
+|---|---|---|
+| `/` | 915 -> 1,019 ms | 3.4 -> 2.0 s |
+| `/kho-de/` | 519 -> 713 ms | 1.6 -> 0.7 s |
+| `/changelog/` | 382 -> 577 ms | 2.2 -> 0.6 s |
+| `/dieu-khoan/` | 312 -> 574 ms | 1.7 -> 0.6 s |
+| `/mon/pro192/` | 534 -> 613 ms | 1.7 -> 0.6 s |
+
+So Next does run more JavaScript (about 100 to 260 ms more blocking at 4x CPU: React 19, the App Router runtime and hydration). This is not fixed.
+
+Fixed: login, register and forgot-password loaded their form as a second chunk only after hydration. Time until the form exists (Slow-4G-like network, 4x CPU, cold cache, 7 runs, median):
+
+| Path | Old | Next before fix | Next after fix |
+|---|---|---|---|
+| `/login/` | 4.7 s | 8.9 s | 6.1 s |
+| `/register/` | 5.3 s | 8.2 s | 5.7 s |
