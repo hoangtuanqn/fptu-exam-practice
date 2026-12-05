@@ -1,0 +1,235 @@
+# Next.js migration: checklist and baseline
+
+Inventory of the Vite app before the migration (`src/app/App.tsx`, `src/features/admin/admin.routes.tsx`). Tick a row after clicking through it on the Next build. Keep the URLs, the trailing slash behaviour and the Vietnamese text unchanged.
+
+Guard: `none` = public, `guest` = `GuestOnly`, `auth` = `RequireAuth`, `admin` = `RequireAuth role="ADMIN"`.
+Layout: `own` = the page draws its own header and footer, `account` / `admin` = `PanelLayout`.
+
+Guard rules:
+- `auth`: signed out goes to `/login` (replace) and remembers path plus query; back there after login.
+- `admin`: signed out as above; signed in without the role goes to `/account`.
+- `guest`: signed in goes to the remembered page, else `/admin` (admin), `/` (on `/register`), `/account` (otherwise).
+- While the session is being checked, guarded pages show the page skeleton.
+
+## Routes
+
+### Practice and exam
+
+| Done | Path | Guard | Layout | Click through |
+|---|---|---|---|---|
+| [ ] | `/` | none | own | guest landing (pick exam, latest exams, extension bar, offers, popup); member subject picker; folder upload and drag-drop; extension import opens the exam; guest trial and trial-ended dialog |
+| [ ] | `/exam/:examId` | none | own | same page instance as `/`; non-UUID id ignored; mode dialog, practice and exam mode; `?mode=`, `?session=`, `?t=`, `?next=`; cancel dialog goes back; timer, submit, result; answers, explanation, image zoom, shortcuts; fullscreen guard, leave warning; reload resumes |
+| [ ] | `/exam/:examId/preview` | none | own | pages, attachments, download all, lightbox; `?target=`, `?comment=`, `#<n>`; comments and answer poll |
+| [ ] | `/exam/:examId/trial` | auth | own | locked exam, quote, unlock; unknown exam message |
+| [ ] | `/attempts/:id/review` | auth | own | reopen a finished attempt with chosen answers, reference dialog |
+
+### Public pages
+
+| Done | Path | Guard | Layout | Click through |
+|---|---|---|---|---|
+| [ ] | `/features` | none | own | feature groups, links |
+| [ ] | `/kho-de` | none | own | subject browser, overview, exam list; guest sent to register; member opens exam |
+| [ ] | `/mon/:code` | none | own | subject info, chapters, frequent questions, exam list; unknown code |
+| [ ] | `/flashcard` | none | own | subject list, search, sorting |
+| [ ] | `/flashcard/:code` | auth | own | cards, show answer, arrow keys, locked panel |
+| [ ] | `/learn` | none | own | landing, subject list |
+| [ ] | `/learn/:code` | none | own | outline, locked and learned marks, buy pass (guest sent to login) |
+| [ ] | `/learn/lessons/:id` | auth | own | lesson content, figures, next steps |
+| [ ] | `/learn/lessons/:id/practice` | auth | own | part practice, answer, submit, help |
+| [ ] | `/learn/lessons/:id/chapter-practice` | auth | own | whole chapter practice |
+| [ ] | `/changelog` | none | own | web / extension tabs, `?tab=` |
+| [ ] | `/chinh-sach` | none | own | list of the legal documents |
+| [ ] | `/dieu-khoan` | none | own | document, back link |
+| [ ] | `/bao-mat` | none | own | document, back link |
+| [ ] | `/thanh-toan-hoan-tien` | none | own | document, back link |
+| [ ] | `/pro` | none | own | prices, offers, tickets, upgrade and activate dialogs; `?buy`, `?later`; guest buy goes to login and returns |
+| [ ] | `/deposit/:code` | none | own | public view of a deposit order, QR, status, login link back to the order |
+
+### Auth and email links
+
+| Done | Path | Guard | Layout | Click through |
+|---|---|---|---|---|
+| [ ] | `/login` | guest | own | email login, captcha dialog, Google, GitHub, return to previous page |
+| [ ] | `/register` | guest | own | register, `?ref=`, signup gift, social login |
+| [ ] | `/forgot-password` | guest | own | send reset mail |
+| [ ] | `/auth/github/callback` | none | popup | closes and signs in the opener |
+| [ ] | `/reset-password` | none | own | works while signed in; missing token message |
+| [ ] | `/verify-email` | none | own | verify from the mail link |
+| [ ] | `/unsubscribe` | none | own | `?c`, `?t` |
+
+### Account (all `auth`, `account` layout, with promo bar, notice bell, bottom nav)
+
+| Done | Path | Click through |
+|---|---|---|
+| [ ] | `/account` | resume list, readiness, streak, recent attempts and transactions, first-run checklist |
+| [ ] | `/account/attempts` | history list, link to reports |
+| [ ] | `/account/attempts/:id` | per-question result, filters, reveal answer |
+| [ ] | `/account/deposit` | create order, suggestions, recent orders |
+| [ ] | `/account/deposit/:code` | QR, status, credit arrives |
+| [ ] | `/account/exams` | my exams and by-subject tabs, `?tab=subject&subject=`, `?tab=chapters`, filters, unlock |
+| [ ] | `/account/frequent` | pick subject, frequent questions, chapter stats, lightbox |
+| [ ] | `/account/materials` (hidden from menu) | upload slide, quota, list |
+| [ ] | `/account/materials/:id` | chapter summaries, missing result message |
+| [ ] | `/account/review` | wrong-question book, progress, topics, remove, open exam |
+| [ ] | `/account/review/practice` | due questions, `?all`, `?subject`, `?topic`; no promo bar, no bottom nav |
+| [ ] | `/account/saved` | saved questions, filter by subject, large image |
+| [ ] | `/account/reports` | my answer reports |
+| [ ] | `/account/contribute` | upload exam photos, my contributions |
+| [ ] | `/account/grades` | FAP grades, schedule, sync card |
+| [ ] | `/account/referral` | code, link, claim, stats |
+| [ ] | `/account/giftcode` | redeem, redeemed codes, expiring credit |
+| [ ] | `/account/transactions` | transaction table |
+| [ ] | `/account/nhan-luot` | claim a free turn, `?t` |
+| [ ] | `/account/coursera` | course lookup, order form, order history |
+| [ ] | `/account/profile` | info, avatar, email, password, marketing mail, reminders, delete account |
+| [ ] | `/account/badges` | badges, progress, pin |
+| [ ] | `/account/notifications` | list, mark read |
+
+### Admin (all `admin`, `admin` layout, with guide, notice bell and review badges)
+
+| Done | Path | Click through |
+|---|---|---|
+| [ ] | `/admin` | stats, shortcuts, recent deposits |
+| [ ] | `/admin/coursera` | course catalogue, orders |
+| [ ] | `/admin/users` | search, role and status filters |
+| [ ] | `/admin/users/:id` | edit, balance, sessions, password reset, impersonate |
+| [ ] | `/admin/purchases` | explanation purchases and unlocks |
+| [ ] | `/admin/online` | online members and guests |
+| [ ] | `/admin/referrals` | summary, settings, list |
+| [ ] | `/admin/account-settings` | signup gift |
+| [ ] | `/admin/link-rewards` | settings, figures |
+| [ ] | `/admin/notifications` (not in menu) | filter, read, delete read |
+| [ ] | `/admin/system-notices` | send to everyone |
+| [ ] | `/admin/subjects` | filter, edit subject, clear inferred chapters |
+| [ ] | `/admin/promotions` | promo and deposit bonus settings |
+| [ ] | `/admin/marketing` | overview, campaigns, broadcasts, logs, preview |
+| [ ] | `/admin/season` | toggle Christmas theme |
+| [ ] | `/admin/wallet` | balance history, filters |
+| [ ] | `/admin/crawl-jobs` | open price, job history |
+| [ ] | `/admin/attempts` | attempts, filters |
+| [ ] | `/admin/badges` | badge stats |
+| [ ] | `/admin/deposits` | orders, filters |
+| [ ] | `/admin/bank-transactions` | matched / unmatched |
+| [ ] | `/admin/gift-codes` | create, toggle, delete, redemptions |
+| [ ] | `/admin/sepay` | config, sync |
+| [ ] | `/admin/exams` | search, filters, download zip, AI report |
+| [ ] | `/admin/exams/:id` | edit questions, answers, title, attachments, paste, delete |
+| [ ] | `/admin/exam-upload` | single and batch folder upload, job progress |
+| [ ] | `/admin/exam-gaps` | missing images or answers, upload |
+| [ ] | `/admin/reports` | review answer reports |
+| [ ] | `/admin/explanation-feedback` | review feedback |
+| [ ] | `/admin/contributions` | review contributions |
+| [ ] | `/admin/exam-comments` | approve, reject, delete, bulk |
+| [ ] | `/admin/ai` | AI config |
+| [ ] | `/admin/chatbot` | config, key, reindex, clear cache |
+| [ ] | `/admin/funnel` | funnel, prompts, period |
+| [ ] | `/admin/quality` | doubtful questions and exams |
+
+### Redirects, fallback, dev
+
+| Done | From | To |
+|---|---|---|
+| [ ] | `/fetch` (auth) | `/account/exams` |
+| [ ] | `/exam/:examId/view` | `/exam/:examId/preview`, `?q=N` becomes `?target=N`, other query kept |
+| [ ] | `/account/catalog` (auth) | `/account/exams?tab=subject`, keeps `subject` |
+| [ ] | `/account/chapters` (auth) | `/account/exams?tab=chapters` |
+| [ ] | `/account/pe` (auth) | `/` |
+| [ ] | `/admin/settings` (admin) | `/admin/sepay` |
+| [ ] | `/admin/crawler` (admin) | `/admin/crawl-jobs` |
+| [ ] | `/admin/fuo-sources` (admin) | `/admin/exam-upload` |
+| [ ] | any other path | 404 page "Trang bạn tìm không tồn tại." |
+| [ ] | `/dev/m3` (dev server only) | component gallery |
+
+## Global widgets and behaviour
+
+| Done | Item | Check |
+|---|---|---|
+| [ ] | Chat widget | hidden on `/admin*`, `/exam/*`, `/pro`, `/features`, and when the server turns it off; conversation kept per tab |
+| [ ] | Bottom nav (phone width) | on `/`, `/kho-de`, `/flashcard`, `/pro`, `/learn`, `/features`, `/changelog`, `/mon`, `/account`; hidden in review practice, lessons and while doing an exam; guest and member tabs; "Thêm" drawer |
+| [ ] | Notice bell | account and admin bars, site header when signed in; unread count, realtime |
+| [ ] | Daily check-in popup | opens once a day for verified users, not on `/exam/*`; reopen from the user menu |
+| [ ] | Free-turn notice | daily toast for expiring or expired free turns |
+| [ ] | Season layer | Christmas theme from the server flag, cached; decor can be turned off |
+| [ ] | Theme | saved light/dark applied before first paint |
+| [ ] | Google Tag Manager | production domain only; `route_change` on every navigation |
+| [ ] | Presence reporter | page reported on navigation with ids stripped |
+| [ ] | Guest sync | guest exams and last attempt claimed after login |
+| [ ] | Grade bridge | extension sync, `?sync=on\|off` confirmation |
+| [ ] | Global search | Ctrl/Cmd+K, arrows, Enter |
+| [ ] | Impersonation banner | shows while impersonating, "Thoát" signs out of it |
+| [ ] | Page meta | title, description, canonical, robots follow the route |
+| [ ] | Scroll to top | on path change only, not on query or `#` changes |
+| [ ] | Error boundary | resets on navigation |
+| [ ] | Lazy page preloading | no blank gap when switching pages |
+| [ ] | Search focus watcher | `watchSearchFocus` in `main.tsx` |
+| [ ] | PWA | manifest, install, service worker (production only), offline reopen, upgrade from the old worker |
+| [ ] | Static files | `robots.txt`, `sitemap.xml` (with subject pages), `llms.txt`, Google verification file, `extension-version.json`, icons, share image |
+
+Navigation that carries router `state` (must keep working): the auth guard, `PublicDepositView`, `DiscussionPanel`, `ExamDiscussion`, `useCommentList`, `PublicExamList` (through `ExamRow`), `BuyPassDialog`, `PlanPage`. `PracticePage` also reads `history.state.idx` (set by react-router) to decide whether "cancel" can go back.
+
+## Baseline
+
+Measured 2026-12-05 on a local production build (`VITE_API_URL=` empty `npm run build`, then `vite preview`), never against production. No backend or database was running.
+
+Method: Lighthouse 12.8.2 through `npx` (not a project dependency), default mobile preset, installed Chrome headless, 3 runs per page; the median run by performance is shown with all three scores. Title, canonical and robots come from the served HTML and from the DOM after JavaScript (Chrome `--dump-dom`).
+
+| Path | HTTP | Perf (3 runs) | SEO | FCP | LCP | TBT | CLS | JS transferred, KB (requests) |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 200 | 34 (31, 34, 36) | 100 | 5.4 s | 6.6 s | 3,310 ms | 0 | 335 (79) |
+| `/features/` | 200 | 37 (36, 37, 40) | 100 | 4.9 s | 5.9 s | 2,280 ms | 0 | 337 (79) |
+| `/kho-de/` | 200 | 55 (36, 55, 57) | 100 | 5.2 s | 6.2 s | 400 ms | 0 | 340 (79) |
+| `/learn/` | 200 | 37 (35, 37, 37) | 69 | 5.0 s | 5.6 s | 2,320 ms | 0 | 341 (79) |
+| `/pro/` | 200 | 42 (41, 42, 47) | 100 | 4.7 s | 5.5 s | 1,480 ms | 0.001 | 351 (79) |
+| `/flashcard/` | 200 | 42 (36, 42, 65) | 100 | 6.4 s | 8.3 s | 710 ms | 0 | 340 (79) |
+| `/changelog/` | 200 | 66 (65, 66, 67) | 100 | 4.7 s | 5.5 s | 140 ms | 0 | 339 (79) |
+| `/chinh-sach/` | 200 | 64 (54, 64, 68) | 100 | 4.7 s | 5.4 s | 230 ms | 0 | 341 (80) |
+| `/dieu-khoan/` | 200 | 67 (61, 67, 67) | 100 | 4.5 s | 5.2 s | 170 ms | 0 | 341 (80) |
+| `/bao-mat/` | 200 | 66 (65, 66, 66) | 100 | 4.5 s | 5.2 s | 220 ms | 0 | 341 (80) |
+| `/thanh-toan-hoan-tien/` | 200 | 67 (54, 67, 68) | 100 | 4.8 s | 5.5 s | 100 ms | 0 | 341 (80) |
+| `/register/` | 200 | 64 (60, 64, 64) | 100 | 4.7 s | 5.5 s | 210 ms | 0 | 335 (79) |
+| `/login/` | 200 | 63 (57, 63, 66) | 100 | 5.0 s | 5.6 s | 210 ms | 0 | 335 (79) |
+| `/mon/pro192/` | 200 | 66 (66, 66, 67) | 100 | 4.7 s | 5.6 s | 160 ms | 0 | 342 (79) |
+| `/mon/khong-co/` | 200 | 66 (59, 66, 67) | 66 | 4.8 s | 5.6 s | 120 ms | 0 | 342 (79) |
+| `/khong-co/` | 200 | 63 (46, 63, 67) | 66 | 5.4 s | 7.0 s | 60 ms | 0 | 539 (79) |
+| `/khong-co/` | 200 | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
+
+| Path | Title | Canonical | Robots after JS | `<h1>` in served HTML / after JS |
+|---|---|---|---|---|
+| `/` | FEPass: Luyện thi FE FPTU có đáp án và giải thích AI | https://fepass.top/ | index, follow | no / yes |
+| `/features/` | Tính năng nổi bật của Luyện thi FE FPTU \| FEPass | https://fepass.top/features/ | index, follow | no / no |
+| `/kho-de/` | Kho đề thi FE của mọi môn, có đáp án AI \| FEPass | https://fepass.top/kho-de/ | index, follow | no / yes |
+| `/learn/` | Bí Kíp FE: học thuộc một cách thông minh \| FEPass | https://fepass.top/learn/ | noindex, nofollow | no / yes |
+| `/pro/` | Gói Pro trọn kỳ, không giới hạn lượt \| FEPass | https://fepass.top/pro/ | index, follow | no / no |
+| `/flashcard/` | Flashcard ôn thi FE theo từng môn FPTU \| FEPass | https://fepass.top/flashcard/ | index, follow | no / yes |
+| `/changelog/` | Có gì mới: lịch sử cập nhật web và tiện ích \| FEPass | https://fepass.top/changelog/ | index, follow | no / yes |
+| `/chinh-sach/` | Chính sách của FEPass \| FEPass | https://fepass.top/chinh-sach/ | index, follow | no / yes |
+| `/dieu-khoan/` | Điều khoản sử dụng \| FEPass | https://fepass.top/dieu-khoan/ | index, follow | no / yes |
+| `/bao-mat/` | Chính sách bảo mật \| FEPass | https://fepass.top/bao-mat/ | index, follow | no / yes |
+| `/thanh-toan-hoan-tien/` | Thanh toán và hoàn tiền \| FEPass | https://fepass.top/thanh-toan-hoan-tien/ | index, follow | no / yes |
+| `/register/` | Đăng ký tài khoản, nhận credit miễn phí \| FEPass | https://fepass.top/register/ | index, follow | no / yes |
+| `/login/` | Đăng nhập Luyện thi FE FPTU \| FEPass | https://fepass.top/login/ | index, follow | no / yes |
+| `/mon/pro192/` | Đề thi FE PRO192: Object-Oriented Programming \| FEPass | https://fepass.top/mon/pro192/ | index, follow | no / yes |
+| `/mon/khong-co/` | FEPass: Luyện thi FE FPTU có đáp án và giải thích AI (after JS: Không tìm thấy trang \| FEPass) | https://fepass.top/ (after JS: https://fepass.top/mon/khong-co/) | noindex, nofollow | no / no |
+| `/khong-co/` | FEPass: Luyện thi FE FPTU có đáp án và giải thích AI (after JS: Không tìm thấy trang \| FEPass) | https://fepass.top/ (after JS: https://fepass.top/khong-co/) | noindex, nofollow | no / no |
+
+Notes:
+- No page has a robots tag in the served HTML; it is added by JavaScript. No served HTML has an `<h1>`.
+- `/learn/` loses SEO points only on `is-crawlable` (noindex today). `/mon/khong-co/` and unknown paths answer 200 (soft 404); the served HTML of `/mon/khong-co/` carries the home title and canonical.
+- A path without the trailing slash (`/pro`) gets the home page HTML from `vite preview`. The production web server may differ.
+- All `/api` calls returned 500 (no backend). Needs the API, so re-measure with data: Perf, LCP, TBT, CLS and `<h1>` on `/`, `/kho-de/`, `/learn/`, `/pro/`, `/flashcard/`, `/mon/pro192/`, `/register/`, `/login/`; the other pages only call shared endpoints (season, chat config). Status, title, canonical and JS size do not depend on it, except extra chunks that data would load.
+- JS transferred includes the chunks preloaded when the browser is idle. Google Tag Manager does not load on localhost, so production transfers more.
+- Performance scores vary between runs on this machine; compare before and after on the same machine.
+- Not measured: `/learn/:code`, and every guarded page.
+
+## Owner to verify
+
+Not checked in this task: they need real accounts, a backend with data, or the production domain.
+
+- [ ] Email, Google and GitHub login; register; expired session; impersonation start and exit.
+- [ ] Every `account` and `admin` row above with a real account and data.
+- [ ] Deposit and bank matching, Pro purchase, gift code, referral reward.
+- [ ] Mail links: verify email, reset password, unsubscribe.
+- [ ] Chrome extension: exam import, FAP grade sync.
+- [ ] Google Tag Manager events and Search Console on the production domain.
+- [ ] PWA install on a real phone and upgrade from the currently installed version.
+- [ ] Baseline with data: repeat the measurements with the backend running (see the notes under Baseline).
