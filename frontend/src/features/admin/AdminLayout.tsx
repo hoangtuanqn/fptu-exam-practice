@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useLocation } from "@/shared/router";
 import { PanelLayout } from "@/shared/layout/PanelLayout";
 import { ADMIN_NAV } from "@/features/admin/admin.routes";
@@ -7,7 +7,7 @@ import { NoticeBell } from "@/features/admin/notices/NoticeBell";
 import { refreshReviewCounts, useReviewCounts } from "@/features/admin/review-counts.store";
 
 // Khung trang quản trị: menu kèm badge số báo cáo đáp án và đánh giá AI chưa xử lý
-export function AdminLayout() {
+export function AdminLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { reports, feedback, contributions = 0, comments = 0 } = useReviewCounts();
   useEffect(() => void refreshReviewCounts(), [pathname]);
@@ -28,5 +28,5 @@ export function AdminLayout() {
     [reports, feedback, contributions, comments],
   );
 
-  return <PanelLayout title="Quản trị" items={items} collapsible actions={<><AdminGuide /><NoticeBell /></>} />;
+  return <PanelLayout title="Quản trị" items={items} collapsible actions={<><AdminGuide /><NoticeBell /></>}>{children}</PanelLayout>;
 }

@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "@/shared/router";
-import { Outlet } from "react-router-dom";
 import {
   ChevronDown,
   LogOut,
@@ -295,6 +294,7 @@ export function PanelLayout({
   actions,
   notice,
   bottomNav = false,
+  children,
 }: {
   title: string;
   items: NavItem[];
@@ -302,6 +302,7 @@ export function PanelLayout({
   actions?: ReactNode;
   notice?: ReactNode; // thanh thông báo mỏng dưới thanh ứng dụng
   bottomNav?: boolean; // compact đã có thanh điều hướng dưới (BottomNav) nên bỏ nút mở ngăn
+  children: ReactNode;
 }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -413,7 +414,7 @@ export function PanelLayout({
             {/* Chunk của trang đang tải: chỉ thay phần nội dung, sidebar và tiêu đề giữ nguyên */}
             <ErrorBoundary resetKey={pathname}>
               <Suspense fallback={<PageSkeleton />}>
-                <Outlet />
+                {children}
               </Suspense>
             </ErrorBoundary>
           </div>

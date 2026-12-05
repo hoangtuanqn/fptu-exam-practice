@@ -1,3 +1,5 @@
+"use client";
+
 import { Link } from "@/shared/router";
 import { buttonClass } from "@/shared/ui/Button";
 

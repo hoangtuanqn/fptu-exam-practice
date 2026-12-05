@@ -18,8 +18,13 @@ const FORCE = process.env.NEXT_PUBLIC_SEASON;
 
 export function SeasonProvider({ children }: { children: ReactNode }) {
   // Dùng cờ đã lưu lần trước làm giá trị đầu: không nháy; lỗi mạng giữ nguyên; chưa có gì lưu = tắt
-  const [flag, setFlag] = useState(readCachedFlag);
-  const [decor, setDecorState] = useState(readDecor);
+  // Lần vẽ đầu giống server (tắt cờ, bật trang trí), giá trị đã lưu đọc trong layout effect trước khi trình duyệt vẽ
+  const [flag, setFlag] = useState(false);
+  const [decor, setDecorState] = useState(true);
+  useLayoutEffect(() => {
+    setFlag(readCachedFlag());
+    setDecorState(readDecor());
+  }, []);
   const xmas = isXmas(flag, new Date(), FORCE);
 
   // Gắn lên <html> như ThemeContext gắn data-theme; layout effect để có trước lần vẽ đầu

@@ -1,4 +1,7 @@
+import { pageMetadata } from "@/shared/seo/metadata";
 import { brand } from "../../brand.config";
+
+export const metadata = pageMetadata("/");
 
 // Trang tạm trong lúc chuyển sang Next
 export default function Page() {
