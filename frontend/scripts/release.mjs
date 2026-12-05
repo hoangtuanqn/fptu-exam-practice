@@ -30,6 +30,9 @@ if (manifest.version !== published.version) warn(`Phiên bản tiện ích khôn
 
 // Đọc .env đúng như `next build` sẽ đọc. Chỉ báo tên biến còn thiếu, không bao giờ in giá trị.
 nextEnv.loadEnvConfig(frontend, false, { info: () => {}, error: console.error });
+// Biến tên cũ VITE_X không còn được đọc: build sẽ lặng lẽ mất cấu hình (captcha, GTM...)
+const legacy = Object.keys(process.env).filter((name) => name.startsWith("VITE_") && process.env[`NEXT_PUBLIC_${name.slice(5)}`] === undefined);
+if (legacy.length) fail(`còn biến tên cũ chưa chuyển sang NEXT_PUBLIC_*: ${legacy.join(", ")} (đổi tiền tố VITE_ thành NEXT_PUBLIC_ trong file .env hoặc biến môi trường).`);
 const unset = ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_SITE_URL"].filter((name) => !process.env[name]?.trim());
 if (unset.length) fail(`chưa đặt ${unset.join(", ")} (xem frontend/.env.example và deploy/README.md mục 6.2).`);
 
