@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Triển khai / cập nhật backend. Chạy bằng user `fepass` (không phải root):  bash ~/app/deploy/deploy.sh
+# Triển khai / cập nhật backend (và khởi động lại web nếu đã có bản build ở release/web). Chạy bằng user `fepass` (không phải root):  bash ~/app/deploy/deploy.sh
 # Lần đầu: tạo backend/.env (điền sẵn DB, JWT, mật khẩu admin) rồi dừng để bạn điền các khóa còn lại, sau đó chạy lại.
 set -euo pipefail
 
@@ -53,4 +53,9 @@ sleep 3
 code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/auth/google/config || true)"
 echo "API trả mã HTTP: ${code}"
 [ "$code" = "200" ] || { echo "API chưa lên đúng. Xem log:  pm2 logs fepass-api --lines 50"; exit 1; }
+if [ -f "$APP_DIR/release/web/server.js" ]; then
+  code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/ || true)"
+  echo "Web trả mã HTTP: ${code}"
+  [ "$code" = "200" ] || { echo "Web chưa lên đúng. Xem log:  pm2 logs fepass-web --lines 50"; exit 1; }
+fi
 echo "OK"
