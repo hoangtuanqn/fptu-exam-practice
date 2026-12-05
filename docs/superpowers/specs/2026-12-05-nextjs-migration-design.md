@@ -47,7 +47,7 @@ Trong trang server, phần phụ thuộc người dùng (giá ưu đãi, trạng
 
 - `generateMetadata` lấy từ `seo.config.ts` (vẫn là một nguồn duy nhất): title, description, canonical, Open Graph, Twitter, robots.
 - Giữ URL có dấu `/` cuối cho khớp canonical và sitemap đã được index.
-- `sitemap` và `robots` sinh bằng Next, gồm đủ trang môn và trang Bí Kíp.
+- `sitemap` và `robots` sinh bằng Next, gồm đủ trang môn. `/learn` và `/learn/[code]` hiện đang chặn index: chờ chủ dự án quyết.
 - Dữ liệu có cấu trúc (JSON-LD): Organization, WebSite, BreadcrumbList cho trang môn và Bí Kíp.
 - Trang môn không tồn tại trả HTTP 404 thật.
 - Giữ file xác minh Google, `llms.txt`, manifest PWA, ảnh chia sẻ, GTM.
@@ -90,3 +90,9 @@ Làm trên một nhánh tích hợp; `main` vẫn deploy được bản cũ cho 
 ## Để người làm quyết định
 
 Cấu trúc thư mục `app/`, thời gian ISR của từng trang, cách thay `state` điều hướng, cách chia PR.
+
+## Các quyết định mặc định (người viết đề xuất, chủ dự án có thể đổi)
+
+- Người đã đăng nhập không được thấy thoáng giao diện khách: một script chạy trước khi vẽ đánh dấu "có token", CSS giữ chỗ cho khối phụ thuộc người dùng. Nội dung SEO vẫn nằm trong HTML.
+- Dữ liệu công khai được làm mới theo chu kỳ vài phút, không cần backend gọi sang Next. Môn mới có trang mà không phải build lại.
+- Build ở máy phát triển (đúng nền tảng Linux) hoặc CI rồi đưa bản `standalone` lên VPS. Nếu RAM không đủ để chạy: thêm swap trước, rồi mới tính nâng máy.
