@@ -150,7 +150,8 @@ export const catalogService = {
   async overview(): Promise<LibraryOverview> {
     if (overviewCache && Date.now() - overviewCache.at < CACHE_MS) return overviewCache.data;
     const gen = generation;
-    const [rows, exams] = await Promise.all([this.subjects(), usableExams()]);
+    const exams = await usableExams(); // first, so subjects() reads the cache instead of loading every exam a second time
+    const rows = await this.subjects();
     const byKind = Object.fromEntries(EXAM_KINDS.map((k) => [k, 0])) as Record<ExamKind, number>;
     // Cùng quy tắc với examsKnown (chỉ đề có mã môn) và với các tab của exams() (đề cũ chưa có loại = FE)
     for (const e of exams) if (e.code) byKind[e.kind ?? "FE"]++;
@@ -229,11 +230,16 @@ export const catalogService = {
   async exams(code: string, query: PaginationQuery & { q?: string; term?: string; kind?: ExamKind }, userId: string | null) {
     const subject = code.toUpperCase();
     const ours = (await usableExams()).filter((e) => e.code === subject);
-    const owned = userId && ours.length ? await prisma.userExam.findMany({ where: { ...ownedWhere({ userId }), examId: { in: ours.map((e) => e.id) } }, select: { examId: true, openedAt: true } }) : [];
+    const examIds = ours.map((e) => e.id);
+    const [owned, attempts, info, cfg] = await Promise.all([
+      userId && ours.length ? prisma.userExam.findMany({ where: { ...ownedWhere({ userId }), examId: { in: examIds } }, select: { examId: true, openedAt: true } }) : [],
+      userId && ours.length ? prisma.examAttempt.groupBy({ by: ["examId"], where: { userId, examId: { in: examIds } }, _count: { _all: true } }) : [],
+      prisma.subject.findUnique({ where: { code: subject }, select: { name: true, semester: true } }),
+      crawlerSettingService.get(),
+    ]);
     const mine = new Set(owned.map((o) => o.examId));
     const opened = new Set(owned.filter((o) => o.openedAt).map((o) => o.examId));
-    const done = new Map<string, number>();
-    if (userId && ours.length) for (const a of await prisma.examAttempt.groupBy({ by: ["examId"], where: { userId, examId: { in: ours.map((e) => e.id) } }, _count: { _all: true } })) done.set(a.examId, a._count._all);
+    const done = new Map(attempts.map((a) => [a.examId, a._count._all]));
     // Đề cũ chưa có loại (trước khi điền lúc khởi động) coi là FE
     const everything: CatalogItem[] = ours.map((e) => ({ examId: e.id, threadId: e.threadId, title: e.title, postedAt: e.postedAt, replies: 0, term: termOf(e.title), status: mine.has(e.id) ? "owned" : "ready", questions: e.questions, kind: e.kind ?? "FE", opened: opened.has(e.id), attempts: done.get(e.id) ?? 0 }));
     const kinds = Object.fromEntries(EXAM_KINDS.map((k) => [k, 0])) as Record<ExamKind, number>;
@@ -249,7 +255,6 @@ export const catalogService = {
       .sort(catalogOrder);
 
     const start = (query.page - 1) * query.limit;
-    const [info, cfg] = await Promise.all([prisma.subject.findUnique({ where: { code: subject }, select: { name: true, semester: true } }), crawlerSettingService.get()]);
     return {
       items: filtered.slice(start, start + query.limit),
       meta: toMeta(query, filtered.length),
