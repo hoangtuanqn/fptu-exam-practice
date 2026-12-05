@@ -98,14 +98,22 @@ Vẫn thiếu RAM thì nâng máy, đừng chuyển DNS.
 Không build web trên VPS. Build ở máy Linux hoặc CI với các biến `NEXT_PUBLIC_*` của production (`NEXT_PUBLIC_API_URL=https://api.fepass.top`, `NEXT_PUBLIC_SITE_URL=https://fepass.top`...; đổi biến phải build lại). Bản build là thư mục `release/web` (có `server.js`, đã chép kèm `static` và `public`).
 
 ```bash
-scp -r release/web fepass@<IP VPS>:~/app/release/web.new     # trên VPS cần có sẵn ~/app/release
+ssh fepass@<IP VPS> 'mkdir -p ~/app/release && rm -rf ~/app/release/web.new'   # xoá bản tải dở lần trước
+scp -r release/web fepass@<IP VPS>:~/app/release/web.new
 # trên VPS:
-cd ~/app/release && rm -rf web.old && { [ ! -d web ] || mv web web.old; } && mv web.new web
+cd ~/app/release && [ -f web.new/server.js ] && rm -rf web.old && { [ ! -d web ] || mv web web.old; } && mv web.new web
 pm2 startOrReload ~/app/backend/ecosystem.config.cjs --only fepass-web --update-env && pm2 save
 curl -I http://127.0.0.1:3000/
 ```
 
-Lỗi thì đổi `web.old` về `web` rồi chạy lại lệnh `pm2`. Sau mỗi lần đưa bản mới lên: Cloudflare → Caching → Purge Everything.
+Bản mới lỗi thì quay lại bản trước (trên VPS):
+
+```bash
+cd ~/app/release && [ -f web.old/server.js ] && rm -rf web.bad && mv web web.bad && mv web.old web
+pm2 startOrReload ~/app/backend/ecosystem.config.cjs --only fepass-web --update-env && pm2 save
+```
+
+Sau mỗi lần đưa bản mới lên: Cloudflare → Caching → Purge Everything.
 
 ### 6.3 Nginx và HTTPS (làm trước khi đổi DNS)
 
@@ -140,7 +148,7 @@ sudo certbot renew --dry-run
 
 ### 6.5 Quay lại hosting tĩnh cũ
 
-Giữ nguyên hosting cũ (không xoá file) cho tới khi bản mới chạy ổn. Khi cần quay lại: đặt bản ghi `fepass.top` và `www` về giá trị đã ghi ở 6.4, rồi Purge Everything. Không cần đụng tới API. Muốn dừng web trên VPS: `pm2 delete fepass-web && mv ~/app/release/web ~/app/release/web.off && pm2 save` (đổi tên để `deploy.sh` không bật lại).
+Giữ nguyên hosting cũ (không xoá file) cho tới khi bản mới chạy ổn. Chứng chỉ HTTPS trên hosting cũ phải còn hạn thì quay lại bằng DNS mới được (SSL Full (strict)): kiểm tra hạn trước khi đổi DNS và giữ nó được gia hạn. Khi cần quay lại: đặt bản ghi `fepass.top` và `www` về giá trị đã ghi ở 6.4, rồi Purge Everything. Không cần đụng tới API. Muốn dừng web trên VPS: `pm2 delete fepass-web && mv ~/app/release/web ~/app/release/web.off && pm2 save` (đổi tên để `deploy.sh` không bật lại).
 
 Việc cần làm ở dịch vụ ngoài khi lên domain:
 - **Google OAuth:** thêm `https://fepass.top` vào *Authorized JavaScript origins*.
