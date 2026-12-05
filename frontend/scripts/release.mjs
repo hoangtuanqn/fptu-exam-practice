@@ -72,7 +72,7 @@ const reject = (msg) => {
 };
 if (missing.length) reject(`thiếu file bắt buộc: ${missing.join(", ")}. Kiểm tra frontend/public rồi chạy lại.`);
 // Website không được chứa file zip/exe công khai (Google sẽ gắn cảnh báo "tệp tải xuống không phổ biến"). Tiện ích chỉ tải qua API sau khi đăng nhập.
-const risky = fs.readdirSync(out, { recursive: true }).map(String).filter((f) => /.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
+const risky = fs.readdirSync(out, { recursive: true }).map(String).filter((f) => /\.(zip|exe|msi|apk|crx|dmg)$/i.test(f));
 if (risky.length) reject(`gói có file tải xuống: ${risky.join(", ")}`);
 console.log("   ✔ đủ file bắt buộc, không có file tải xuống");
 if (process.platform !== "linux") warn("Bản build không phải trên Linux: có thể không chạy được trên máy chủ, xem deploy/README.md mục 6.2.");

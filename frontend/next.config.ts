@@ -13,8 +13,8 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
   // Quy tắc cache: service worker, manifest và file version luôn hỏi lại; ảnh nhớ 1 tuần
   headers: async () => [
-    { source: "/:file(sw\.js|manifest\.webmanifest|extension-version\.json)", headers: [{ key: "Cache-Control", value: "no-cache" }] },
-    { source: "/:path*/:file([^/]+\.(?:png|jpg|jpeg|webp|svg|ico))", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    { source: "/:file(sw\\.js|manifest\\.webmanifest|extension-version\\.json)", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    { source: "/:path*/:file([^/]+\\.(?:png|jpg|jpeg|webp|svg|ico))", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
   ],
   redirects: async () => [
     // Đường dẫn cũ phía người dùng (/fetch: tiện ích Chrome); trang đích tự đòi đăng nhập
