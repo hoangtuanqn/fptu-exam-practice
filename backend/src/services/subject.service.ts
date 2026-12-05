@@ -17,12 +17,15 @@ export const subjectService = {
 
   // Thông tin công khai của một môn cho trang /mon/<mã>: tên, các chương theo syllabus và số đề hệ thống đang có
   async info(code: string) {
-    const subject = await prisma.subject.findUnique({
-      where: { code: code.toUpperCase() },
-      select: { id: true, code: true, name: true, chapters: { orderBy: { number: "asc" }, select: { number: true, title: true } } },
-    });
+    const upper = code.toUpperCase();
+    const [subject, exams] = await Promise.all([
+      prisma.subject.findUnique({
+        where: { code: upper },
+        select: { id: true, code: true, name: true, chapters: { orderBy: { number: "asc" }, select: { number: true, title: true } } },
+      }),
+      prisma.exam.count({ where: { subjectCode: upper, answerSource: { in: ["AI", "MANUAL"] } } }),
+    ]);
     if (!subject) throw AppError.notFound("Không tìm thấy môn học");
-    const exams = await prisma.exam.count({ where: { subjectCode: subject.code, answerSource: { in: ["AI", "MANUAL"] } } });
     return { id: subject.id, code: subject.code, name: subject.name, chapters: subject.chapters.filter((c) => c.number > 0), exams };
   },
 };
