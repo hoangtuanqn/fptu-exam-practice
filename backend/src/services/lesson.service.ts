@@ -27,6 +27,16 @@ async function open(id: string, user: unknown) {
   return lesson;
 }
 
+/** Guests read published free-chapter lessons only. Anything else, unknown ids included, asks them to sign in. */
+async function openAsGuest(id: string) {
+  const lesson = await lessonRepository.byId(id);
+  if (!lesson || !canOpenLesson(lesson, undefined, false)) throw AppError.unauthorized();
+  return lesson;
+}
+
+/** Guest pictures are public and end up in cached and indexed HTML: one stable link, valid for at least a year. */
+const guestPictureExpiry = () => Date.UTC(new Date().getUTCFullYear() + 2, 0, 1);
+
 /** A question is marked only while the lesson and the bank both trust its answer. */
 const gradable = (q: Lesson["questions"][number]) => q.graded && q.bankQuestion.status === "OK" && !!q.bankQuestion.answer;
 
@@ -85,10 +95,10 @@ export const lessonService = {
     };
   },
 
-  /** The reading part of a lesson. Picture links are signed and short-lived. */
+  /** The reading part of a lesson. Picture links are signed; short-lived for members. */
   async read(id: string, user: unknown) {
-    const lesson = await open(id, user);
-    const exp = Date.now() + FLASHCARD_URL_TTL_MS;
+    const lesson = user ? await open(id, user) : await openAsGuest(id);
+    const exp = user ? Date.now() + FLASHCARD_URL_TTL_MS : guestPictureExpiry();
     return {
       id: lesson.id,
       subject: lesson.subjectCode,
