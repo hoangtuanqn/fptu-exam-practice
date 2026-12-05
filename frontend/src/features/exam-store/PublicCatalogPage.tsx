@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect } from "react";
 import { Link } from "@/shared/router";
 import { ArrowLeft, BookOpen } from "lucide-react";
@@ -12,19 +14,19 @@ import { Card } from "@/shared/ui/Card";
 import { GOLD_BUTTON } from "@/shared/ui/gold";
 import { formatCredit } from "@/shared/utils/formatters";
 import { trackPrompt } from "@/shared/utils/trackPrompt";
-import { catalogApi } from "./catalog.api";
+import { catalogApi, type CatalogPage, type CatalogSubject, type LibraryOverview } from "./catalog.api";
 import { CatalogOverview } from "./CatalogOverview";
 import { PublicExamList } from "./PublicExamList";
 import { SubjectBrowser } from "./SubjectBrowser";
 
 // Kho đề công khai (/kho-de): khách xem toàn bộ môn và đề trước khi đăng ký. Con số là số thật đếm từ danh mục, không phóng đại.
 // Chưa chọn môn: tiêu đề, số liệu, ô tìm và lưới mọi môn. Đã chọn môn (?subject=PRO192): danh sách đề của môn đó.
-export default function PublicCatalogPage() {
+export default function PublicCatalogPage({ initial }: { initial: { subjects: CatalogSubject[]; overview: LibraryOverview; exams?: CatalogPage } }) {
   const { user } = useAuth();
   const [url, setUrl] = useUrlState({ subject: "" });
   const code = url.subject.toUpperCase();
-  const subjects = useApi(() => catalogApi.subjects(), []);
-  const overview = useApi(() => catalogApi.overview(), []).data;
+  const subjects = useApi(() => catalogApi.subjects(), [], initial.subjects);
+  const overview = useApi(() => catalogApi.overview(), [], initial.overview).data;
   useEffect(() => trackPrompt("library-page", "shown"), []);
   const gift = useSignupGift();
 
@@ -77,7 +79,7 @@ export default function PublicCatalogPage() {
             ) : (
               <div data-guest-only>
                 <Card>
-                  <PublicExamList code={code} />
+                  <PublicExamList code={code} initial={initial.exams?.subject.code === code ? initial.exams : undefined} />
                 </Card>
               </div>
             )

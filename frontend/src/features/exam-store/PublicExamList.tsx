@@ -7,18 +7,18 @@ import { Pagination } from "@/shared/ui/Table";
 import { formatCredit } from "@/shared/utils/formatters";
 import { examOpenPath } from "@/features/exam/types";
 import { ExamRow } from "./ExamRow";
-import { catalogApi, type CatalogItem } from "./catalog.api";
+import { catalogApi, type CatalogItem, type CatalogPage } from "./catalog.api";
 import { isPro } from "@/shared/utils/pro";
 import { ExamFilterBar, useExamListQuery } from "./ExamFilterBar";
 
 // Danh sách đề của một môn cho khách xem (trang Kho đề công khai và trang từng môn), không có khung ngoài: nơi dùng tự bọc Card.
 // Chỉ có thông tin mô tả: tên, kỳ, ngày, số câu.
 // Bấm mở đề: khách đi đăng ký rồi quay lại Kho đề của môn này; thành viên vào thẳng Kho đề trong tài khoản (có xác nhận phí như cũ).
-export function PublicExamList({ code, pageSize }: { code: string; pageSize?: number }) {
+export function PublicExamList({ code, pageSize, initial }: { code: string; pageSize?: number; initial?: CatalogPage }) {
   const { user } = useAuth();
   const query = useExamListQuery();
   const { url, setUrl, page } = query;
-  const list = useApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize, user?.id]);
+  const list = useApi(() => catalogApi.exams(code, { q: url.q, term: url.term, kind: url.kind, page, limit: pageSize }), [code, url.q, url.term, url.kind, page, pageSize, user?.id], initial);
   const target = `/kho-de?subject=${encodeURIComponent(code)}`;
   // Đã có trong kho: vào làm; thành viên chưa có: xem thử vài câu đầu hoặc trang khoá, rồi mới trả phí; khách: đăng ký rồi quay lại đây
   const linkOf = (e: CatalogItem) =>

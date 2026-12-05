@@ -1,27 +1,26 @@
-import { Link, useParams } from "@/shared/router";
+"use client";
+
+import { Link } from "@/shared/router";
 import { BookOpen, Flame, Layers, Play, SquareStack } from "lucide-react";
-import { SUBJECTS } from "../../../seo.config";
 import { Footer } from "@/shared/layout/Footer";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { useApi } from "@/shared/hooks/useApi";
 import { buttonClass } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Loading } from "@/shared/ui/Feedback";
+import type { CatalogPage } from "@/features/exam-store/catalog.api";
 import { PublicExamList } from "@/features/exam-store/PublicExamList";
-import { lessonApi } from "@/features/lesson/lesson.api";
-import { subjectApi } from "@/features/subject/subject.api";
-import NotFoundPage from "@/app/NotFoundPage";
+import { lessonApi, type LessonOutline } from "@/features/lesson/lesson.api";
+import { subjectApi, type SubjectInfo } from "@/features/subject/subject.api";
 import { vnd } from "@/features/plan/pro/money";
 import { usePlanPrices } from "@/features/plan/semesterPromo";
 
-// Trang giới thiệu một môn (SEO): /mon/pro192. Nội dung chính (tên, mô tả) có sẵn trong HTML lúc build; số đề và các chương lấy từ máy chủ khi mở trang.
-export default function SubjectPage() {
-  const { code = "" } = useParams();
-  const subject = SUBJECTS.find((s) => s.code.toLowerCase() === code.toLowerCase());
+// Trang giới thiệu một môn (SEO): /mon/pro192. Server lấy sẵn thông tin, bài học và danh sách đề nên có trong HTML.
+export default function SubjectPage(props: { info: SubjectInfo; lessons: LessonOutline; exams: CatalogPage }) {
+  const subject = props.info;
   const prices = usePlanPrices();
-  const info = useApi(() => (subject ? subjectApi.info(subject.code) : Promise.reject(new Error("no subject"))), [subject?.code]);
-  const lessons = useApi(() => (subject ? lessonApi.outline(subject.code) : Promise.reject(new Error("no subject"))), [subject?.code]);
-  if (!subject) return <NotFoundPage />;
+  const info = useApi(() => subjectApi.info(subject.code), [subject.code], props.info);
+  const lessons = useApi(() => lessonApi.outline(subject.code), [subject.code], props.lessons);
   const d = info.data;
 
   return (
@@ -65,7 +64,7 @@ export default function SubjectPage() {
         <section className="mt-10" aria-label={`Danh sách đề môn ${subject.code}`}>
           <h2 className="md-title-large mb-3 text-on-surface">Các đề thi FE môn {subject.code}</h2>
           <Card>
-            <PublicExamList code={subject.code} />
+            <PublicExamList code={subject.code} initial={props.exams} />
           </Card>
         </section>
 
