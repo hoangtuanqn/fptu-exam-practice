@@ -1,7 +1,7 @@
 // Service worker tối giản: cho phép cài web như app và mở lại được khi mạng chập chờn.
 // Trang HTML luôn lấy mạng trước (deploy mới thấy ngay), chỉ khi mất mạng mới dùng bản đã lưu.
-// File trong /assets/ có hash trong tên nên lấy từ cache trước. Không bao giờ cache /api.
-const CACHE = "fepass-v1";
+// File trong /_next/static/ có hash trong tên nên lấy từ cache trước. Không bao giờ cache /api.
+const CACHE = "fepass-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  if (url.pathname.startsWith("/assets/")) {
+  if (url.pathname.startsWith("/_next/static/")) {
     e.respondWith(
       caches.match(req).then(
         (hit) =>
