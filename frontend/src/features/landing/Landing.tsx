@@ -26,14 +26,17 @@ export function Landing({ onPick, onImported, userName }: Props) {
     <div className="flex flex-1 flex-col overflow-y-auto bg-surface" data-hide-chat={picked || undefined}>
       <LandingNoticePopup />
       <SemesterPromoBar />
-      <HeroSection onPick={onPick} onImported={onImported} userName={userName} />
+      {/* shrink-0: khung ngoài là cột cuộn, không cho phần nội dung bị co lại */}
+      <main className="flex shrink-0 flex-col">
+        <HeroSection onPick={onPick} onImported={onImported} userName={userName} />
 
-      {isGuest && (
-        <>
-          <FeatureShowcase />
-          <CtaSection />
-        </>
-      )}
+        {isGuest && (
+          <>
+            <FeatureShowcase />
+            <CtaSection />
+          </>
+        )}
+      </main>
 
       <ExtensionBar />
 
