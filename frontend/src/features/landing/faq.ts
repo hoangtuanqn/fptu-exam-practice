@@ -1,6 +1,6 @@
 // Câu hỏi thường gặp của trang chủ và Kho đề. Chữ này vừa hiện trên trang vừa đưa vào dữ liệu có cấu trúc (FAQPage), nên chỉ viết điều đúng với sản phẩm.
 export const FAQ_ITEMS: [string, string][] = [
-  ["Đề thi FE FPTU ở đây lấy từ đâu?", "Đề được sưu tầm và chuẩn hoá theo từng môn và từng kỳ thi, thành viên cũng có thể đóng góp ảnh đề của môn vừa thi. Kho đề tập trung vào đề FE trắc nghiệm; đề PE (thi thực hành) và bài quiz không nằm trong kho."],
+  ["Đề thi FE FPTU ở đây lấy từ đâu?", "Đề được sưu tầm và chuẩn hoá theo từng môn và từng kỳ thi, thành viên cũng có thể đóng góp ảnh đề của môn vừa thi. Đề FE là bài trắc nghiệm, làm và chấm điểm ngay trên web; đề PE là bài thi thực hành nên chỉ để xem đề, không làm trắc nghiệm."],
   ["Đề thi FE có đáp án không?", "Có. Mỗi đề có đáp án do AI giải, đối chiếu cả bình luận của người học. AI vẫn có thể sai, nếu thấy đáp án chưa đúng bạn bấm báo cáo để được xem lại."],
   ["Giải thích đáp án bằng AI là gì?", "Bấm vào một câu bất kỳ để biết vì sao đáp án đúng và vì sao các lựa chọn còn lại sai, thay vì chỉ thấy chữ A, B, C hay D."],
   ["Luyện đề FE có miễn phí không?", "Đăng ký tài khoản là miễn phí và khi đăng ký lần đầu bạn có thể nhận credit để mở đề đầu tiên, số credit hiện rõ trên trang đăng ký. Mở đề và xem giải thích AI có tính credit, giá hiện ngay trên nút trước khi bạn bấm. Đề đã lấy về thì luyện bao nhiêu lần cũng được."],

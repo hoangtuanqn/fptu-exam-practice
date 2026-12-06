@@ -37,7 +37,7 @@ export default function SubjectPage(props: { info: SubjectInfo; hasRow: boolean;
         </p>
         {props.info.exams > 0 && (
           <p className="md-body-medium mt-2 text-on-surface-variant">
-            Hiện có {props.info.exams} đề thi FE môn {subject.code}{props.info.chapters.length > 0 ? ` và ${props.info.chapters.length} chương trong syllabus` : ""}. Mở đề để luyện tập xem đúng sai từng câu, hoặc thi thử có tính giờ.
+            Hiện có {props.info.exams} đề của môn {subject.code}{props.info.chapters.length > 0 ? ` và ${props.info.chapters.length} chương trong syllabus` : ""}. Với đề FE trắc nghiệm, bạn có thể luyện tập xem đúng sai từng câu hoặc thi thử có tính giờ.
           </p>
         )}
 
