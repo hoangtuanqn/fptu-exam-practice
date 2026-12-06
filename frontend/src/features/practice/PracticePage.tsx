@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/shared/api/errors";
 import { useLocation, useNavigate, canGoBack } from "@/shared/router";
@@ -7,7 +8,6 @@ import type { TopicSummary } from "@/features/history/types";
 import { pendingAttempt } from "@/features/guest-sync/pendingAttempt";
 import { examApi } from "@/features/exam/exam.api";
 import { canPractice, isFilesOnly, type ExamAttachment } from "@/features/exam/types";
-import { FilesOnlyExam } from "@/features/exam-attachments/FilesOnlyExam";
 import { sessionApi } from "@/features/practice-session/session.api";
 import { useSessionSync } from "@/features/practice-session/useSessionSync";
 import { useLeaveWarning } from "@/shared/hooks/useLeaveWarning";
@@ -27,14 +27,19 @@ import { Header } from "@/features/practice/components/Header";
 import { Landing } from "@/features/landing/Landing";
 import { QuizDialogs, type SubmitDialog } from "@/features/practice/components/dialogs/QuizDialogs";
 import { HelpDialog } from "@/features/practice/components/dialogs/HelpDialog";
-import { ReferenceDialog } from "@/features/practice/components/dialogs/ReferenceDialog";
 import { TrialEndedDialog } from "@/features/trial/TrialEndedDialog";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/shared/ui/Button";
 import { Modal, ModalActions, ModalTitle } from "@/shared/ui/Modal";
 import { Loading } from "@/shared/ui/Feedback";
-import { QuizWorkspace } from "@/features/practice/components/quiz/QuizWorkspace";
 import { isUuid } from "@/shared/utils/uuid";
+
+// Giao diện làm bài (kèm trình dựng markdown) chỉ cần khi đã mở đề; trang chủ không nạp. Có địa chỉ /exam/:id thì nạp song song với việc tải đề
+const loadWorkspace = () => import("@/features/practice/components/quiz/QuizWorkspace").then((m) => m.QuizWorkspace);
+const QuizWorkspace = dynamic(loadWorkspace);
+// Hai phần này kéo theo khung thảo luận và trình dựng markdown, chỉ cần khi có đề chỉ-tệp hoặc mở tài liệu tham khảo
+const FilesOnlyExam = dynamic(() => import("@/features/exam-attachments/FilesOnlyExam").then((m) => m.FilesOnlyExam));
+const ReferenceDialog = dynamic(() => import("@/features/practice/components/dialogs/ReferenceDialog").then((m) => m.ReferenceDialog));
 
 interface Props {
   examId?: string; // có khi đang ở địa chỉ /exam/:examId (ID đề, dạng UUID)
@@ -44,6 +49,9 @@ interface Props {
 // "/exam/:examId?mode=exam" mở thẳng vào chế độ thi, "?start=exam" mở hộp chọn chế độ đã chọn sẵn Thi. Sao chép địa chỉ là gửi được đúng đề đó (người mở cần có đề trong kho).
 export default function PracticePage({ examId }: Props) {
   const quiz = useQuiz();
+  useEffect(() => {
+    if (examId) void loadWorkspace();
+  }, [examId]);
   const { user } = useAuth();
   const trial = useGuestTrial();
   const toast = useToast();
