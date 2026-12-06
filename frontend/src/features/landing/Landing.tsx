@@ -5,6 +5,7 @@ import { SemesterPromoBar } from "@/features/plan/SemesterPromoBar";
 import { Footer } from "@/shared/layout/Footer";
 import { XmasCountdown } from "@/shared/season/XmasCountdown";
 import { CtaSection } from "./components/CtaSection";
+import { FaqSection } from "./FaqSection";
 import { FeatureShowcase } from "./components/FeatureShowcase";
 import { HeroSection } from "./components/HeroSection";
 import { LandingNoticePopup } from "./components/LandingNoticePopup";
@@ -36,6 +37,7 @@ export function Landing({ onPick, onImported, userName }: Props) {
           <>
             <FeatureShowcase />
             <CtaSection />
+            <FaqSection />
           </>
         )}
       </main>

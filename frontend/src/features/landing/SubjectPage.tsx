@@ -33,8 +33,13 @@ export default function SubjectPage(props: { info: SubjectInfo; hasRow: boolean;
         <p className="md-label-large text-primary">Môn {subject.code}</p>
         <h1 className="md-headline-large mt-1 text-on-surface">Đề thi FE {subject.code}: {subject.name}</h1>
         <p className="md-body-large mt-3 text-on-surface-variant">
-          Luyện đề thi FE môn {subject.code} ({subject.name}) với đáp án AI, giải thích từng câu và chấm điểm thang 10. Biết câu nào hay ra qua các kỳ thi để ôn trước, và chỉ luyện đúng chương bạn còn yếu.
+          Đề thi FE {subject.code} ({subject.name}) có đáp án AI và giải thích từng câu. Luyện đề {subject.code} online, chấm điểm thang 10, biết câu nào hay ra qua các kỳ thi để ôn trước, và chỉ luyện đúng chương bạn còn yếu.
         </p>
+        {props.info.exams > 0 && (
+          <p className="md-body-medium mt-2 text-on-surface-variant">
+            Hiện có {props.info.exams} đề thi FE môn {subject.code}{props.info.chapters.length > 0 ? ` và ${props.info.chapters.length} chương trong syllabus` : ""}. Mở đề để luyện tập xem đúng sai từng câu, hoặc thi thử có tính giờ.
+          </p>
+        )}
 
         <div className="mt-6 flex flex-wrap gap-2">
           <Link to={`/account/exams?tab=subject&subject=${subject.code}`} className={buttonClass({ variant: "primary" })}>
