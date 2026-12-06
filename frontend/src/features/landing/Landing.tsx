@@ -3,6 +3,7 @@ import { ExtensionBar } from "./components/ExtensionBar";
 import type { PickFolder } from "@/features/practice/components/FolderInput";
 import { SemesterPromoBar } from "@/features/plan/SemesterPromoBar";
 import { Footer } from "@/shared/layout/Footer";
+import { XmasCountdown } from "@/shared/season/XmasCountdown";
 import { CtaSection } from "./components/CtaSection";
 import { FeatureShowcase } from "./components/FeatureShowcase";
 import { HeroSection } from "./components/HeroSection";
@@ -24,6 +25,7 @@ export function Landing({ onPick, onImported, userName }: Props) {
   return (
     // Đang xem danh sách đề của một môn: ẩn nút chat nổi trên màn nhỏ để không che giá và mũi tên của từng dòng
     <div className="flex flex-1 flex-col overflow-y-auto bg-surface" data-hide-chat={picked || undefined}>
+      <XmasCountdown />
       <LandingNoticePopup />
       <SemesterPromoBar />
       {/* shrink-0: khung ngoài là cột cuộn, không cho phần nội dung bị co lại */}
