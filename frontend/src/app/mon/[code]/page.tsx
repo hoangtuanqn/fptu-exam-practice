@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import type { CatalogPage } from "@/features/exam-store/catalog.api";
 import { loadExamPage, type ListQuery } from "@/features/exam-store/publicPage";
 import SubjectPage from "@/features/landing/SubjectPage";
+import type { PlanInfo } from "@/features/plan/plan.api";
 import type { LessonOutline, LessonSubjects } from "@/features/lesson/lesson.api";
 import type { SubjectInfo } from "@/features/subject/subject.api";
 import { findSubject, serverGet } from "@/shared/api/server";
@@ -40,11 +41,12 @@ export default async function Page({ params, searchParams }: Props) {
   const { code, name, hasRow } = subject;
   // Môn chưa có bản ghi thì không có API thông tin: dùng tên và số đề đã biết
   const info: SubjectInfo = hasRow ? { ...(await serverGet<SubjectInfo>(`/subjects/${code}`)), name } : { code, name, chapters: [], exams: subject.exams };
-  const [lessons, { exams }] = await Promise.all([serverGet<LessonOutline>(`/lessons/subjects/${info.code}`), loadList(info.code, searchParams)]);
+  // Giá chỉ là một dòng phụ: lỗi thì để trình duyệt tự lấy
+  const [lessons, { exams }, plan] = await Promise.all([serverGet<LessonOutline>(`/lessons/subjects/${info.code}`), loadList(info.code, searchParams), serverGet<PlanInfo>("/plan").catch(() => undefined)]);
   return (
     <>
       <Breadcrumbs items={[["Trang chủ", "/"], ["Kho đề", "/kho-de"], [info.code, subjectPath(info.code)]]} />
-      <SubjectPage info={info} hasRow={hasRow} lessons={lessons} exams={exams} />
+      <SubjectPage info={info} hasRow={hasRow} lessons={lessons} exams={exams} initialPlan={plan} />
     </>
   );
 }

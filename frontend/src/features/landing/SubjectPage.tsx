@@ -13,14 +13,15 @@ import type { CatalogPage } from "@/features/exam-store/catalog.api";
 import { PublicExamList } from "@/features/exam-store/PublicExamList";
 import { lessonApi, type LessonOutline } from "@/features/lesson/lesson.api";
 import { subjectApi, type SubjectInfo } from "@/features/subject/subject.api";
+import type { PlanInfo } from "@/features/plan/plan.api";
 import { vnd } from "@/features/plan/pro/money";
 import { usePlanPrices } from "@/features/plan/semesterPromo";
 
 // Trang giới thiệu một môn (SEO): /mon/pro192. Server lấy sẵn thông tin, bài học và danh sách đề nên có trong HTML.
-export default function SubjectPage(props: { info: SubjectInfo; hasRow: boolean; lessons: LessonOutline; exams: CatalogPage }) {
+export default function SubjectPage(props: { info: SubjectInfo; hasRow: boolean; lessons: LessonOutline; exams: CatalogPage; initialPlan?: PlanInfo }) {
   const subject = props.info;
   const { user } = useAuth();
-  const prices = usePlanPrices();
+  const prices = usePlanPrices(props.initialPlan);
   const info = useApi(() => (props.hasRow ? subjectApi.info(subject.code) : Promise.resolve(props.info)), [subject.code], props.info);
   const lessons = useApi(() => lessonApi.outline(subject.code), [subject.code], props.lessons);
   const d = info.data;
