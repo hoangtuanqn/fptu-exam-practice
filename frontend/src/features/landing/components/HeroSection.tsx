@@ -3,7 +3,7 @@ import { useStaticSearchParams } from "@/shared/router";
 import type { ImportedExam } from "@/features/exam/types";
 import type { PickFolder } from "@/features/practice/components/FolderInput";
 import { brand } from "@/shared/brand/brand";
-import { ExamSourcePicker } from "./ExamSourcePicker";
+import { ExamSourceExtras, ExamSourcePicker } from "./ExamSourcePicker";
 import { LibraryStats } from "./LibraryStats";
 import { ValueTrio } from "./ValueTrio";
 import { PromoDeadlineBanner } from "./PromoDeadlineBanner";
@@ -11,7 +11,7 @@ import { SignupGiftBanner } from "./SignupGiftBanner";
 import { ProNudge } from "@/features/plan/ProNudge";
 import { FirstRunChecklist } from "@/features/account/FirstRunChecklist";
 import { useSeason } from "@/shared/season/SeasonContext";
-import { XmasGreeting, XmasRibbon } from "./XmasRibbon";
+import { XmasGreeting, XmasScene } from "./XmasRibbon";
 
 interface Props {
   onPick: PickFolder;
@@ -22,7 +22,7 @@ interface Props {
 // Phần đầu trang: tiêu đề, ô chọn môn (việc chính, nằm ngay dưới tiêu đề), rồi mới tới số liệu kho đề, lời giới thiệu và ưu đãi.
 // Đã chọn môn (?subject=) thì ẩn hết phần còn lại để danh sách đề lên đầu màn hình.
 // Phong cách học thuật: nền giấy ấm, màu navy, một điểm nhấn vàng đồng, không chữ chuyển sắc hay hiệu ứng phát sáng.
-export function HeroSection({ onPick, onImported, userName }: Props) {
+export function HeroSection({ onImported, userName }: Props) {
   const isGuest = !userName;
   const { showDecor } = useSeason();
   const picked = !!useStaticSearchParams()[0].get("subject");
@@ -41,9 +41,11 @@ export function HeroSection({ onPick, onImported, userName }: Props) {
         <div className="absolute left-1/2 top-[-7rem] h-72 w-[44rem] max-w-full -translate-x-1/2 rounded-full bg-[#ffc61f]/20 blur-3xl" />
         <div className="absolute inset-0 opacity-50 [background-image:radial-gradient(var(--md-sys-color-outline-variant)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_25%,transparent_100%)]" />
       </div>
-      {showDecor && <XmasRibbon />}
-      {showDecor && !picked && <XmasGreeting guest={isGuest} />}
-      <div className={`mx-auto w-full max-w-3xl px-5 pb-10 text-center ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : showDecor ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+      {/* "Sân khấu" mùa Giáng sinh: bọc tiêu đề + ô chọn môn để cảnh nền (XmasScene) cao đúng bằng phần này. Ngoài mùa chỉ là khối thường, không đổi giao diện */}
+      <div className="relative">
+        {showDecor && <XmasScene />}
+        {showDecor && !picked && <XmasGreeting guest={isGuest} />}
+        <div className={`xmas-pick mx-auto w-full max-w-3xl px-5 text-center ${showDecor ? "pb-8 sm:pb-10" : ""} ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : showDecor ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
         {picked ? (
           <h1 className="sr-only">Chọn đề</h1>
         ) : (
@@ -58,7 +60,7 @@ export function HeroSection({ onPick, onImported, userName }: Props) {
                 </>
               ) : (
                 <>
-                  Bạn đang ôn <span className="italic text-primary">môn nào?</span>
+                  Bạn đang ôn <span className={`italic text-primary${showDecor ? " xmas-accent" : ""}`}>môn nào?</span>
                 </>
               )}
             </h1>
@@ -66,9 +68,13 @@ export function HeroSection({ onPick, onImported, userName }: Props) {
         )}
 
         <div className="relative animate-fade-up [animation-delay:60ms]">
-          <ExamSourcePicker onPick={onPick} onImported={onImported} picked={picked} />
+          <ExamSourcePicker picked={picked} />
         </div>
+        </div>
+      </div>
 
+      <div className="mx-auto w-full max-w-3xl px-5 pb-10 text-center">
+        <ExamSourceExtras onImported={onImported} />
         {!picked && (
           <>
             {isGuest && (
