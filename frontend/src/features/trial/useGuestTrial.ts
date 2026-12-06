@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 const KEY = "guest_trial_used";
 
 const read = () => {
+  if (typeof window === "undefined") return false; // server render: không có localStorage
   try {
     return localStorage.getItem(KEY) === "1";
   } catch {

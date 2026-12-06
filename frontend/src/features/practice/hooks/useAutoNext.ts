@@ -4,6 +4,7 @@ import type { Quiz } from "./useQuiz";
 
 const KEY = "practice_auto_next";
 const read = () => {
+  if (typeof window === "undefined") return false; // server render: không có localStorage
   try {
     return localStorage.getItem(KEY) === "1";
   } catch {

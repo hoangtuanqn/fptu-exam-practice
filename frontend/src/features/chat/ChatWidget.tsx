@@ -13,6 +13,7 @@ import { CaptchaDialog } from "@/shared/ui/CaptchaDialog";
 const STORE_KEY = "fepass_chat_v2";
 const WIDE_KEY = "fepass_chat_wide";
 const readWide = () => {
+  if (typeof window === "undefined") return false; // server render: không có localStorage
   try {
     return localStorage.getItem(WIDE_KEY) === "1";
   } catch {

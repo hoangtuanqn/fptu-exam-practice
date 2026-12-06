@@ -28,6 +28,7 @@ function measure(img: HTMLImageElement): CSSProperties | null {
 }
 
 const readOriginal = () => {
+  if (typeof window === "undefined") return false; // server render: không có localStorage
   try {
     return localStorage.getItem(ORIGINAL_KEY) === "1";
   } catch {

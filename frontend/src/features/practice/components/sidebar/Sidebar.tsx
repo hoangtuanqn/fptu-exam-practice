@@ -19,6 +19,7 @@ import { XmasGift, XmasTree } from "@/shared/season/XmasArt";
 // Bấm vào thì bung ra bảng số câu lớn để nhảy tới câu bất kỳ, chọn xong tự đóng (bấm ra ngoài hoặc Esc cũng đóng).
 const SEEN_KEY = "practice_question_list_seen";
 const wasSeen = () => {
+  if (typeof window === "undefined") return true; // server render: không có localStorage
   try {
     return localStorage.getItem(SEEN_KEY) === "1";
   } catch {
