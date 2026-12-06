@@ -37,7 +37,7 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, lesson } = await load(params);
   const path = `/learn/lessons/${id}`;
-  return lesson ? pageMetadata(path, { title: `${lesson.title} (${lesson.subject})`, description: excerpt(lesson.content), index: true }) : pageMetadata(path);
+  return lesson ? pageMetadata(path, { title: `${lesson.title} (${lesson.subject})`, description: excerpt(lesson.content) || `Bài học ${lesson.title} môn ${lesson.subject} soạn theo đề thi FE, đọc xong luyện ngay.`, index: true }) : pageMetadata(path);
 }
 
 export default async function Page({ params }: Props) {
