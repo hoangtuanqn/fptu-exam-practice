@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/shared/router";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { VerifyEmailNotice } from "@/features/verify-email/VerifyEmailNotice";

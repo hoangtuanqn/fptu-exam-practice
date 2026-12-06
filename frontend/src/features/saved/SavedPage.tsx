@@ -1,6 +1,6 @@
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Bookmark, BookmarkX, ExternalLink, Tag, X } from "lucide-react";
 import { errorMessage } from "@/shared/api/errors";
 import { useToast } from "@/shared/context/ToastContext";

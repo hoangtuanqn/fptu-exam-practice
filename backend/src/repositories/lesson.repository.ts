@@ -21,11 +21,19 @@ export const lessonRepository = {
 
   /** Subjects that have lessons, with how many. */
   async subjects(drafts: boolean) {
-    const rows = await prisma.lesson.groupBy({ by: ["subjectCode"], where: drafts ? {} : { published: true }, _count: { _all: true }, orderBy: { subjectCode: "asc" } });
-    const names = await prisma.subject.findMany({ where: { code: { in: rows.map((r) => r.subjectCode) } }, select: { code: true, name: true } });
-    const questions = await Promise.all(rows.map((r) => prisma.lessonQuestion.count({ where: { lesson: { subjectCode: r.subjectCode, ...(!drafts && { published: true }) } } })));
-    return rows.map((r, i) => ({ code: r.subjectCode, name: names.find((n) => n.code === r.subjectCode)?.name ?? r.subjectCode, lessons: r._count._all, questions: questions[i]! }));
+    const lessons = await prisma.lesson.findMany({ where: drafts ? {} : { published: true }, orderBy: { subjectCode: "asc" }, select: { subjectCode: true, _count: { select: { questions: true } } } });
+    const totals = new Map<string, { lessons: number; questions: number }>();
+    for (const l of lessons) {
+      const t = totals.get(l.subjectCode) ?? { lessons: 0, questions: 0 };
+      totals.set(l.subjectCode, { lessons: t.lessons + 1, questions: t.questions + l._count.questions });
+    }
+    const names = await prisma.subject.findMany({ where: { code: { in: [...totals.keys()] } }, select: { code: true, name: true } });
+    return [...totals].map(([code, t]) => ({ code, name: names.find((n) => n.code === code)?.name ?? code, ...t }));
   },
+
+  /** This user's passes still running at `now`, among these subjects. */
+  runningPasses: (userId: string, subjectCodes: string[], now: Date) =>
+    prisma.subjectPass.findMany({ where: { userId, subjectCode: { in: subjectCodes }, expiresAt: { gt: now } }, select: { subjectCode: true, expiresAt: true } }),
 
   chapterTitles: (code: string) => prisma.subjectChapter.findMany({ where: { subject: { code } }, select: { number: true, title: true } }),
 

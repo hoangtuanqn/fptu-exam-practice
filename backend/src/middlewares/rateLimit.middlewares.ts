@@ -1,12 +1,18 @@
 import type { Request } from "express";
 import rateLimit, { type Options, type RateLimitInfo } from "express-rate-limit";
 import { EXAM_COMMENT_FILE_VIEWS_PER_MINUTE, EXAM_COMMENT_PER_MINUTE, EXAM_LIKE_PER_MINUTE, EXAM_MENTION_SEARCH_PER_MINUTE, EXAM_VOTE_PER_MINUTE } from "../constants/exam-comment";
+import { isProd } from "../configs/env";
 import { drainingLimitHandler } from "./drain.middlewares";
 import { waitText } from "../utils/format";
+import { isInternalCall } from "../utils/internal-call";
 
 export const TOO_FAST = "Bạn thao tác quá nhanh.";
 
 type Cause = string | ((req: Request) => string);
+// Máy chủ web chỉ đọc dữ liệu công khai nên chỉ GET/HEAD được miễn; đăng nhập, mật khẩu, tiền (POST...) luôn bị đếm
+const isInternalRead = (req: Request) =>
+  (req.method === "GET" || req.method === "HEAD") && isInternalCall(req.socket.remoteAddress, req.get("x-forwarded-for"), isProd);
+
 type LimiterOptions = Partial<Omit<Options, "message">> & { limit: number; message?: Cause };
 
 /**
@@ -14,7 +20,7 @@ type LimiterOptions = Partial<Omit<Options, "message">> & { limit: number; messa
  * `message` là câu nêu NGUYÊN NHÂN (thao tác gì bị chặn); thời gian chờ thật (tính từ lúc bộ đếm reset) được nối vào sau.
  * Không bao giờ nói số lượt hay độ dài cửa sổ.
  */
-export const makeLimiter = ({ limit, windowMs = 60 * 1000, message = TOO_FAST, ...rest }: LimiterOptions) =>
+export const makeLimiter = ({ limit, windowMs = 60 * 1000, message = TOO_FAST, skip, ...rest }: LimiterOptions) =>
   rateLimit({
     windowMs,
     limit,
@@ -31,6 +37,7 @@ export const makeLimiter = ({ limit, windowMs = 60 * 1000, message = TOO_FAST, .
         data: { retryAfter: Math.max(1, Math.ceil(waitMs / 1000)) },
       };
     },
+    skip: async (req, res) => isInternalRead(req) || ((await skip?.(req, res)) ?? false),
     ...rest,
   });
 

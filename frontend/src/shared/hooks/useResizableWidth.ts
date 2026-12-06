@@ -9,6 +9,7 @@ interface Options {
 }
 
 const read = (key: string): number | null => {
+  if (typeof window === "undefined") return null; // server render: không có localStorage
   try {
     const v = Number(localStorage.getItem(key));
     return Number.isFinite(v) && v > 0 ? v : null;

@@ -20,7 +20,7 @@ Complements `fepass-conventions` (how to write code). This file is about boundar
 
 ## API compatibility (frontend and backend ship separately)
 
-The backend is deployed first and the frontend zip is uploaded later (and browsers/Cloudflare may cache the old bundle). So:
+The backend is deployed first and the frontend build is uploaded later (and browsers/Cloudflare may cache the old bundle). So:
 
 - API changes are **additive**: add fields/endpoints, do not rename or remove fields or change shapes that the live frontend reads.
 - A breaking change is shipped in two steps: backend supports both shapes -> frontend switches -> remove the old shape in a later PR. If a single PR must break compatibility, say so in the PR and tell the user the exact deploy order.

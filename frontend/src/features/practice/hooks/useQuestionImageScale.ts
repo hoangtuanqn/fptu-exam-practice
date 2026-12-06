@@ -7,6 +7,7 @@ const STEPS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5];
 const defaultScale = () => (typeof window !== "undefined" && window.matchMedia?.("(min-width: 1024px)").matches ? 1.25 : 1);
 
 const read = () => {
+  if (typeof window === "undefined") return defaultScale(); // server render: không có localStorage
   try {
     const v = Number(localStorage.getItem(KEY));
     return STEPS.includes(v) ? v : defaultScale();

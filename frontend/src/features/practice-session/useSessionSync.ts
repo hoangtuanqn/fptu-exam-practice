@@ -72,6 +72,7 @@ export function useSessionSync(quiz: Quiz) {
       .then((s) => {
         if (creating.current !== key) return; // đã đổi đề/làm lại trong lúc chờ
         last.current = { id: s.id, examId, submitted: false };
+        savedSig.current = `${s.id}:${sigOf(mode === "exam" ? s : { ...s, violations: undefined })}`; // máy chủ đã có đúng lượt trống này: khỏi lưu lại ngay
         setSessionId(s.id);
       })
       .catch(() => {

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { AlertTriangle, ArrowRight, Receipt, Users } from "lucide-react";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { DepositStatusBadge, RoleBadge } from "@/shared/components/StatusBadge";

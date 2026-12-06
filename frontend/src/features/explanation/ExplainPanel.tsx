@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/shared/router";
 import { Loader2, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useFakeProgress } from "@/shared/hooks/useFakeProgress";

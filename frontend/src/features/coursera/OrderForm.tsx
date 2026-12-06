@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ApiError } from "@/shared/api/client";
 import { duplicatesVisibleField, errorMessage } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/Button";

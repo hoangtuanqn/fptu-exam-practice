@@ -5,27 +5,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+const seo = fs.readFileSync(path.join(root, "seo.config.ts"), "utf8");
 
-const app = read("src/app/App.tsx");
-const admin = read("src/features/admin/admin.routes.tsx");
-const seo = read("seo.config.ts");
-
-// ---- Paths the app serves
-const routes = new Set();
-const lineOf = (re, text, prefix) => {
-  for (const m of text.matchAll(re)) {
-    const rest = text.slice(m.index, text.indexOf("\n", m.index));
-    if (/Navigate|Redirect/.test(rest) && prefix !== "") continue; // redirect-only routes need no title of their own
-    routes.add(prefix + m[1]);
-  }
-};
-lineOf(/<Route path="(\/[^"]*)"/g, app, ""); // absolute paths (public pages and the /account, /admin parents)
-lineOf(/<Route path="([^/"][^"]*)"/g, app, "/account/"); // relative children in App.tsx all belong to /account
-lineOf(/<Route path="([^/"][^"]*)"/g, admin, "/admin/");
+// ---- Paths the app serves: one per src/app/**/page.tsx; (groups) and @slots are not part of the URL, [param] becomes :param
+const routes = new Set(
+  fs
+    .readdirSync(path.join(root, "src", "app"), { recursive: true })
+    .map((f) => String(f).replaceAll("\\", "/"))
+    .filter((f) => /(^|\/)page\.tsx$/.test(f))
+    .map((f) => "/" + f.split("/").slice(0, -1).filter((s) => !/^(\(.*\)$|@)/.test(s)).map((s) => s.replace(/^\[+(?:\.\.\.)?(.*?)\]+$/, ":$1")).join("/")),
+);
+if (routes.size < 2) throw new Error("check-seo: found no pages under src/app");
 
 // Pages that are not meant to have their own title
-const skip = (p) => p === "/dev/m3" || p.endsWith("*") || p.startsWith("/mon/"); // /mon/<code> titles come from seo.subjects.json
+const skip = (p) => p === "/dev/m3" || p.startsWith("/mon/"); // /mon/<code> titles come from seo.subjects.json
 
 // ---- What seo.config.ts knows
 const keys = new Set([...seo.matchAll(/^\s*"(\/[^"]*)":/gm)].map((m) => m[1]));

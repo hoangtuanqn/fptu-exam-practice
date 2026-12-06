@@ -1,16 +1,18 @@
-import { Link, useParams } from "react-router-dom";
+"use client";
+
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, ArrowRight, ListChecks } from "lucide-react";
-import { useApi } from "@/shared/hooks/useApi";
+import { useViewerApi } from "@/features/auth/useViewerApi";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { buttonClass } from "@/shared/ui/Button";
 import { ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { lessonApi, type Lesson } from "./lesson.api";
 import { LessonContent } from "./LessonContent";
 
-// /learn/lessons/:id: phần đọc của bài; làm câu ở trang luyện đề
-export default function LessonPage() {
-  const { id = "" } = useParams();
-  const q = useApi(() => lessonApi.lesson(id), [id]);
+// /learn/lessons/:id: phần đọc của bài; làm câu ở trang luyện đề. initial: bản khách do server dựng (bài học thử).
+export default function LessonPage({ initial }: { initial?: Lesson }) {
+  const id = (useParams().id ?? "").toLowerCase(); // khớp địa chỉ chuẩn chữ thường của server
+  const q = useViewerApi(() => lessonApi.lesson(id), [id], initial);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">

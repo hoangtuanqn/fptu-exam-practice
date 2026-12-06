@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+"use client";
+
+import { Link } from "@/shared/router";
 import { buttonClass } from "@/shared/ui/Button";
 
 export default function NotFoundPage() {

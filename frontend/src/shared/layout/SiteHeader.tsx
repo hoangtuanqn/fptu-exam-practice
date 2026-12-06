@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { brand } from "@/shared/brand/brand";
 import { Logo } from "@/shared/brand/Logo";
 import { ThemeToggle } from "@/shared/theme/ThemeToggle";

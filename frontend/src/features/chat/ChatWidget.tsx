@@ -1,18 +1,22 @@
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "@/shared/router";
 import { ArrowUp, Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
 import { chatApi, type ChatMessage } from "@/features/chat/chat.api";
 import { MASCOT_SVG, MASCOT_XMAS_SVG } from "@/shared/ui/mascot-art";
 import { useSeason } from "@/shared/season/SeasonContext";
 import { useMascotSvg } from "@/shared/season/useMascotSvg";
-import { Markdown } from "@/shared/ui/Markdown";
 import { ApiError } from "@/shared/api/client";
 import { errorMessage } from "@/shared/api/errors";
 import { CaptchaDialog } from "@/shared/ui/CaptchaDialog";
 
+// Trình dựng markdown nặng (~150 KB): chỉ nạp khi khung chat có tin cần vẽ
+const Markdown = dynamic(() => import("@/shared/ui/Markdown").then((m) => m.Markdown));
+
 const STORE_KEY = "fepass_chat_v2";
 const WIDE_KEY = "fepass_chat_wide";
 const readWide = () => {
+  if (typeof window === "undefined") return false; // server render: không có localStorage
   try {
     return localStorage.getItem(WIDE_KEY) === "1";
   } catch {

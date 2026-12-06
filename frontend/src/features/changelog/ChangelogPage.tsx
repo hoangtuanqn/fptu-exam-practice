@@ -1,4 +1,6 @@
-import { Link, useSearchParams } from "react-router-dom";
+"use client";
+
+import { Link, useStaticSearchParams } from "@/shared/router";
 import { Bug, Download, Rocket, Sparkles, Zap, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ExtensionDownloadButton } from "@/features/landing/components/ExtensionDownloadButton";
@@ -66,7 +68,7 @@ function ReleaseCard({ release, latest }: { release: Release; latest: boolean })
 // /changelog (công khai): lịch sử thay đổi của web và tiện ích Chrome, bản mới nhất ở trên cùng
 export default function ChangelogPage() {
   const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useStaticSearchParams(); // trang dựng sẵn: nội dung phải có trong HTML
   const tab: Product = params.get("tab") === "extension" ? "extension" : "web";
   const releases = CHANGELOG[tab];
   const current = tab === "web" ? APP_VERSION : EXTENSION_VERSION;
@@ -101,7 +103,7 @@ export default function ChangelogPage() {
             (user ? (
               <ExtensionDownloadButton className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary disabled:opacity-60">Tải tiện ích v{EXTENSION_VERSION}</ExtensionDownloadButton>
             ) : (
-              <Link to="/login" className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary">
+              <Link data-guest-only to="/login" className="md-label-large md-state md-motion mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-on-primary">
                 <Download size={16} /> Đăng nhập để tải tiện ích v{EXTENSION_VERSION}
               </Link>
             ))}

@@ -1,11 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { startTransition, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "@/shared/router";
 import {
   ChevronDown,
   LogOut,
@@ -214,8 +208,11 @@ export function DrawerContent({
           <IconButton
             label="Đăng xuất"
             onClick={() => {
-              signOut();
-              navigate("/");
+              // Cùng một transition: nếu setUser vẽ trước, RequireAuth sẽ đẩy sang /login trước khi kịp về trang chủ
+              startTransition(() => {
+                signOut();
+                navigate("/");
+              });
             }}
           >
             <LogOut size={20} />
@@ -300,6 +297,7 @@ export function PanelLayout({
   actions,
   notice,
   bottomNav = false,
+  children,
 }: {
   title: string;
   items: NavItem[];
@@ -307,6 +305,7 @@ export function PanelLayout({
   actions?: ReactNode;
   notice?: ReactNode; // thanh thông báo mỏng dưới thanh ứng dụng
   bottomNav?: boolean; // compact đã có thanh điều hướng dưới (BottomNav) nên bỏ nút mở ngăn
+  children: ReactNode;
 }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -418,7 +417,7 @@ export function PanelLayout({
             {/* Chunk của trang đang tải: chỉ thay phần nội dung, sidebar và tiêu đề giữ nguyên */}
             <ErrorBoundary resetKey={pathname}>
               <Suspense fallback={<PageSkeleton />}>
-                <Outlet />
+                {children}
               </Suspense>
             </ErrorBoundary>
           </div>

@@ -8,6 +8,8 @@ import { examFilesRouter } from "./middlewares/examFiles.middlewares";
 import rootRouter from "./routes/root.routes";
 import { isPublicStaticPath, publicStaticKey } from "./utils/public-static";
 
+const CORS_PREFLIGHT_MAX_AGE_SEC = 2 * 60 * 60; // trần của Chrome
+
 // express.static cho R2: cùng tập đường dẫn (chỉ GET/HEAD đã qua isPublicStaticPath), cùng cache
 const publicFromStorage: express.RequestHandler = (req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -22,7 +24,8 @@ export const createApp = () => {
 
   app.use(helmet());
   // Content-Disposition phải được expose, nếu không trình duyệt (khác origin) không đọc được tên file tải về
-  app.use(cors({ origin: env.CLIENT_URL, credentials: true, exposedHeaders: ["Content-Disposition", "Retry-After", "RateLimit-Reset", "Idempotent-Replay"] }));
+  // maxAge: trình duyệt nhớ kết quả preflight (mặc định chỉ 5 giây), request lặp lại cùng địa chỉ (tự lưu bài...) khỏi tốn thêm một lượt OPTIONS
+  app.use(cors({ origin: env.CLIENT_URL, credentials: true, maxAge: CORS_PREFLIGHT_MAX_AGE_SEC, exposedHeaders: ["Content-Disposition", "Retry-After", "RateLimit-Reset", "Idempotent-Replay"] }));
   app.use(express.json({ limit: "100kb" }));
 
   // Ảnh đề (exams/...) cần danh tính và đề phải thuộc kho của người xem; các tệp khác (ví dụ ảnh đại diện) đi tiếp xuống static bên dưới

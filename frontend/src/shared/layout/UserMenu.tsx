@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { startTransition, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Link, useNavigate } from "@/shared/router";
 import { CalendarCheck, Check, ChevronDown, Crown, LayoutDashboard, LogOut, Monitor, Moon, ShieldCheck, Snowflake, Sun, Wallet } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatCredit } from "@/shared/utils/formatters";
@@ -22,7 +22,7 @@ const THEMES: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [
 
 // Góc phải thanh ứng dụng: khách thấy nút Đăng nhập/Đăng ký, thành viên thấy avatar + menu (menu M3: điều hướng bằng phím ↑ ↓ Home End, Esc đóng)
 export function UserMenu() {
-  const { user, loading, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { mode, setMode } = useTheme();
   const { xmas, decor, setDecor } = useSeason();
   const [open, setOpen] = useState(false);
@@ -57,11 +57,10 @@ export function UserMenu() {
     }
   };
 
-  if (loading) return <div className="h-10 w-10 animate-pulse rounded-full bg-surface-container-high" />;
-
+  // Đang kiểm tra phiên vẫn vẽ bản khách (có trong HTML của server); người có token được CSS giấu qua data-guest-only
   if (!user) {
     return (
-      <div className="flex shrink-0 items-center gap-1">
+      <div data-guest-only className="flex shrink-0 items-center gap-1">
         <Link to="/login" className={buttonClass({ variant: "text" })}>
           Đăng nhập
         </Link>
@@ -164,8 +163,11 @@ export function UserMenu() {
             className={item}
             onClick={() => {
               close(false);
-              signOut();
-              navigate("/");
+              // Cùng một transition: nếu setUser vẽ trước, RequireAuth sẽ đẩy sang /login trước khi kịp về trang chủ
+              startTransition(() => {
+                signOut();
+                navigate("/");
+              });
             }}
           >
             <LogOut size={20} className="text-on-surface-variant" /> Đăng xuất

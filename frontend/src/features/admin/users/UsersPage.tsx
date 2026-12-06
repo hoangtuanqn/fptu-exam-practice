@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/shared/router";
 import { Users } from "lucide-react";
 import { adminApi } from "@/features/admin/api/admin.api";
 import { RoleBadge, UserStatusBadge } from "@/shared/components/StatusBadge";

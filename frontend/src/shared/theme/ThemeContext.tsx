@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 // Chủ đề giao diện: "system" theo prefers-color-scheme của hệ điều hành, hoặc ép "light" / "dark". Lưu ở trình duyệt.
@@ -38,10 +38,19 @@ function apply(mode: ThemeMode) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(read);
-  const [sysDark, setSysDark] = useState(systemDark);
+  // Server không biết lựa chọn đã lưu: lần vẽ đầu giống server, đọc trong layout effect. null = chưa đọc, không đụng data-theme do script ở <head> đặt.
+  const [stored, setModeState] = useState<ThemeMode | null>(null);
+  const [sysDark, setSysDark] = useState(false);
+  const mode = stored ?? "system";
 
-  useEffect(() => apply(mode), [mode, sysDark]);
+  useLayoutEffect(() => {
+    setModeState(read());
+    setSysDark(systemDark());
+  }, []);
+
+  useEffect(() => {
+    if (stored) apply(stored);
+  }, [stored, sysDark]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");

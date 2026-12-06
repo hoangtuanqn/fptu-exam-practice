@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/shared/router";
 import { ShieldCheck, Upload } from "lucide-react";
 import { ApiError } from "@/shared/api/client";
 import { errorMessage } from "@/shared/api/errors";

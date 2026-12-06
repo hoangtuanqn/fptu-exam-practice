@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/shared/router";
 import { CircleAlert, CheckCircle2, Loader2 } from "lucide-react";
 import { errorMessage } from "@/shared/api/errors";
 import { ApiError } from "@/shared/api/client";

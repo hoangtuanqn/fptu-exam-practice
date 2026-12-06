@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/shared/router";
 import { History } from "lucide-react";
 import { historyApi } from "@/features/history/history.api";
 import { formatDuration, formatScore } from "@/features/practice/utils/format";

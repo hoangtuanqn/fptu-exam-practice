@@ -7,7 +7,6 @@ export function FolderInput({ onPick }: { onPick: PickFolder }) {
     <input
       type="file"
       hidden
-      // @ts-expect-error webkitdirectory không có trong type chuẩn của React
       webkitdirectory=""
       multiple
       onChange={(e) => {

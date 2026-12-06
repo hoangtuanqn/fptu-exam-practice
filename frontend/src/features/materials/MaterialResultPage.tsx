@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { AlertTriangle, ArrowLeft, Clock, FileX } from "lucide-react";
 import { useApi } from "@/shared/hooks/useApi";
 import { buttonClass } from "@/shared/ui/Button";

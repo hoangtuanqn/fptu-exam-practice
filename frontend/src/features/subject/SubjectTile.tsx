@@ -1,9 +1,10 @@
 import type { PointerEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { subjectLink } from "./subjectLink";
 import type { PickableSubject } from "./SubjectPicker";
 
 // Chỉ chuột mới có hiệu ứng nghiêng/đèn theo con trỏ (cảm ứng không rê được, và kéo ngón tay không nên làm ô xoay)
-function track(e: PointerEvent<HTMLButtonElement>) {
+function track(e: PointerEvent<HTMLElement>) {
   if (e.pointerType !== "mouse") return;
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();
@@ -15,7 +16,7 @@ function track(e: PointerEvent<HTMLButtonElement>) {
   el.style.setProperty("--rx", `${(0.5 - y) * 10}deg`);
 }
 
-function reset(e: PointerEvent<HTMLButtonElement>) {
+function reset(e: PointerEvent<HTMLElement>) {
   const el = e.currentTarget;
   el.style.setProperty("--rx", "0deg");
   el.style.setProperty("--ry", "0deg");
@@ -23,12 +24,13 @@ function reset(e: PointerEvent<HTMLButtonElement>) {
 
 // Ô môn trong lưới: mã môn, tên môn (một dòng) và số đề xếp dọc.
 // Rê chuột: ô nghiêng theo con trỏ, có đèn vàng lan theo chuột, dải sáng quét qua, viền và bóng vàng, mũi tên hiện ra. Bấm thì ô lún nhẹ.
-export function SubjectTile({ subject, onPick }: { subject: PickableSubject; onPick: () => void }) {
+// `link`: trang công khai, ô là liên kết tới /mon/<mã>/
+export function SubjectTile({ subject, onPick, link }: { subject: PickableSubject; onPick: () => void; link?: boolean }) {
   const name = subject.name ?? "Môn học";
+  const Tag = link ? "a" : "button";
   return (
-    <button
-      type="button"
-      onClick={onPick}
+    <Tag
+      {...(link ? subjectLink(subject.code, onPick) : { type: "button" as const, onClick: onPick })}
       onPointerMove={track}
       onPointerLeave={reset}
       title={name}
@@ -58,6 +60,6 @@ export function SubjectTile({ subject, onPick }: { subject: PickableSubject; onP
           {subject.badge}
         </span>
       )}
-    </button>
+    </Tag>
   );
 }

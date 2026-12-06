@@ -69,10 +69,15 @@ export const explanationService = {
   async info(actor: Actor, userId: string, examId: string) {
     await examService.assertAccess(actor, examId);
     const [ai, promo, purchased] = await Promise.all([aiSettingService.get(), promoSettingService.get(), explanationRepository.purchasedNumbers(userId, examId)]);
-    const bundle = await this.bundleQuote(userId, examId, ai.explainPrice, purchased, promo);
-    if (PRO_BENEFITS.freeExplain && (await planService.isPro(userId))) bundle.unlocked = true; // Pro: xem mọi câu miễn phí như đã mở khóa
-    const trialsUsed = ai.explainPrice > 0 ? await explanationRepository.trialsUsed(userId) : 0;
+    // Chỉ đọc, không phụ thuộc nhau: chạy song song
+    const [bundle, isPro, trialsUsed] = await Promise.all([
+      this.bundleQuote(userId, examId, ai.explainPrice, purchased, promo),
+      PRO_BENEFITS.freeExplain ? planService.isPro(userId) : false,
+      ai.explainPrice > 0 ? explanationRepository.trialsUsed(userId) : 0,
+    ]);
+    // Chạy sau: status tự đọc song song vài truy vấn, gộp chung thì một request giữ gần hết pool và giao dịch trừ tiền phải chờ
     const freeTurns = await linkRewardService.status(userId);
+    if (isPro) bundle.unlocked = true; // Pro: xem mọi câu miễn phí như đã mở khóa
     return { price: ai.explainPrice, purchased, unlocked: bundle.unlocked, bundle, freeTrialsLeft: ai.explainPrice > 0 ? Math.max(0, promo.freeTrials - trialsUsed) : 0, freeTurns };
   },
 

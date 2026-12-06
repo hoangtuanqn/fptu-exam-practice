@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, Layers } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Header } from "@/features/practice/components/Header";

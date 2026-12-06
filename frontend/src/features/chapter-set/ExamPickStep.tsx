@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Check, Loader2, X } from "lucide-react";
 import { examLibraryApi } from "@/features/exam-store/exam-library.api";
 import { SubjectCard } from "@/features/subject/SubjectCard";

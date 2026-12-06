@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Play, Trash2 } from "lucide-react";
 import { formatDuration } from "@/features/practice/utils/format";
 import { useAuth } from "@/features/auth/AuthContext";

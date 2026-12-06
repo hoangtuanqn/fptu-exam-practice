@@ -18,6 +18,16 @@
 :root:has([data-no-bottom-nav]) [data-bottom-nav] {
   display: none;
 }
+/* Đang kiểm tra phiên của người có token: giấu bản dành cho khách. Tự hiện lại sau 10s phòng khi mã trang không tải được hoặc máy chủ treo */
+:root[data-authed] [data-guest-only] {
+  visibility: hidden;
+  animation: guest-reveal 0s 10s forwards;
+}
+@keyframes guest-reveal {
+  to {
+    visibility: visible;
+  }
+}
 /* Skeleton (chờ tải): nền xám nhạt, một dải sáng quét qua nhẹ; người dùng bật giảm chuyển động thì chỉ còn nền tĩnh */
 /* Cuộn tới một thẻ (phân trang) thì chừa chỗ cho thanh header cố định */
 section {

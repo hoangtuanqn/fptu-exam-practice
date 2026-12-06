@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "@/shared/router";
 import { PublicDepositView } from "@/features/account/components/PublicDepositView";
 import { useAuth } from "@/features/auth/AuthContext";
 import { brand } from "@/shared/brand/brand";

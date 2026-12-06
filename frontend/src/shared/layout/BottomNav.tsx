@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/shared/router";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { IconButton } from "@/shared/ui/Button";
@@ -62,6 +62,7 @@ export function BottomNav({ more }: { more: NavItem[] }) {
     <>
       <nav
         data-bottom-nav
+        data-guest-only={user ? undefined : true}
         aria-label="Điều hướng chính"
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-outline-variant bg-surface-container pb-[env(safe-area-inset-bottom)] medium:hidden expanded:hidden"
       >

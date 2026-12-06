@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CircleHelp } from "lucide-react";
 import { Modal, ModalTitle } from "@/shared/ui/Modal";
 import { IconButton } from "@/shared/ui/Button";
-import { ADMIN_NAV } from "@/features/admin/admin.routes";
+import { ADMIN_NAV } from "@/features/admin/admin.nav";
 
 // Mô tả ngắn từng mục menu (khoá theo đường dẫn); mục nào thiếu thì chỉ hiện tên
 const DESC: Record<string, string> = {

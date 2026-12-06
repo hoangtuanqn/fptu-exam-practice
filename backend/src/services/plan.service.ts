@@ -106,6 +106,10 @@ export const planService = {
     const base = this.info();
     if (!semesterPromoActive(promo)) return { ...base, semesterPromo: null };
     const price = promo.semesterPromoPrice;
+    const [used, buyers] = await Promise.all([
+      userId ? promoUsed(prisma, userId, promo) : false,
+      promo.semesterPromoStartedAt ? this.promoBuyers(new Date(promo.semesterPromoStartedAt)) : 0,
+    ]);
     return {
       ...base,
       semesterPromo: {
@@ -114,8 +118,8 @@ export const planService = {
         originalPrice: base.price,
         percentOff: Math.round(((base.price - price) / base.price) * 100),
         endsAt: new Date(promo.semesterPromoEndsAt).toISOString(),
-        used: userId ? await promoUsed(prisma, userId, promo) : false,
-        buyers: promo.semesterPromoStartedAt ? await this.promoBuyers(new Date(promo.semesterPromoStartedAt)) : 0,
+        used,
+        buyers,
       },
     };
   },

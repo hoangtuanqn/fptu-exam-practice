@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/shared/api/errors";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, canGoBack } from "@/shared/router";
 import { ApiError } from "@/shared/api/client";
 import { historyApi } from "@/features/history/history.api";
 import type { TopicSummary } from "@/features/history/types";
@@ -315,8 +315,7 @@ export default function PracticePage({ examId }: Props) {
   // Đóng hộp thoại chọn chế độ: bỏ đề vừa mở và quay lại trang đã bấm (không có trang trước trong ứng dụng thì về trang chủ)
   const cancelChoosing = () => {
     quiz.closeExam();
-    const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
-    if (canGoBack) navigate(-1);
+    if (canGoBack()) navigate(-1);
     else navigate("/", { replace: true });
   };
 

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Crown, Eye, Loader2, RotateCcw, Target } from "lucide-react";
 import type { TopicSummary } from "@/features/history/types";
 import { useAuth } from "@/features/auth/AuthContext";

@@ -56,7 +56,7 @@ export function ProHero({ plan, pro, daysLeft, expiresAt }: Props) {
         <div className="pro-rise relative mx-auto hidden w-full max-w-xs [animation-delay:150ms] expanded:block">
           <div aria-hidden className="pro-glow absolute inset-6 rounded-full bg-[#ffc61f]/40 blur-2xl" />
           <div className="pro-float relative">
-            <img src={logos.mark} onError={logoFallback("mark")} alt="" className="relative mx-auto w-52 drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]" draggable={false} />
+            <img src={logos.mark} onError={logoFallback("mark")} alt="" className="relative mx-auto aspect-[528/400] w-52 drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]" draggable={false} />
             <Crown size={70} strokeWidth={1.6} className="absolute -top-8 left-1/2 -translate-x-1/2 -rotate-6 fill-[#ffc61f] text-[#ffe58a] drop-shadow-[0_6px_14px_rgba(255,198,31,0.6)]" />
           </div>
           <div className="absolute -right-2 bottom-12 rotate-[5deg] rounded-xl bg-[#ff4d4d] px-3 py-1.5 text-sm font-extrabold text-white shadow-xl">{plan.months} tháng</div>

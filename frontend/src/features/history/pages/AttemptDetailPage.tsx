@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, FileSearch, RotateCcw } from "lucide-react";
 import { historyApi } from "@/features/history/history.api";
 import { QuestionResultGrid } from "@/features/history/components/QuestionResultGrid";

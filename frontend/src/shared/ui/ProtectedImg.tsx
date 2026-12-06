@@ -8,7 +8,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
  * Chuột phải vẫn dùng bình thường (chặn chỉ gây khó chịu, không ngăn được ai). `loading="lazy"` vẫn có nghĩa: chỉ tải khi ảnh sắp vào màn hình.
  * shortcut: người rành kỹ thuật vẫn lấy được ảnh qua tab Network khi đang đăng nhập; chặn hẳn là bất khả thi với ảnh đã hiển thị.
  */
-export const ProtectedImg = forwardRef<HTMLImageElement, ImgHTMLAttributes<HTMLImageElement>>(function ProtectedImg(
+export const ProtectedImg = forwardRef<HTMLImageElement, Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & { src?: string }>(function ProtectedImg(
   { src, loading, style, className, onLoad, onError, ...rest },
   ref,
 ) {

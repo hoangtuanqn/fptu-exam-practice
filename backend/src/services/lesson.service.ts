@@ -27,6 +27,16 @@ async function open(id: string, user: unknown) {
   return lesson;
 }
 
+/** Guests read published free-chapter lessons only. Anything else, unknown ids included, asks them to sign in. */
+async function openAsGuest(id: string) {
+  const lesson = await lessonRepository.byId(id);
+  if (!lesson || !canOpenLesson(lesson, undefined, false)) throw AppError.unauthorized();
+  return lesson;
+}
+
+/** Guest pictures are public and end up in cached and indexed HTML: one stable link, valid for at least a year. */
+const guestPictureExpiry = () => Date.UTC(new Date().getUTCFullYear() + 2, 0, 1);
+
 /** A question is marked only while the lesson and the bank both trust its answer. */
 const gradable = (q: Lesson["questions"][number]) => q.graded && q.bankQuestion.status === "OK" && !!q.bankQuestion.answer;
 
@@ -39,9 +49,12 @@ export const lessonService = {
   /** Landing page: subjects that have lessons, and the viewer's running passes. */
   async subjects(user: unknown) {
     const subjects = await lessonRepository.subjects(isAdmin(user));
+    const id = (user as { id?: string } | undefined)?.id;
+    const passes = id ? await lessonRepository.runningPasses(id, subjects.map((s) => s.code), new Date()) : [];
+    const ends = new Map(passes.map((p) => [p.subjectCode.toUpperCase(), p.expiresAt]));
     return {
       ...LESSON_PASS,
-      subjects: await Promise.all(subjects.map(async (s) => ({ ...s, expiresAt: await activePass(user, s.code) }))),
+      subjects: subjects.map((s) => ({ ...s, expiresAt: ends.get(s.code.toUpperCase()) ?? null })),
     };
   },
 
@@ -65,7 +78,8 @@ export const lessonService = {
   /** Public outline of a subject: chapters, lessons and which ones this viewer cannot open. */
   async outline(codeRaw: string, user: unknown) {
     const code = codeRaw.toUpperCase();
-    const [lessons, titles, expiresAt, forSale] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code), activePass(user, code), lessonRepository.hasPublished(code)]);
+    const [lessons, titles, expiresAt] = await Promise.all([lessonRepository.ofSubject(code, isAdmin(user)), lessonRepository.chapterTitles(code), activePass(user, code)]);
+    const forSale = lessons.some((l) => l.published); // the list already holds every published lesson
     const titleOf = new Map(titles.map((t) => [t.number, t.title]));
     const numbers = [...new Set(lessons.map((l) => l.chapter))].sort((a, b) => (a || Infinity) - (b || Infinity));
     return {
@@ -81,10 +95,10 @@ export const lessonService = {
     };
   },
 
-  /** The reading part of a lesson. Picture links are signed and short-lived. */
+  /** The reading part of a lesson. Picture links are signed; short-lived for members. */
   async read(id: string, user: unknown) {
-    const lesson = await open(id, user);
-    const exp = Date.now() + FLASHCARD_URL_TTL_MS;
+    const lesson = user ? await open(id, user) : await openAsGuest(id);
+    const exp = user ? Date.now() + FLASHCARD_URL_TTL_MS : guestPictureExpiry();
     return {
       id: lesson.id,
       subject: lesson.subjectCode,

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Gift } from "lucide-react";
 import { useSignupGift } from "../useSignupGift";
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/shared/router";
 import { CircleCheck, CircleX, Loader2 } from "lucide-react";
 import { authApi } from "@/features/auth/auth.api";
 import { useAuth } from "@/features/auth/AuthContext";

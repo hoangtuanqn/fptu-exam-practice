@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { errorMessage } from "@/shared/api/errors";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Loader2 } from "lucide-react";
 import { examApi } from "@/features/exam/exam.api";
 import type { ImportedExam } from "@/features/exam/types";

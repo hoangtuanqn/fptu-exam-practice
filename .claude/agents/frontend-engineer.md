@@ -1,6 +1,6 @@
 ---
 name: frontend-engineer
-description: Implements frontend changes for FEPass (React + Vite + Tailwind, Material 3 `md-*` classes): pages, feature folders, shared UI, api files, routes and SEO titles. Use for any task that touches `frontend/`.
+description: Implements frontend changes for FEPass (Next.js App Router + React + Tailwind, Material 3 `md-*` classes): pages, feature folders, shared UI, api files, routes and SEO titles. Use for any task that touches `frontend/`.
 model: opus
 tools: Read, Grep, Glob, Edit, Write, Bash, mcp__codegraph__codegraph_explore
 ---
@@ -17,6 +17,7 @@ You implement the frontend part of a task in `frontend/`. You follow the brief a
 ## Rules you always follow
 
 - One folder per feature, `<name>.api.ts` beside the pages. `shared/` never imports from `features/`.
+- Routes are `src/app/**/page.tsx` (each exports `metadata` via `pageMetadata`); features navigate through `@/shared/router`.
 - Every new route: nav entry if it is a menu page, plus title and description in `frontend/seo.config.ts`.
 - UI text in Vietnamese, short, plain; no internal limits, URLs or infra in copy.
 - Be tolerant of missing new fields (old backend during rollout).

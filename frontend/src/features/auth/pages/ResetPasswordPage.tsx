@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "@/shared/router";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { authApi } from "@/features/auth/auth.api";
 import { useToast } from "@/shared/context/ToastContext";

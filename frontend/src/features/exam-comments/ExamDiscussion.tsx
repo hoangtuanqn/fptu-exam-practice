@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Loader2, MessagesSquare } from "lucide-react";
 import { VerifyEmailNotice } from "@/features/verify-email/VerifyEmailNotice";
 import { Button, buttonClass } from "@/shared/ui/Button";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Snowflake } from "lucide-react";
 import { useSeason } from "@/shared/season/SeasonContext";
 import { XmasTree } from "@/shared/season/XmasArt";
@@ -11,6 +11,7 @@ import { Logo } from "@/shared/brand/Logo";
 const linkClass = "md-motion hover:text-primary hover:underline";
 const PRODUCT_LINKS = [
   { to: "/kho-de", label: "Kho đề" },
+  { to: "/kho-de#danh-sach-mon", label: "Tất cả môn" },
   { to: "/features", label: "Tính năng" },
   { to: "/learn", label: "Bí Kíp FE" },
   { to: "/pro", label: "Gói Pro" },
@@ -22,11 +23,17 @@ const LEGAL_LINKS = [
   { to: "/thanh-toan-hoan-tien", label: "Hoàn tiền" },
 ];
 
-function Column({ title, children }: { title: string; children: React.ReactNode }) {
+function Column({ title, children, nav }: { title: string; children: React.ReactNode; nav?: boolean }) {
   return (
     <div>
-      <h2 className="md-label-large text-on-surface">{title}</h2>
-      <div className="md-body-medium mt-3 flex flex-col gap-2 text-on-surface-variant">{children}</div>
+      <p className="md-label-large text-on-surface">{title}</p>
+      {nav ? (
+        <nav aria-label={title} className="md-body-medium mt-3 flex flex-col gap-2 text-on-surface-variant">
+          {children}
+        </nav>
+      ) : (
+        <div className="md-body-medium mt-3 flex flex-col gap-2 text-on-surface-variant">{children}</div>
+      )}
     </div>
   );
 }
@@ -51,7 +58,7 @@ export function Footer() {
           <a
             href={brand.facebookUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="me noreferrer"
             className="md-state md-motion md-label-large mt-4 inline-flex h-10 items-center gap-2 rounded-full border border-outline px-4 text-primary"
           >
             <FacebookIcon size={14} />
@@ -59,7 +66,7 @@ export function Footer() {
           </a>
         </div>
 
-        <Column title="Sản phẩm">
+        <Column title="Sản phẩm" nav>
           {PRODUCT_LINKS.map((l) => (
             <Link key={l.to} to={l.to} className={linkClass}>
               {l.label}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import {
   Award,
   BookOpen,
@@ -23,6 +23,7 @@ import { XmasGarland } from "@/shared/season/XmasArt";
 // Nút "Hướng dẫn": chưa từng mở thì có chấm nhấp nháy gợi ý bấm vào (mở một lần là thôi)
 const HELP_SEEN_KEY = "practice_help_seen";
 const helpSeen = () => {
+  if (typeof window === "undefined") return true; // server render: không có localStorage
   try {
     return localStorage.getItem(HELP_SEEN_KEY) === "1";
   } catch {

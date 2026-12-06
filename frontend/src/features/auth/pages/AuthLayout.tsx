@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check } from "lucide-react";
 import { Logo } from "@/shared/brand/Logo";
 import { Footer } from "@/shared/layout/Footer";

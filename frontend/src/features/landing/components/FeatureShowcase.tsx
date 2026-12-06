@@ -10,10 +10,11 @@ import { FEATURE_GROUPS } from "../featureGroups";
 // `standalone`: dùng ở trang /features riêng (không có đệm trên/dưới của khối trang chủ).
 export function FeatureShowcase({ standalone = false }: { standalone?: boolean }) {
   const prices = usePlanPrices();
+  const GroupTitle = standalone ? "h2" : "h3"; // không nhảy cấp tiêu đề
   return (
     <section id="tinh-nang" className={`bg-surface px-5 ${standalone ? "py-10" : "py-12 sm:py-16"}`}>
       <div className="mx-auto max-w-5xl">
-        <SectionTitle eyebrow="Tính năng chính" title="Mọi thứ bạn cần để ôn thi FE, trong một nơi" />
+        <SectionTitle as={standalone ? "h1" : "h2"} eyebrow="Tính năng chính" title="Mọi thứ bạn cần để ôn thi FE, trong một nơi" />
 
         <div className="mt-8 grid items-start gap-4 sm:mt-10 md:grid-cols-2">
           {FEATURE_GROUPS.map((g) => (
@@ -22,7 +23,7 @@ export function FeatureShowcase({ standalone = false }: { standalone?: boolean }
                 <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${GOLD_GLOSS}`}>
                   <g.icon size={19} strokeWidth={2.3} />
                 </span>
-                <h3 className="md-title-medium flex-1">{g.title}</h3>
+                <GroupTitle className="md-title-medium flex-1">{g.title}</GroupTitle>
                 <span className="md-label-small rounded-full bg-white/15 px-2.5 py-1 text-[#ffe58a]">{g.tag}</span>
               </header>
               <ul className="divide-y divide-outline-variant">

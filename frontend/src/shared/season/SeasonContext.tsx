@@ -14,12 +14,17 @@ interface SeasonApi {
 // Mặc định khi nằm ngoài provider: giao diện thường
 const SeasonContext = createContext<SeasonApi>({ xmas: false, decor: false, setDecor: () => {}, showDecor: false });
 
-const FORCE = import.meta.env.VITE_SEASON as string | undefined;
+const FORCE = process.env.NEXT_PUBLIC_SEASON;
 
 export function SeasonProvider({ children }: { children: ReactNode }) {
   // Dùng cờ đã lưu lần trước làm giá trị đầu: không nháy; lỗi mạng giữ nguyên; chưa có gì lưu = tắt
-  const [flag, setFlag] = useState(readCachedFlag);
-  const [decor, setDecorState] = useState(readDecor);
+  // Lần vẽ đầu giống server (tắt cờ, bật trang trí), giá trị đã lưu đọc trong layout effect trước khi trình duyệt vẽ
+  const [flag, setFlag] = useState(false);
+  const [decor, setDecorState] = useState(true);
+  useLayoutEffect(() => {
+    setFlag(readCachedFlag());
+    setDecorState(readDecor());
+  }, []);
   const xmas = isXmas(flag, new Date(), FORCE);
 
   // Gắn lên <html> như ThemeContext gắn data-theme; layout effect để có trước lần vẽ đầu
@@ -64,7 +69,11 @@ const SeasonDecor = lazy(() => import("./SeasonDecor"));
 
 // Gắn một lần ở App: chỉ tải code tuyết khi đang mùa và người dùng chưa tắt
 export function SeasonLayer() {
-  if (!useSeason().showDecor) return null;
+  const { showDecor } = useSeason();
+  // SeasonDecor đọc document/navigator lúc vẽ: chỉ vẽ sau khi đã chạy ở trình duyệt
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || !showDecor) return null;
   return (
     <Suspense fallback={null}>
       <SeasonDecor />

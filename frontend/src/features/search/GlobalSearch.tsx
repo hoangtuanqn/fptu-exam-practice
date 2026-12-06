@@ -6,10 +6,11 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/shared/router";
 import { Search } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useApi } from "@/shared/hooks/useApi";
@@ -28,7 +29,9 @@ const SearchContext = createContext<{ open: () => void } | null>(null);
 const MIN_CHARS = 2; // ít hơn thì chưa gọi máy chủ
 const PER_GROUP = 5; // số mục tối đa mỗi nhóm máy chủ trả về (backend search.service)
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform);
-const KEY = MAC ? "⌘K" : "Ctrl K";
+const noSubscribe = () => () => {};
+// Server không biết máy người dùng: lần vẽ đầu luôn là "Ctrl K" để không lệch khi hydrate
+const useKeyLabel = () => useSyncExternalStore(noSubscribe, () => (MAC ? "⌘K" : "Ctrl K"), () => "Ctrl K");
 
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -56,18 +59,19 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 // Ô nhỏ đặt trên header, trông như ô nhập nhưng bấm vào là mở popup. Điện thoại header chật nên chỉ còn biểu tượng.
 export function SearchTrigger() {
   const open = useContext(SearchContext)?.open;
+  const key = useKeyLabel();
   return (
     <>
       <button
         type="button"
         onClick={open}
-        aria-label={`Tìm kiếm (${KEY})`}
+        aria-label={`Tìm kiếm (${key})`}
         className="site-search-field md-motion"
       >
         <Search size={18} aria-hidden className="shrink-0" />
         <span className="flex-1 truncate text-left">Tìm kiếm…</span>
         <span className="hidden 2xl:block">
-          <Kbd>{KEY}</Kbd>
+          <Kbd>{key}</Kbd>
         </span>
       </button>
       {/* Dưới 1280px header chật: chỉ còn biểu tượng */}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Check, ChevronRight, Copy, Puzzle, RefreshCw } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Modal, ModalTitle } from "@/shared/ui/Modal";
@@ -50,8 +50,8 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
 // Thanh nhỏ nằm trước mắt người dùng ở đầu trang chủ; bấm vào mở hộp hướng dẫn cài tiện ích Chrome
 // Tiện ích đã cài thì content script của nó đặt data-fepass-ext lên thẻ <html> (có thể xuất hiện sau khi trang vẽ xong nên có theo dõi)
 function useExtensionVersion() {
-  const [installed, setInstalled] = useState(() => document.documentElement.dataset.fepassExt ?? "");
-  useEffect(() => {
+  const [installed, setInstalled] = useState("");
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const check = () => setInstalled(root.dataset.fepassExt ?? "");
     check();

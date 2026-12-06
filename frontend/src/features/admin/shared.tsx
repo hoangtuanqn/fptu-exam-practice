@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Badge } from "@/shared/ui/Badge";
 import { formatDateTime } from "@/shared/utils/formatters";
 

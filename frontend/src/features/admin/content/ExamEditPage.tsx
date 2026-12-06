@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowLeft, BookOpen, Check, ClipboardPaste, Loader2, Save, Search, X } from "lucide-react";
 import { adminApi, type ExamQuestionAdmin, type QuestionChange } from "@/features/admin/api/admin.api";
 import { errorMessage } from "@/shared/api/errors";

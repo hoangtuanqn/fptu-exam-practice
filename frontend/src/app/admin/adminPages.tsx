@@ -1,0 +1,42 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { PageSkeleton } from "@/shared/ui/Skeleton";
+
+// Trang quản trị chỉ vẽ ở trình duyệt; "ssr: false" phải khai báo trong module client
+const loading = () => <PageSkeleton />;
+export const DashboardPage = dynamic(() => import("@/features/admin/overview/DashboardPage"), { ssr: false, loading });
+export const AdminCourseraPage = dynamic(() => import("@/features/coursera/AdminCourseraPage"), { ssr: false, loading });
+export const UsersPage = dynamic(() => import("@/features/admin/users/UsersPage"), { ssr: false, loading });
+export const UserDetailPage = dynamic(() => import("@/features/admin/users/UserDetailPage"), { ssr: false, loading });
+export const PurchasesPage = dynamic(() => import("@/features/admin/users/PurchasesPage"), { ssr: false, loading });
+export const OnlinePage = dynamic(() => import("@/features/admin/users/OnlinePage"), { ssr: false, loading });
+export const ReferralsPage = dynamic(() => import("@/features/admin/users/ReferralsPage"), { ssr: false, loading });
+export const AccountSettingsPage = dynamic(() => import("@/features/admin/users/AccountSettingsPage"), { ssr: false, loading });
+export const LinkRewardSettingsPage = dynamic(() => import("@/features/admin/content/LinkRewardSettingsPage"), { ssr: false, loading });
+export const NoticesPage = dynamic(() => import("@/features/admin/notices/NoticesPage"), { ssr: false, loading });
+export const SystemNoticePage = dynamic(() => import("@/features/admin/notices/SystemNoticePage"), { ssr: false, loading });
+export const SubjectsManagerPage = dynamic(() => import("@/features/admin/content/SubjectsManagerPage"), { ssr: false, loading });
+export const PromoSettingsPage = dynamic(() => import("@/features/admin/users/PromoSettingsPage"), { ssr: false, loading });
+export const MarketingPage = dynamic(() => import("@/features/admin/marketing/MarketingPage"), { ssr: false, loading });
+export const SeasonPage = dynamic(() => import("@/features/admin/marketing/SeasonPage"), { ssr: false, loading });
+export const WalletHistoryPage = dynamic(() => import("@/features/admin/users/WalletHistoryPage"), { ssr: false, loading });
+export const CrawlJobsPage = dynamic(() => import("@/features/admin/users/CrawlJobsPage"), { ssr: false, loading });
+export const AttemptsPage = dynamic(() => import("@/features/admin/users/AttemptsPage"), { ssr: false, loading });
+export const AdminBadgesPage = dynamic(() => import("@/features/admin/badges/AdminBadgesPage"), { ssr: false, loading });
+export const DepositsPage = dynamic(() => import("@/features/admin/finance/DepositsPage"), { ssr: false, loading });
+export const BankTransactionsPage = dynamic(() => import("@/features/admin/finance/BankTransactionsPage"), { ssr: false, loading });
+export const GiftCodesPage = dynamic(() => import("@/features/admin/finance/GiftCodesPage"), { ssr: false, loading });
+export const SepayPage = dynamic(() => import("@/features/admin/finance/SepayPage"), { ssr: false, loading });
+export const ExamsPage = dynamic(() => import("@/features/admin/content/ExamsPage"), { ssr: false, loading });
+export const ExamEditPage = dynamic(() => import("@/features/admin/content/ExamEditPage"), { ssr: false, loading });
+export const ExamUploadPage = dynamic(() => import("@/features/admin/exam-upload/ExamUploadPage"), { ssr: false, loading });
+export const ExamGapsPage = dynamic(() => import("@/features/admin/exam-upload/ExamGapsPage"), { ssr: false, loading });
+export const ReportsPage = dynamic(() => import("@/features/admin/content/ReportsPage"), { ssr: false, loading });
+export const FeedbackPage = dynamic(() => import("@/features/admin/content/FeedbackPage"), { ssr: false, loading });
+export const AdminContributionsPage = dynamic(() => import("@/features/exam-contribution/AdminContributionsPage"), { ssr: false, loading });
+export const AdminExamCommentsPage = dynamic(() => import("@/features/exam-comments/AdminExamCommentsPage"), { ssr: false, loading });
+export const AiPage = dynamic(() => import("@/features/admin/content/AiPage"), { ssr: false, loading });
+export const ChatbotPage = dynamic(() => import("@/features/admin/content/ChatbotPage"), { ssr: false, loading });
+export const FunnelPage = dynamic(() => import("@/features/admin/insights/FunnelPage"), { ssr: false, loading });
+export const QualityPage = dynamic(() => import("@/features/admin/insights/QualityPage"), { ssr: false, loading });

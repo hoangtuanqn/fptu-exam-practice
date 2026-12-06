@@ -61,7 +61,13 @@ export const examRepository = {
   findDetail: (id: string) =>
     prisma.exam.findUnique({
       where: { id },
-      include: {
+      // chỉ các cột trả ra: bỏ aiReport, description (TEXT) khỏi đường mở đề
+      select: {
+        id: true,
+        title: true,
+        kind: true,
+        totalQuestions: true,
+        answerSource: true,
         questions: { orderBy: { number: "asc" }, select: { number: true, imagePath: true, answer: true, isReference: true, topic: true } },
         attachments: { orderBy: { id: "asc" }, select: { id: true, name: true, filePath: true, mime: true, sizeBytes: true } },
       },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "@/shared/router";
 import { CircleCheck, CircleX, Loader2, MailX } from "lucide-react";
 import { errorMessage } from "@/shared/api/errors";
 import { Footer } from "@/shared/layout/Footer";

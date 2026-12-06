@@ -26,6 +26,7 @@ r
 - Data loading: `useApi` + `QueryBoundary` (not hand-written loading/error branches). URL state: `useUrlState`. Search inputs: `useDebounce`.
 - Subject choice: `features/subject` (`SubjectPicker`, `AllSubjectsPicker`, `SubjectCard`). Do not build another picker.
 - Styling: Material 3 tokens/classes (`md-*`, `text-on-surface`, `bg-surface-container-*`), shared `Card`, `CardHeader`, `PageHeader`, `Button`/`buttonClass`, `Badge`, `Segmented`, `Empty`. Avoid ad-hoc colours.
+- Routes live in `src/app` (`page.tsx`, metadata from `pageMetadata`; private pages load with `ssr: false`, see `privatePages.tsx` / `adminPages.tsx`). Navigate with `@/shared/router`.
 - Every new route needs: an entry in `ACCOUNT_NAV`/`ADMIN_NAV` if it is a menu page, and a title + description in `frontend/seo.config.ts` (otherwise the tab shows "Khong tim thay trang"). `npm run build` runs `frontend/scripts/check-seo.mjs` and fails when a route has no entry.
 
 ## UI principles

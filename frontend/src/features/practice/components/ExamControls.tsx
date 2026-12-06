@@ -1,6 +1,6 @@
 // Màn làm đề không có thanh đầu trang (dành chỗ cho đề): nút thoát và cụm nộp bài, đồng hồ, tài liệu đặt cạnh câu hỏi.
 // Điện thoại và máy tính bảng cầm dọc: cùng hàng với nút "Câu 5/40". Máy tính: hàng đầu khung câu hỏi. Điện thoại ngang: cột bên phải.
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Award, BookOpen, RotateCcw, Send, X } from "lucide-react";
 import type { Mode } from "@/features/practice/types.ts";
 import { getModeConfig } from "@/features/practice/config/modes";

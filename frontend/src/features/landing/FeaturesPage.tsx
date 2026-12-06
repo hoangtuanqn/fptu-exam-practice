@@ -1,3 +1,5 @@
+"use client";
+
 import { Footer } from "@/shared/layout/Footer";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { FeatureShowcase } from "./components/FeatureShowcase";

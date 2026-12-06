@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "@/shared/router";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ArrowLeft, Crown, FileSearch, Loader2, Lock, Unlock } from "lucide-react";
 import { examApi } from "@/features/exam/exam.api";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Crown } from "lucide-react";
 import { buttonClass } from "@/shared/ui/Button";
 

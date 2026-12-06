@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/shared/router";
 import { Trash2 } from "lucide-react";
 import { adminApi, type ExamAdminDetail } from "@/features/admin/api/admin.api";
 import { errorMessage } from "@/shared/api/errors";

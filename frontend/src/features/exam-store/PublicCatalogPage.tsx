@@ -1,5 +1,7 @@
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { Link } from "@/shared/router";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useSignupGift } from "@/features/landing/useSignupGift";
@@ -12,19 +14,19 @@ import { Card } from "@/shared/ui/Card";
 import { GOLD_BUTTON } from "@/shared/ui/gold";
 import { formatCredit } from "@/shared/utils/formatters";
 import { trackPrompt } from "@/shared/utils/trackPrompt";
-import { catalogApi } from "./catalog.api";
+import { catalogApi, type CatalogPage, type CatalogSubject, type LibraryOverview } from "./catalog.api";
 import { CatalogOverview } from "./CatalogOverview";
 import { PublicExamList } from "./PublicExamList";
 import { SubjectBrowser } from "./SubjectBrowser";
 
 // Kho đề công khai (/kho-de): khách xem toàn bộ môn và đề trước khi đăng ký. Con số là số thật đếm từ danh mục, không phóng đại.
 // Chưa chọn môn: tiêu đề, số liệu, ô tìm và lưới mọi môn. Đã chọn môn (?subject=PRO192): danh sách đề của môn đó.
-export default function PublicCatalogPage() {
+export default function PublicCatalogPage({ initial, index }: { initial: { subjects: CatalogSubject[]; overview: LibraryOverview; exams?: CatalogPage }; index?: ReactNode }) {
   const { user } = useAuth();
   const [url, setUrl] = useUrlState({ subject: "" });
   const code = url.subject.toUpperCase();
-  const subjects = useApi(() => catalogApi.subjects(), []);
-  const overview = useApi(() => catalogApi.overview(), []).data;
+  const subjects = useApi(() => catalogApi.subjects(), [], initial.subjects);
+  const overview = useApi(() => catalogApi.overview(), [], initial.overview).data;
   useEffect(() => trackPrompt("library-page", "shown"), []);
   const gift = useSignupGift();
 
@@ -57,7 +59,7 @@ export default function PublicCatalogPage() {
                 </h1>
                 <p className="md-body-large mx-auto mt-3 max-w-xl text-on-surface-variant">Chọn môn (lọc theo Kỳ 0 đến Kỳ 9) để xem danh sách đề, số credit mở mỗi đề ghi ngay trên nút. Mở đề ra luyện với đáp án, giải thích từng câu và chấm điểm thang 10.</p>
                 {!user && (
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <div data-guest-only className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     <Link to="/register" className={`md-label-large inline-flex h-11 items-center justify-center rounded-full px-6 transition hover:brightness-105 ${GOLD_BUTTON}`}>
                       Đăng ký miễn phí
                     </Link>
@@ -75,12 +77,17 @@ export default function PublicCatalogPage() {
             user ? (
               <SubjectBrowser />
             ) : (
-              <Card>
-                <PublicExamList code={code} />
-              </Card>
+              <div data-guest-only>
+                <Card>
+                  <PublicExamList code={code} initial={initial.exams?.subject.code === code ? initial.exams : undefined} />
+                </Card>
+              </div>
             )
           ) : (
-            <CatalogOverview subjects={subjects} overview={overview} onPick={(c) => setUrl({ subject: c })} />
+            <>
+              <CatalogOverview subjects={subjects} overview={overview} onPick={(c) => setUrl({ subject: c })} />
+              {index}
+            </>
           )}
         </div>
       </main>

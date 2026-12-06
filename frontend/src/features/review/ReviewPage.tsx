@@ -1,6 +1,6 @@
 import { openImageHandler } from "@/shared/api/protectedImage";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { BookCheck, Crown, Flame, Lightbulb, NotebookPen, PenLine, Play, Trash2 } from "lucide-react";
 import { errorMessage } from "@/shared/api/errors";
 import { useToast } from "@/shared/context/ToastContext";

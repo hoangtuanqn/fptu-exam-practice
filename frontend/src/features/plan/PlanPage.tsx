@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "@/shared/router";
 import { Crown } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { examApi } from "@/features/exam/exam.api";
@@ -11,7 +13,7 @@ import { SiteHeader } from "@/shared/layout/SiteHeader";
 import { ErrorBox, Loading } from "@/shared/ui/Feedback";
 import { addMonths, isPro, proDaysLeft } from "@/shared/utils/pro";
 import { ActivateTicketDialog } from "./ActivateTicketDialog";
-import { planApi, type ProTicket } from "./plan.api";
+import { planApi, type PlanInfo, type ProTicket } from "./plan.api";
 import { ProBenefits } from "./pro/ProBenefits";
 import { ProFaq } from "./pro/ProFaq";
 import { ProFinalCta } from "./pro/ProFinalCta";
@@ -27,12 +29,12 @@ import { activePromo, resetPlanInfo, usePlanInfo, withPromo } from "./semesterPr
 
 // Trang bán gói Pro (công khai). Bố cục: tiêu đề -> hai gói cạnh nhau -> quyền lợi -> so với VIP -> 3 bước -> hỏi đáp.
 // Một hành động chính (mua Pro), gói Nước rút là lựa chọn ngắn hạn; thanh mua nổi hiện khi hai gói đã cuộn khỏi màn hình.
-export default function PlanPage() {
+export default function PlanPage({ initialPlan, initialPrice }: { initialPlan: PlanInfo; initialPrice?: { price: number } }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const info = usePlanInfo();
-  const fetchPrice = useApi(() => examApi.price(), []).data?.price ?? 0;
+  const info = usePlanInfo(true, initialPlan);
+  const fetchPrice = useApi(() => examApi.price(), [], initialPrice).data?.price ?? 0;
   const [open, setOpen] = useState<false | "pro" | "sprint">(false);
   const [openLater, setOpenLater] = useState(false); // mở hộp mua ở chế độ "giữ vé, dùng sau"
   const tickets = useApi(() => (user ? planApi.tickets() : Promise.resolve([] as ProTicket[])), [user?.id]);
@@ -102,13 +104,16 @@ export default function PlanPage() {
               </div>
             )}
             <ProTickets tickets={tickets.data ?? []} onActivate={setActivating} />
-            <div ref={plansRef}>
+            {/* Người có token: giấu giá và nút của khách đến khi kiểm tra xong phiên (HTML cho bot vẫn đủ) */}
+            <div ref={plansRef} data-guest-only={!user || undefined}>
               <ProPlans plan={plan} promo={promo} label={label} newExpiry={addMonths(startsAt, plan.months)} onBuy={cta} />
             </div>
             <ProBenefits plan={plan} fetchPrice={fetchPrice} />
             <ProSteps plan={plan} />
             <ProFaq />
-            <ProFinalCta plan={plan} label={label} onBuy={() => cta()} />
+            <div data-guest-only={!user || undefined}>
+              <ProFinalCta plan={plan} label={label} onBuy={() => cta()} />
+            </div>
           </>
         )}
       </main>
@@ -119,7 +124,7 @@ export default function PlanPage() {
       </div>
 
       {plan && !plansVisible && (
-        <div className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 px-3 pb-3 expanded:bottom-5 expanded:left-1/2 expanded:right-auto expanded:w-[32rem] expanded:-translate-x-1/2 expanded:px-0 expanded:pb-0">
+        <div data-guest-only={!user || undefined} className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 px-3 pb-3 expanded:bottom-5 expanded:left-1/2 expanded:right-auto expanded:w-[32rem] expanded:-translate-x-1/2 expanded:px-0 expanded:pb-0">
           <div className="pro-rise flex items-center gap-3 rounded-full border border-[#ffc61f]/40 bg-[#1d1500]/95 py-2 pl-5 pr-2 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.6)] backdrop-blur">
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-xs text-[#fff6dc]/70">

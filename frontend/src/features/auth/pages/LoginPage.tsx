@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Loader2 } from "lucide-react";
 import { authApi } from "@/features/auth/auth.api";
 import { Button } from "@/shared/ui/Button";

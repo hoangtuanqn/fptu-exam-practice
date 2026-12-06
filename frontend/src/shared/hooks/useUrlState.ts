@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "@/shared/router";
 
 // Giữ trạng thái của trang (số trang, bộ lọc, từ khoá...) trên URL (?page=2&status=PAID) thay vì state cục bộ:
 // tải lại trang vẫn giữ nguyên, sao chép liên kết gửi người khác cũng mở đúng chỗ, nút Back hoạt động đúng.

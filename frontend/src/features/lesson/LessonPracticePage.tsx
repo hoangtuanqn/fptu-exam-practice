@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/shared/router";
 import { ArrowRight, FileText } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { HelpDialog } from "@/features/practice/components/dialogs/HelpDialog";

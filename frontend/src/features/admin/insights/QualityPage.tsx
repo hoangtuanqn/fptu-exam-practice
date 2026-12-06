@@ -1,6 +1,6 @@
 import { openImageHandler } from "@/shared/api/protectedImage";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { AlertTriangle, ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import { useApi } from "@/shared/hooks/useApi";
 import { useUrlState } from "@/shared/hooks/useUrlState";

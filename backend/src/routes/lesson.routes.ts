@@ -12,7 +12,7 @@ import { lessonService } from "../services/lesson.service";
 import { isValidExamFileSignature } from "../utils/exam-path";
 import { figureKey } from "../utils/lesson";
 
-// "Bí Kíp FE": danh sách bài công khai; đọc bài và luyện câu phải đăng nhập (quyền mua theo môn kiểm ở service)
+// "Bí Kíp FE": danh sách bài và bài chương học thử công khai; bài khác, luyện câu và đáp án phải đăng nhập (quyền mua theo môn kiểm ở service)
 const lessonRouter = Router();
 
 const PICTURE_HEADERS = { "Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" };
@@ -53,7 +53,7 @@ lessonRouter.get("/subjects/:code", identify, validate(subjectCodeParam, "params
   const { code } = getValidated<SubjectCodeParam>(res, "params");
   res.json(new ResponseClient({ data: await lessonService.outline(code, req.user) }));
 });
-lessonRouter.get("/:id", authenticate, validate(lessonParam, "params"), async (req, res) => {
+lessonRouter.get("/:id", identify, validate(lessonParam, "params"), async (req, res) => {
   const { id } = getValidated<LessonParam>(res, "params");
   res.json(new ResponseClient({ data: await lessonService.read(id, req.user) }));
 });

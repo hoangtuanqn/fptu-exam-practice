@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { AlertTriangle, ArrowRight, ChevronDown } from "lucide-react";
 import { Badge } from "@/shared/ui/Badge";
 import { confidenceOf } from "@/features/frequent/confidence";

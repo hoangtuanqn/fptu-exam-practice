@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { ArrowRight, Check, Flame } from "lucide-react";
 import { useToast } from "@/shared/context/ToastContext";
 import { errorMessage } from "@/shared/api/errors";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/shared/router";
 import { Check, Circle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { examLibraryApi } from "@/features/exam-store/exam-library.api";
@@ -31,7 +31,7 @@ const write = (store: Storage, key: string) => {
 export function FirstRunChecklist() {
   const { user } = useAuth();
   const { flags } = useUpsell();
-  const [dismissed, setDismissed] = useState(() => read(localStorage, DISMISS_KEY));
+  const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && read(localStorage, DISMISS_KEY));
   const eligible = !!user && user.role === "USER" && flags.firstRun && !dismissed;
   const library = useApi(() => (eligible ? examLibraryApi.list(1, 1) : Promise.resolve(null)), [eligible]).data;
   const attempts = useApi(() => (eligible ? historyApi.list(1, 1) : Promise.resolve(null)), [eligible]).data;

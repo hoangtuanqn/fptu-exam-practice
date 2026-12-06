@@ -1,9 +1,10 @@
+import { useContext } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { MyExams } from "@/features/exam-store/MyExams";
 import { ResumeList } from "@/features/practice-session/ResumeList";
 import type { PickFolder } from "@/features/practice/components/FolderInput";
 import type { ImportedExam } from "@/features/exam/types";
-import { LatestExamsStrip, PICK_SECTION_ID } from "./LatestExamsStrip";
+import { LatestExamsSlot, PICK_SECTION_ID } from "./LatestExamsStrip";
 import { PickExamTab } from "./PickExamTab";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 // Thành viên đang làm dở một đề thì thấy "làm tiếp" ngay trên ô chọn môn.
 export function ExamSourcePicker({ onImported, picked }: Props) {
   const { user } = useAuth();
+  const latest = useContext(LatestExamsSlot);
   return (
     <div className={`text-left ${picked ? "" : "mt-4 sm:mt-7"}`}>
       {user && !picked && <ResumeList limit={3} className="mb-5" />}
@@ -23,7 +25,7 @@ export function ExamSourcePicker({ onImported, picked }: Props) {
         <PickExamTab />
       </section>
 
-      <LatestExamsStrip />
+      {latest}
 
       <MyExams onOpen={onImported} />
     </div>

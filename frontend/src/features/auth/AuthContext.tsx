@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi, type AuthResult } from "./auth.api";
 import { impersonation, setUnauthorizedHandler, tokenStore } from "@/shared/api/client";
 import { useToast } from "@/shared/context/ToastContext";
@@ -19,7 +21,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => !!tokenStore.get());
+  const [loading, setLoading] = useState(true); // server không biết token: chỉ kết luận sau khi kiểm tra ở trình duyệt
 
   const signOut = useCallback(() => {
     // Đang đăng nhập thay thành viên: "đăng xuất" nghĩa là quay về tài khoản admin (không thu hồi phiên của admin)
@@ -62,13 +64,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Có token sẵn thì xác thực lại với máy chủ khi mở trang
   useEffect(() => {
-    if (!tokenStore.get()) return;
+    if (!tokenStore.get()) return setLoading(false);
     authApi
       .me()
       .then(setUser)
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, []);
+
+  // Kiểm tra xong (kể cả lỗi mạng) thì bỏ dấu do script ở <head> đặt, để khối data-guest-only hiện theo trạng thái thật.
+  // Layout effect: bỏ cùng lúc với lần vẽ có user, không nháy nội dung của khách.
+  useLayoutEffect(() => {
+    if (!loading) document.documentElement.removeAttribute("data-authed");
+  }, [loading]);
 
   // Công bố trạng thái đăng nhập lên thẻ <html> cho tiện ích Chrome FePass (chỉ "in"/"out" và tên hiển thị, TUYỆT ĐỐI không kèm token).
   // Đang xác thực lại phiên (loading) thì chưa công bố để tiện ích không nhận trạng thái sai.

@@ -22,11 +22,12 @@ export interface LightboxDiscussion {
   focus?: { question: number; comment: string | null } | null; // mở từ thông báo: mở khung thảo luận, cuộn tới bình luận
 }
 
-// Phím thuộc về ô đang gõ hoặc hộp thoại khác (báo cáo, xoá) mở chồng lên trình xem ảnh
+// Phím thuộc về ô đang gõ hoặc hộp thoại mở chồng LÊN TRÊN trình xem ảnh (báo cáo, xoá). Hộp thoại nằm dưới (đã mở trước, vd. tài liệu tham khảo) không giữ phím
 const ownsKeys = (target: EventTarget | null, root: HTMLElement | null) => {
   if (!(target instanceof HTMLElement)) return false;
   const modal = target.closest('[aria-modal="true"]');
-  return (!!modal && modal !== root) || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+  const above = !!modal && modal !== root && (!root || !!(root.compareDocumentPosition(modal) & Node.DOCUMENT_POSITION_FOLLOWING));
+  return above || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 };
 
 // Xem ảnh các trang trong lớp phủ: đếm trang, thu/phóng, xoay, tự chạy, toàn màn hình, tải, mở tab mới, mũi tên và dải ảnh nhỏ bên dưới.
@@ -62,12 +63,14 @@ export function ImageLightbox({ items, index, onIndex, onClose, discussion }: { 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (ownsKeys(e.target, root.current)) return;
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") go(index - 1);
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation(); // chỉ đóng lớp trên cùng: hộp thoại nằm dưới ảnh không được đóng theo
+        onClose();
+      } else if (e.key === "ArrowLeft") go(index - 1);
       else if (e.key === "ArrowRight") go(index + 1);
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true); // pha bắt: chạy trước các hộp thoại lắng nghe ở document
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, go, index]);
 
   // Tự chạy: hết ảnh cuối thì dừng

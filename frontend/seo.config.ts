@@ -1,6 +1,6 @@
 // Tiêu đề và mô tả riêng cho từng trang (SEO + khi chia sẻ link). Dùng chung cho:
-//  - trình duyệt (src/shared/seo/PageMeta.tsx cập nhật khi chuyển trang)
-//  - lúc build (vite.config.ts sinh sẵn file HTML cho các trang công khai, để Facebook/Zalo/bot đọc được mà không cần chạy JS)
+//  - trình duyệt (src/shared/seo/metadata.ts sinh metadata cho từng trang)
+//  - lúc build (Next dựng sẵn HTML cho các trang công khai, để Facebook/Zalo/bot đọc được mà không cần chạy JS)
 // Mỗi trang một mô tả khác nhau, vì bot coi các trang trùng mô tả là một trang.
 
 import subjectList from "./seo.subjects.json";
@@ -31,6 +31,7 @@ export const PUBLIC_PAGES: Record<string, PageSeo> = {
   "/learn": {
     title: "Bí Kíp FE: học thuộc một cách thông minh",
     description: "Bài học soạn theo đề thi FE: đề hỏi gì học cái đó, học xong luyện ngay. Học thử chương 1 miễn phí.",
+    index: true,
   },
   "/pro": {
     title: "Gói Pro trọn kỳ, không giới hạn lượt",
@@ -183,10 +184,23 @@ export function subjectSeo(s: { code: string; name: string }): PageSeo {
   };
 }
 
+// Trang bài học của từng môn: /learn/<mã môn>. Mã không có trong danh sách môn thì giữ mô tả chung, không lên Google.
+const subjectByCode = new Map(SUBJECTS.map((s) => [s.code.toLowerCase(), s]));
+
+export function learnSeo(s: { code: string; name: string }): PageSeo {
+  return {
+    title: `Bí Kíp FE ${s.code}: ${s.name}`,
+    description: `Bài học môn ${s.code} (${s.name}) soạn theo đề thi FE: đề hỏi gì học cái đó, học xong luyện ngay.`,
+    index: true,
+  };
+}
+
 export function seoFor(pathname: string): PageSeo {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const subject = subjectByPath.get(path.toLowerCase());
   if (subject) return subjectSeo(subject);
+  const learn = subjectByCode.get(/^\/learn\/([^/]+)$/.exec(path)?.[1]?.toLowerCase() ?? "");
+  if (learn) return learnSeo(learn);
   return PUBLIC_PAGES[path] ?? PRIVATE_PAGES[path] ?? PATTERN_PAGES.find((p) => p.test.test(path))?.seo ?? NOT_FOUND_SEO;
 }
 

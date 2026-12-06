@@ -14,6 +14,19 @@ const key = (kind: RoomKind, id: RoomId) => `${kind}:${id}`;
 
 const join = (s: Socket, kind: RoomKind, id: RoomId) => s.emit(EVENTS.subscribe, { room: kind, id });
 
+// Nhiều nơi cùng theo dõi một phòng trong một lượt (hai hook lúc mở đề) chỉ gửi một lần vào phòng: gửi sau khi mọi handler đã gắn.
+// Lúc đó mất kết nối thì thôi ("connect" sẽ vào lại); đã bỏ theo dõi hết thì không vào nữa.
+const joining = new Set<string>();
+function joinSoon(s: Socket, k: string) {
+  if (joining.has(k)) return;
+  joining.add(k);
+  queueMicrotask(() => {
+    joining.delete(k);
+    const room = rooms.get(k);
+    if (room && s.connected) join(s, room.kind, room.id);
+  });
+}
+
 function getSocket(): Socket {
   if (socket) return socket;
   socket = io(API_ORIGIN || undefined, {
@@ -61,13 +74,10 @@ export function subscribeRoom<T>(kind: RoomKind, id: RoomId, event: string, hand
   const s = getSocket();
   const k = key(kind, id);
   const entry = rooms.get(k);
-  if (entry) {
-    entry.count++;
-    if (s.connected) join(s, kind, id); // vào lại để server gửi lại trạng thái hiện tại cho handler mới (join phía server lặp lại không sao)
-  } else {
-    rooms.set(k, { kind, id, count: 1 });
-    if (s.connected) join(s, kind, id);
-  }
+  if (entry) entry.count++;
+  else rooms.set(k, { kind, id, count: 1 });
+  // Phòng đã theo dõi cũng vào lại, để server gửi lại trạng thái hiện tại cho handler mới (join phía server lặp lại không sao)
+  if (s.connected) joinSoon(s, k);
   s.on(event, handler);
 
   return () => {

@@ -1,6 +1,20 @@
 {
   "web": [
     {
+      "version": "1.17.0",
+      "date": "2026-12-05",
+      "title": "Đọc bài học thử không cần đăng nhập",
+      "highlights": [
+        "Mở là đọc được bài giảng chương 1 của Bí Kíp FE"
+      ],
+      "changes": [
+        {
+          "type": "improved",
+          "text": "Đọc bài chương 1 Bí Kíp FE không cần đăng nhập; đăng nhập khi muốn luyện đề"
+        }
+      ]
+    },
+    {
       "version": "1.16.0",
       "date": "2026-12-04",
       "title": "Bí Kíp FE: học đúng cái đề hỏi",
