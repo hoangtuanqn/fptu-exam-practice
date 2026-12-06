@@ -3,11 +3,7 @@ import { test } from "node:test";
 import { excerpt } from "./excerpt";
 
 test("excerpt skips the notation legend line", () => {
-  assert.equal(excerpt("Ký hiệu: 🎯 = có trong đề thi.
-
-## A
-
-Hệ điều hành là phần mềm."), "Hệ điều hành là phần mềm.");
+  assert.equal(excerpt("Ký hiệu: 🎯 = có trong đề thi.\n\n## A\n\nHệ điều hành là phần mềm."), "Hệ điều hành là phần mềm.");
 });
 
 test("excerpt keeps the opening prose only, cut at a word", () => {
