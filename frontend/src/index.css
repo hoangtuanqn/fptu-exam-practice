@@ -819,15 +819,7 @@ html[data-searching] .xmas-twinkle {
   animation: none;
 }
 
-/* Lời chúc, tiêu đề, ô tìm môn, ô môn: viền chuyển sắc vàng-đỏ mảnh trên nền thẻ, bóng nhẹ cùng một kiểu. Chữ vẫn là màu thường để đủ tương phản */
-[data-season="xmas"] .xmas-greeting {
-  border-color: transparent;
-  background: linear-gradient(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container-lowest)) padding-box, linear-gradient(90deg, var(--xs-edge, #e0a100), var(--xs-edge-2, #cf4d44), var(--xs-edge, #e0a100)) border-box;
-  box-shadow: 0 6px 16px -8px rgba(160, 50, 40, 0.45);
-}
-[data-season="xmas"] .xmas-dot {
-  background: var(--xmas-gold);
-}
+/* Tiêu đề, ô tìm môn, ô môn: viền chuyển sắc vàng-đỏ mảnh trên nền thẻ, bóng nhẹ cùng một kiểu. Chữ vẫn là màu thường để đủ tương phản */
 [data-season="xmas"] .xmas-accent {
   position: relative;
   white-space: nowrap;

@@ -1,4 +1,4 @@
-import { XmasHeroLights, XmasHeroTree, XmasSpark, XmasTree } from "@/shared/season/XmasArt";
+import { XmasHeroLights, XmasHeroTree, XmasSpark } from "@/shared/season/XmasArt";
 
 // Cây thông có quà trên gò tuyết. Điện thoại/máy tính bảng: nhỏ, ở hai góc dưới (dưới hàng ô môn cuối, không che nội dung);
 // từ 1280px: cây lớn nằm ngay ngoài lề cột nội dung 768px; từ 1536px: thêm một cây nhỏ ở xa hơn.
@@ -34,21 +34,6 @@ export function XmasScene() {
       <Tree side="r" className="h-16 xl:h-64" />
       <Tree side="l" far className="h-44" />
       <Tree side="r" far className="h-48" />
-    </div>
-  );
-}
-
-// Lời chúc phía trên tiêu đề, nằm TUYỆT ĐỐI (không đẩy bố cục khi cờ mùa về sau lần vẽ đầu):
-// khách: đè đúng chỗ dòng tên sản phẩm (dòng đó được ẩn nhưng giữ chỗ); thành viên: nằm trong khoảng đệm trên sẵn có (48/64px).
-// Chữ màu thường (không dùng đỏ/xanh cho chữ), viền chuyển sắc vàng-đỏ; luôn một dòng, chữ nhỏ hơn trên điện thoại.
-export function XmasGreeting({ guest }: { guest: boolean }) {
-  return (
-    <div className={`pointer-events-none absolute inset-x-0 flex justify-center px-4 ${guest ? "top-5 sm:top-6" : "top-6 sm:top-7"}`}>
-      <p className="xmas-greeting inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 text-xs font-medium text-on-surface sm:gap-2 sm:text-sm">
-        <XmasTree className="h-4 w-auto shrink-0" />
-        Chúc mừng Giáng sinh, ôn thi thật vui nhé
-        <span aria-hidden className="xmas-dot hidden h-2 w-2 shrink-0 rounded-full sm:block" />
-      </p>
     </div>
   );
 }

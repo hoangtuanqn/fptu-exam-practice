@@ -11,7 +11,7 @@ import { SignupGiftBanner } from "./SignupGiftBanner";
 import { ProNudge } from "@/features/plan/ProNudge";
 import { FirstRunChecklist } from "@/features/account/FirstRunChecklist";
 import { useSeason } from "@/shared/season/SeasonContext";
-import { XmasGreeting, XmasScene } from "./XmasRibbon";
+import { XmasScene } from "./XmasRibbon";
 
 interface Props {
   onPick: PickFolder;
@@ -44,14 +44,12 @@ export function HeroSection({ onImported, userName }: Props) {
       {/* "Sân khấu" mùa Giáng sinh: bọc tiêu đề + ô chọn môn để cảnh nền (XmasScene) cao đúng bằng phần này. Ngoài mùa chỉ là khối thường, không đổi giao diện */}
       <div className="relative">
         {showDecor && !picked && <XmasScene />}
-        {showDecor && !picked && <XmasGreeting guest={isGuest} />}
-        <div className={`${showDecor && !picked ? "xmas-pick " : ""}mx-auto w-full max-w-3xl px-5 text-center ${showDecor && !picked ? "pb-8 sm:pb-10" : ""} ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : showDecor ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+        <div className={`${showDecor && !picked ? "xmas-pick " : ""}mx-auto w-full max-w-3xl px-5 text-center ${showDecor && !picked ? "pb-8 sm:pb-10" : ""} ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : "pt-6 sm:pt-12"}`}>
         {picked ? (
           <h1 className="sr-only">Chọn đề</h1>
         ) : (
           <div className="animate-fade-up">
-            {/* Mùa Giáng sinh: lời chúc nằm đè đúng chỗ dòng tên sản phẩm (dòng này giữ chỗ nhưng ẩn), nên tiêu đề không bị đẩy xuống */}
-            {isGuest && <p className={`md-label-large uppercase tracking-[0.2em] text-primary${showDecor ? " invisible" : ""}`}>{brand.product}</p>}
+            {isGuest && <p className={`md-label-large uppercase tracking-[0.2em] text-primary`}>{brand.product}</p>}
 
             <h1 className={`md-hero-title text-on-surface ${isGuest ? "mt-2" : "mt-5"}`}>
               {userName ? (
