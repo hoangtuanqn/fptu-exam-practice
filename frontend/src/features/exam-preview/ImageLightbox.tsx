@@ -22,11 +22,12 @@ export interface LightboxDiscussion {
   focus?: { question: number; comment: string | null } | null; // mở từ thông báo: mở khung thảo luận, cuộn tới bình luận
 }
 
-// Phím thuộc về ô đang gõ hoặc hộp thoại khác (báo cáo, xoá) mở chồng lên trình xem ảnh
+// Phím thuộc về ô đang gõ hoặc hộp thoại mở chồng LÊN TRÊN trình xem ảnh (báo cáo, xoá). Hộp thoại nằm dưới (đã mở trước, vd. tài liệu tham khảo) không giữ phím
 const ownsKeys = (target: EventTarget | null, root: HTMLElement | null) => {
   if (!(target instanceof HTMLElement)) return false;
   const modal = target.closest('[aria-modal="true"]');
-  return (!!modal && modal !== root) || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+  const above = !!modal && modal !== root && (!root || !!(root.compareDocumentPosition(modal) & Node.DOCUMENT_POSITION_FOLLOWING));
+  return above || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 };
 
 // Xem ảnh các trang trong lớp phủ: đếm trang, thu/phóng, xoay, tự chạy, toàn màn hình, tải, mở tab mới, mũi tên và dải ảnh nhỏ bên dưới.
