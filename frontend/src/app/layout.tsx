@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { brand } from "../../brand.config";
 import { IMP_KEY, TOKEN_KEY } from "@/shared/api/client";
 import { ogBase, ogImage } from "@/shared/seo/metadata";
+import { seasonHeadScript } from "@/shared/season/season";
+import { getSeasonFlag } from "@/shared/season/season.server";
 import { AppShell } from "./AppShell";
 import { Providers } from "./providers";
 import "../index.css";
@@ -39,16 +41,18 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: brand.themeColor };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const xmas = await getSeasonFlag();
   return (
     // suppressHydrationWarning: script ở <head> thêm data-theme, data-authed trước khi React chạy
-    <html lang="vi" className={inter.className} suppressHydrationWarning>
+    <html lang="vi" className={inter.className} data-season={xmas ? "xmas" : undefined} data-xmas-decor={xmas ? "" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: authedScript }} />
+        {xmas && <script dangerouslySetInnerHTML={{ __html: seasonHeadScript }} />}
       </head>
       <body>
-        <Providers>
+        <Providers xmas={xmas}>
           <AppShell>{children}</AppShell>
         </Providers>
       </body>

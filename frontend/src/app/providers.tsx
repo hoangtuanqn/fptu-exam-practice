@@ -7,10 +7,10 @@ import { ToastProvider } from "@/shared/context/ToastContext";
 import { ThemeProvider } from "@/shared/theme/ThemeContext";
 import { SeasonProvider } from "@/shared/season/SeasonContext";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children, xmas }: { children: ReactNode; xmas: boolean }) {
   return (
     <ThemeProvider>
-      <SeasonProvider>
+      <SeasonProvider initialFlag={xmas}>
         <ToastProvider>
           <AuthProvider>
             {children}
