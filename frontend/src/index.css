@@ -376,7 +376,7 @@ h3 {
 
 /* Đang đứng ở một ô tìm kiếm (shared/utils/searchFocus gắn data-searching lên <html>): tạm dừng hiệu ứng trang trí lặp lại,
    nhường máy cho việc gõ. Không dùng :has(input:focus): trình duyệt phải xét lại sau mỗi thay đổi trong trang, gõ càng chậm */
-html[data-searching] :is(.mascot-chat-body, .mascot-travel, .mascot-hop, .free-shine, .pro-glow, .pro-float, .ci-float, .xmas-snow i, .reindeer-fly),
+html[data-searching] :is(.mascot-chat-body, .mascot-travel, .mascot-hop, .free-shine, .pro-glow, .pro-float, .ci-float, .xmas-snow i, .reindeer-fly, .xmas-twinkle),
 html[data-searching] .pro-cta::after {
   animation-play-state: paused;
 }
@@ -755,25 +755,110 @@ html {
   }
 }
 
-/* Hero trang chủ: đường chỉ mảnh ở mép trên, lời chúc, cây thông trên gò tuyết ở hai mép, hai lớp đồi tuyết ở mép dưới.
-   Màu đã giảm bão hòa: đỏ/xanh chỉ là điểm nhấn nhỏ, vàng ấm làm màu chủ đạo. Không bóng đổ lớn, không filter động. */
-[data-season="xmas"] .xmas-ribbon {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--xmas-red) 55%, transparent) 20%, color-mix(in srgb, var(--xmas-gold) 70%, transparent) 50%, color-mix(in srgb, var(--xmas-green) 55%, transparent) 80%, transparent);
+/* Hero trang chủ (XmasScene): cảnh đứng yên nằm dưới nội dung, nền hoàng hôn ấm, đồi tuyết 3 lớp, chấm tuyết. Không filter, không blur, không shadow động.
+   Lớp đồi trước cùng màu nền trang nên cảnh chảy liền xuống phần bên dưới. Giao diện tối: trời xanh đêm, ánh vàng ấm ở đỉnh. */
+[data-season="xmas"] .xmas-scene {
+  --xs-sky: linear-gradient(180deg, #fbd5cf 0%, #fde6da 38%, #fff3e8 100%);
+  --xs-glow: rgba(255, 196, 110, 0.55);
+  --xs-dot: #bcd3ea;
+  --xs-hill-back: #b9d0ec;
+  --xs-hill-mid: #dde9f8;
+  --xs-hill-shadow: rgba(96, 128, 184, 0.34);
+  --xs-edge: #e0a100;
+  --xs-edge-2: #cf4d44;
 }
+[data-season="xmas"][data-theme="dark"] .xmas-scene {
+  --xs-sky: linear-gradient(180deg, #0a1830 0%, #12294a 45%, #1c3b55 100%);
+  --xs-glow: rgba(255, 176, 82, 0.3);
+  --xs-dot: #ffffff;
+  --xs-hill-back: #44688a;
+  --xs-hill-mid: #2d4f6e;
+  --xs-hill-shadow: rgba(0, 0, 0, 0.45);
+  --xs-edge: #e8c36a;
+  --xs-edge-2: #e07a70;
+}
+@media (prefers-color-scheme: dark) {
+  [data-season="xmas"]:not([data-theme]) .xmas-scene {
+    --xs-sky: linear-gradient(180deg, #0a1830 0%, #12294a 45%, #1c3b55 100%);
+    --xs-glow: rgba(255, 176, 82, 0.3);
+    --xs-dot: #ffffff;
+    --xs-hill-back: #44688a;
+    --xs-hill-mid: #2d4f6e;
+    --xs-hill-shadow: rgba(0, 0, 0, 0.45);
+    --xs-edge: #e8c36a;
+    --xs-edge-2: #e07a70;
+  }
+}
+.xmas-sky {
+  background: radial-gradient(ellipse 55% 38% at 50% 0, var(--xs-glow), transparent), var(--xs-sky, none);
+}
+.xmas-dots {
+  background:
+    radial-gradient(circle, var(--xs-dot, transparent) 1.6px, transparent 2.2px) 0 0 / 97px 83px,
+    radial-gradient(circle, var(--xs-dot, transparent) 1px, transparent 1.6px) 31px 47px / 53px 61px,
+    radial-gradient(circle, var(--xmas-gold) 1.2px, transparent 1.8px) 71px 19px / 181px 149px;
+  opacity: 0.6;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent 85%);
+  mask-image: linear-gradient(#000 40%, transparent 85%);
+}
+.xmas-hill-back { fill: var(--xs-hill-back, none); }
+.xmas-hill-mid { fill: var(--xs-hill-mid, none); }
+.xmas-hill-front { fill: var(--md-sys-color-surface); }
+.xmas-hill-shadow { fill: var(--xs-hill-shadow, none); }
+
+/* Sao nhấp nháy: chỉ opacity + transform, tối đa 4 ngôi, rất chậm. Máy yếu / giảm chuyển động / đang gõ tìm: đứng yên */
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-season="xmas"] .xmas-twinkle { animation: xmas-twinkle 5s ease-in-out infinite; }
+}
+[data-xmas-lite] .xmas-twinkle,
+html[data-searching] .xmas-twinkle {
+  animation: none;
+}
+
+/* Lời chúc, tiêu đề, ô tìm môn, ô môn: viền chuyển sắc vàng-đỏ mảnh trên nền thẻ, bóng nhẹ cùng một kiểu. Chữ vẫn là màu thường để đủ tương phản */
 [data-season="xmas"] .xmas-greeting {
-  border-color: color-mix(in srgb, var(--xmas-gold) 60%, transparent);
-  background-image: linear-gradient(color-mix(in srgb, var(--xmas-gold) 12%, transparent), transparent);
+  border-color: transparent;
+  background: linear-gradient(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container-lowest)) padding-box, linear-gradient(90deg, var(--xs-edge, #e0a100), var(--xs-edge-2, #cf4d44), var(--xs-edge, #e0a100)) border-box;
+  box-shadow: 0 6px 16px -8px rgba(160, 50, 40, 0.45);
 }
 [data-season="xmas"] .xmas-dot {
   background: var(--xmas-gold);
 }
-[data-season="xmas"] .xmas-tree-wrap svg {
-  filter: saturate(0.8);
-  opacity: 0.92;
+[data-season="xmas"] .xmas-accent {
+  position: relative;
+  white-space: nowrap;
 }
-[data-season="xmas"] .xmas-mound {
-  background: radial-gradient(ellipse at 50% 30%, var(--xmas-snow) 55%, color-mix(in srgb, var(--xmas-flake) 55%, var(--xmas-snow)) 100%);
-  opacity: 0.6;
+[data-season="xmas"] .xmas-accent::after {
+  content: "";
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -0.05em;
+  height: 0.09em;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--xmas-gold) 12%, var(--xs-edge-2, #cf4d44) 55%, var(--xmas-gold) 88%, transparent);
+  opacity: 0.9;
+}
+[data-season="xmas"] .xmas-pick input[data-search] {
+  border: 1.5px solid transparent;
+  background: linear-gradient(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container-lowest)) padding-box, linear-gradient(90deg, var(--xs-edge, #e0a100), var(--xs-edge-2, #cf4d44), var(--xs-edge, #e0a100)) border-box;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 28px -14px rgba(160, 50, 40, 0.5);
+}
+[data-season="xmas"] .xmas-pick input[data-search]:focus {
+  box-shadow: 0 0 0 4px rgba(255, 198, 31, 0.25), 0 14px 28px -14px rgba(160, 50, 40, 0.5);
+}
+/* Ô môn: dải đỏ-vàng-xanh 3px ở mép trên (ô đã overflow-hidden + bo góc) */
+[data-season="xmas"] .xmas-pick ul > li > :is(a, button)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--xmas-red), var(--xmas-gold) 50%, var(--xmas-green));
+  opacity: 0.85;
 }
 [data-season="xmas"] .xmas-snowhill {
   background:
