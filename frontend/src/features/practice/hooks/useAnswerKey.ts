@@ -22,6 +22,30 @@ export function useAnswerKey(quiz: Quiz, flashcardShown = false, load?: (number:
   const examRef = useRef(examId);
   examRef.current = examId; // đáp án về muộn của đề đã đóng thì bỏ
 
+  // Luyện tập: xin sẵn đáp án câu đang xem và câu kế tiếp để bấm chọn là hiện kết quả ngay, không chờ mạng. Chỉ giữ trong bộ nhớ, giao diện chưa hiện gì.
+  // Chế độ Thi và flashcard không xin trước: đáp án chỉ ra khi đã nộp / người học bấm xem.
+  const keys = useRef(new Map<string, Promise<string[]>>());
+  const keyOf = (n: number) => {
+    if (load) return source!(n); // flashcard: không nhớ (cùng examId rỗng cho nhiều môn)
+    const id = `${examId}:${n}`;
+    let p = keys.current.get(id);
+    if (!p) {
+      p = source!(n);
+      keys.current.set(id, p);
+      p.catch(() => keys.current.delete(id)); // lỗi thì không nhớ: lúc bấm sẽ xin lại như cũ
+    }
+    return p;
+  };
+  const prefetch = quiz.mode === "practice" && !quiz.choosing && !quiz.submitted && !load && !!source;
+  const index = quiz.current;
+  useEffect(() => {
+    if (!prefetch) return;
+    for (const q of quiz.questions.slice(index, index + 2)) {
+      if (hasAnswer(q) && q.correct.length === 0 && !quiz.isRevealed(q)) keyOf(q.number).catch(() => undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi sang câu khác
+  }, [examId, index, prefetch]);
+
   const wanted = !!question && !!source && (flashcardShown || quiz.isRevealed(question)) && hasAnswer(question) && question.correct.length === 0;
   const number = question?.number;
   // Lần xin đáp án mới nhất của từng câu còn chưa về: đang chờ thì không xin lại, chưa nộp bài thì cũng chưa gửi chấm
@@ -38,7 +62,7 @@ export function useAnswerKey(quiz: Quiz, flashcardShown = false, load?: (number:
       setReleased((n) => n + 1);
     };
     const timer = window.setTimeout(release, REVEAL_WAIT_MS); // GET không có hạn chờ: request treo không được chặn việc chấm
-    source!(number)
+    keyOf(number)
       .then((correct) => {
         window.clearTimeout(timer);
         if (latest()) revealing.current.delete(asking);
