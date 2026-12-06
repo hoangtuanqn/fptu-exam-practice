@@ -1,6 +1,6 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { http } from "@/shared/api/client";
-import { isXmas, readCachedFlag, readDecor, writeCachedFlag, writeDecor } from "./season";
+import { isLiteMotion, isXmas, readCachedFlag, readDecor, writeCachedFlag, writeDecor } from "./season";
 
 interface SeasonApi {
   xmas: boolean;
@@ -36,6 +36,9 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     else root.removeAttribute("data-season");
     if (showDecor) root.setAttribute("data-xmas-decor", "");
     else root.removeAttribute("data-xmas-decor");
+    // data-xmas-lite: máy yếu hoặc muốn nhẹ, CSS tắt tuyết/tuần lộc và mọi chuyển động trang trí lặp lại (xem index.css)
+    if (showDecor && isLiteMotion()) root.setAttribute("data-xmas-lite", "");
+    else root.removeAttribute("data-xmas-lite");
   }, [xmas, showDecor]);
 
   useEffect(() => {
