@@ -8,11 +8,22 @@ const config: NextConfig = {
   // Redirect mặc định của trailingSlash đẩy cả /api/... (socket.io, POST) sang 308 nên tắt, tự redirect riêng URL trang ở dưới
   skipTrailingSlashRedirect: true,
   reactCompiler: true,
+  poweredByHeader: false,
   images: { unoptimized: true },
   agentRules: false, // không để `next dev` tự sinh AGENTS.md
   experimental: { agentUpgrade: false },
   // Quy tắc cache: service worker, manifest và file version luôn hỏi lại; ảnh nhớ 1 tuần
   headers: async () => [
+    // Bảo mật: không có CSP (script theme và GTM cần nonce). Khung nhúng chỉ cho cùng nguồn (PreviewDialog dùng iframe của chính site)
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      ],
+    },
     { source: "/:file(sw\\.js|manifest\\.webmanifest|extension-version\\.json)", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     { source: "/:path*/:file([^/]+\\.(?:png|jpg|jpeg|webp|svg|ico))", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
   ],
