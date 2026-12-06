@@ -20,9 +20,9 @@ test("sitemap lists public, subject and lesson pages, and survives a dead API", 
     return Response.json({ data: [{ code: "OSG202" }, { code: "NEW101" }, { code: "NONE101" }] });
   };
   const up = await urls();
-  for (const p of ["/", "/register/", "/login/", "/learn/", "/mon/osg202/", "/mon/new101/", "/mon/only201/", "/learn/osg202/", "/learn/lessons/free-1/", "/learn/lessons/free-2/"]) assert.ok(up.includes(`https://example.test${p}`), p);
+  for (const p of ["/", "/register/", "/login/", "/learn/", "/mon/new101/", "/mon/only201/", "/learn/osg202/", "/learn/lessons/free-1/", "/learn/lessons/free-2/"]) assert.ok(up.includes(`https://example.test${p}`), p);
   assert.ok(!up.includes("https://example.test/learn/nope999/"));
-  for (const p of ["/mon/pro192/", "/mon/empty101/", "/mon/none101/", "/learn/lessons/paid-1/"]) assert.ok(!up.includes(`https://example.test${p}`), p);
+  for (const p of ["/mon/osg202/", "/mon/nope999/", "/mon/pro192/", "/mon/empty101/", "/mon/none101/", "/learn/lessons/paid-1/"]) assert.ok(!up.includes(`https://example.test${p}`), p);
 
   globalThis.fetch = async () => Promise.reject(new Error("down"));
   const down = await urls();

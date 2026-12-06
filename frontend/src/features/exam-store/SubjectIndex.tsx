@@ -1,11 +1,12 @@
 import { ChevronDown } from "lucide-react";
 import type { CatalogSubject } from "./catalog.api";
+import { subjectsWithExams } from "./subjectsWithExams";
 
 // Mục lục mọi môn có đề, chia theo kỳ. Dựng ở máy chủ, không cần JS: mỗi môn là một liên kết thật tới /mon/<mã>/ để công cụ tìm kiếm đi hết các môn.
 // Dùng <a> thường (không dùng Link) để trình duyệt không nạp trước hàng trăm trang. Nhóm gập lại bằng <details> nhưng liên kết vẫn nằm trong HTML.
 export function SubjectIndex({ subjects }: { subjects: CatalogSubject[] }) {
-  const withExams = subjects.filter((s) => s.total > 0);
-  const groups = [...Array.from({ length: 10 }, (_, i) => i), null]
+  const withExams = subjectsWithExams(subjects);
+  const groups = [...[...new Set(withExams.map((s) => s.semester).filter((n) => n !== null))].sort((a, b) => a! - b!), null]
     .map((semester) => ({ semester, items: withExams.filter((s) => s.semester === semester).sort((a, b) => a.code.localeCompare(b.code)) }))
     .filter((g) => g.items.length > 0);
   if (groups.length === 0) return null;

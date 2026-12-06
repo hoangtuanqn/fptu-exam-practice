@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { subjectsWithExams } from "@/features/exam-store/subjectsWithExams";
 import type { LessonOutline } from "@/features/lesson/lesson.api";
 import { brand } from "../../brand.config";
 import { PUBLIC_PAGES, SUBJECTS, subjectPath } from "../../seo.config";
@@ -29,7 +30,7 @@ async function apiGet<T>(path: string): Promise<T> {
 // Cùng mẫu với subjectCodeOr404: mã sai dạng thì trang trả 404
 const valid = (list: { code: string }[]) => list.map((s) => s.code.toUpperCase()).filter((code) => /^[A-Z]{2,6}\d{3}[A-Z]?$/.test(code));
 
-// Môn có đề hoặc có bài học (môn trống bị noindex nên không đưa vào), cùng trang bài học và các bài học thử.
+// /mon/ chỉ cho môn có đề (đúng các môn mục lục /kho-de/ liên kết tới), thêm trang /learn/ và bài học và các bài học thử.
 // API đề lỗi hoặc rỗng thì dùng seo.subjects.json; API bài học lỗi thì bỏ phần đó, lần làm mới sau tự có lại.
 async function dataPaths(): Promise<string[]> {
   const [rows, catalog, lessons] = await Promise.all([
@@ -41,7 +42,7 @@ async function dataPaths(): Promise<string[]> {
   // Trang /learn/<mã> chỉ mở với mã có trong hai danh sách môn (findSubject); trang bài học thì chỉ cần API bài học
   const known = new Set(valid([...rows, ...catalog]));
   const learn = lessons.filter((code) => known.has(code));
-  const withExams = catalog.length ? valid(catalog.filter((s) => s.total > 0)) : valid(SUBJECTS);
+  const withExams = catalog.length ? valid(subjectsWithExams(catalog)) : valid(SUBJECTS);
   const free = await Promise.all(
     lessons.map((code) =>
       apiGet<LessonOutline>(`/lessons/subjects/${code}`).then(
@@ -50,7 +51,7 @@ async function dataPaths(): Promise<string[]> {
       ),
     ),
   );
-  return [...[...new Set([...withExams, ...learn])].map(subjectPath), ...learn.map((c) => `/learn/${c.toLowerCase()}`), ...free.flat()];
+  return [...withExams.map(subjectPath), ...learn.map((c) => `/learn/${c.toLowerCase()}`), ...free.flat()];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
