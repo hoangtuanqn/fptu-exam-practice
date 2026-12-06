@@ -65,10 +65,20 @@ export function useCommentList({ examId, question, order, focusComment, gateWhat
   const [highlight, setHighlight] = useState<string | null>(null);
   const [preload, setPreload] = useState<{ rootId: string; data: Paged<ExamComment> } | null>(null);
   const focused = useRef(false);
+  const unlisted = useRef<ExamComment[]>([]);
+  const loaded = useRef(false); // đã có danh sách: đọc sau await để không dùng bản `list` cũ
+  useEffect(() => {
+    loaded.current = !!list;
+  }, [list]);
 
   useEffect(() => {
     const d = first.data;
-    if (d && d !== "gone") setList({ items: d.items, page: 1, totalPages: d.meta?.totalPages ?? 1, total: d.meta?.total ?? d.items.length });
+    if (!d || d === "gone") return;
+    // bình luận gửi lúc danh sách còn đang tải: máy chủ có thể chưa tính vào trang này
+    const sent = unlisted.current.filter((c) => !d.items.some((x) => x.id === c.id));
+    unlisted.current = [];
+    const add = sent.filter((c) => c.status === "APPROVED").length;
+    setList({ items: order === "oldest" ? [...d.items, ...sent] : [...sent.reverse(), ...d.items], page: 1, totalPages: d.meta?.totalPages ?? 1, total: (d.meta?.total ?? d.items.length) + add });
   }, [first.data]);
 
   // Mở từ thông báo (một lần): bình luận gốc ở trang đầu thì làm nổi bật luôn; không thì tìm trong phản hồi của vài bình luận gốc đầu
@@ -113,7 +123,8 @@ export function useCommentList({ examId, question, order, focusComment, gateWhat
   const post = async (input: CommentInput) => {
     const c = await commentApi.create(examId, question, input);
     const total = (l: List) => l.total + (c.status === "APPROVED" ? 1 : 0);
-    setList((l) => l && { ...l, items: order === "oldest" ? [...l.items, c] : [c, ...l.items], total: total(l) });
+    if (loaded.current) setList((l) => l && { ...l, items: order === "oldest" ? [...l.items, c] : [c, ...l.items], total: total(l) });
+    else unlisted.current.push(c);
     onPosted?.();
     if (c.status === "APPROVED") onChanged();
     else toast.success("Đã gửi, bình luận sẽ hiện với mọi người sau khi được duyệt");
