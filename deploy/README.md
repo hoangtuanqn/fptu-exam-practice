@@ -159,6 +159,39 @@ Việc cần làm ở dịch vụ ngoài khi lên domain:
 - **Google OAuth:** thêm `https://fepass.top` vào *Authorized JavaScript origins*.
 - **Email (SPF/DKIM):** cấu hình bản ghi cho `fepass.top` nếu gửi thư từ domain này, để thư xác minh không vào Spam.
 
+## Thứ tự deploy (mỗi lần đưa bản Next.js lên)
+
+1. **Backend trước, web sau.** Bản web mới cần backend mới: bài học miễn phí đọc được khi chưa đăng nhập (`GET /lessons/:id` cho khách) và miễn giới hạn tốc độ cho cuộc gọi nội bộ. Backend cũ thì bài miễn phí vẫn đòi đăng nhập, và trang môn có thể lỗi vì bị giới hạn tốc độ. Chạy `bash ~/app/deploy/deploy.sh`.
+2. **Biến môi trường (chỉ tên biến).** Frontend đã đổi `VITE_*` thành `NEXT_PUBLIC_*` (ví dụ `VITE_API_URL` thành `NEXT_PUBLIC_API_URL`, `VITE_TURNSTILE_SITE_KEY` thành `NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Dùng tên cũ thì build hỏng hoặc thiếu khóa. `npm run release` bắt buộc có `NEXT_PUBLIC_API_URL` và `NEXT_PUBLIC_SITE_URL`; xem `frontend/.env.example`. Trên VPS, PM2 đặt `API_INTERNAL_URL` (cuộc gọi của web tới API qua loopback, xem `backend/ecosystem.config.cjs`), không cần sửa tay.
+3. **Backend chạy ở chế độ production** (`NODE_ENV=production` trong `backend/.env`). Chỉ khi đó cuộc gọi loopback của web (không có `X-Forwarded-For`) mới được miễn giới hạn tốc độ. Nếu không, crawler và web bị 429/500 (lần thử không ở chế độ production: 356 trong 386 trang `/mon/` trả 500).
+4. **Nginx luôn đặt `X-Forwarded-For`** ở mọi `location` có `proxy_pass` tới API (`deploy/nginx-api.conf`, `deploy/nginx-web.conf`). Thiếu thì khách bên ngoài bị coi là cuộc gọi nội bộ và không bị giới hạn. Kiểm tra bằng lệnh ở 6.2.
+5. **Build lại trên Linux, không đưa `.next` build ở máy cá nhân lên.** Chạy `npm run release` ở máy Linux hoặc CI với biến `NEXT_PUBLIC_*` production, rồi đưa `release/web` lên theo 6.2.
+6. **Purge cache CDN** (Cloudflare, Caching, Purge Everything) ngay sau khi bật bản mới.
+7. **Tab cũ:** người đang mở tab từ bản trước có thể gặp thẻ "Trang gặp sự cố" khi chuyển trang (file cũ đã mất). Nút "Tải lại trang" là đủ, không cần xử lý thêm.
+
+Quay lại khi bản mới lỗi:
+- Web: các lệnh quay lại ở 6.2 (`web.old` thành `web`), rồi Purge Everything.
+- Backend: `deploy.sh` luôn chạy lại nhánh `main` mới nhất, nên quay lại bằng cách tạo commit revert trên `main` rồi chạy lại `bash ~/app/deploy/deploy.sh`. Migration đã chạy không tự quay lại.
+- Nếu cần dừng hẳn web mới: xem 6.5.
+
+Kiểm tra sau khi deploy:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}
+' http://127.0.0.1:8000/api/v1/auth/google/config   # 200 (trên VPS)
+curl -s -o /dev/null -w '%{http_code}
+' http://127.0.0.1:3000/                              # 200 (trên VPS)
+curl -sI https://fepass.top/ | head -1                                                         # 200
+curl -sI https://fepass.top/mon/pro192/ | head -1                                             # 200
+curl -sI https://fepass.top/mon/khong-co/ | head -1                                           # 404
+curl -s https://fepass.top/sitemap.xml | grep -c '<loc>'                                       # hàng trăm URL, không rỗng
+curl -sI https://fepass.top/sw.js | grep -i cache-control                                      # no-cache
+curl -sI https://fepass.top/robots.txt | head -1                                               # 200
+pm2 status && pm2 logs fepass-web --lines 50 --nostream | grep -iE "error| 429 | 500 "         # không có lỗi mới
+```
+
+Rồi mở bằng tay: một trang môn, một bài học miễn phí khi chưa đăng nhập, đăng nhập, `www` chuyển về `fepass.top`. Duyệt sitemap một lượt: không có trang `/mon/` nào trả 5xx hoặc 429. Danh sách việc kiểm tay còn lại nằm ở cuối `docs/superpowers/plans/nextjs-checklist.md`.
+
 ## 7. Cloudflare (chống DDoS)
 
 Đã bật proxy (đám mây cam) cho `fepass.top` và `api.fepass.top`, SSL **Full (strict)**. Phía VPS:

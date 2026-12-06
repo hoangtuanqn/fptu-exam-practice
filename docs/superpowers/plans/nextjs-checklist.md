@@ -5,6 +5,8 @@ Inventory of the Vite app before the migration (`src/app/App.tsx`, `src/features
 Guard: `none` = public, `guest` = `GuestOnly`, `auth` = `RequireAuth`, `admin` = `RequireAuth role="ADMIN"`.
 Layout: `own` = the page draws its own header and footer, `account` / `admin` = `PanelLayout`.
 
+Ticks (2026-12-05, `.superpowers/sdd/2026-12-05-nextjs-migration/e2e-report.md`, `seo-audit.md`, `free-lessons-report.md`): a ticked row loaded on the Next production build against a local backend with no errors (direct, reload, Back/Forward), as guest, member or admin as its guard says. The actions inside a row (payments, AI, uploads, saves, deletes, real providers) were mostly not exercised: see "Owner to verify by hand" at the end. Unticked rows were not proven.
+
 Guard rules:
 - `auth`: signed out goes to `/login` (replace) and remembers path plus query; back there after login.
 - `admin`: signed out as above; signed in without the role goes to `/account`.
@@ -17,33 +19,33 @@ Guard rules:
 
 | Done | Path | Guard | Layout | Click through |
 |---|---|---|---|---|
-| [ ] | `/` | none | own | guest landing (pick exam, latest exams, extension bar, offers, popup); member subject picker; folder upload and drag-drop; extension import opens the exam; guest trial and trial-ended dialog |
-| [ ] | `/exam/:examId` | none | own | same page instance as `/`; non-UUID id ignored; mode dialog, practice and exam mode; `?mode=`, `?session=`, `?t=`, `?next=`; cancel dialog goes back; timer, submit, result; answers, explanation, image zoom, shortcuts; fullscreen guard, leave warning; reload resumes |
-| [ ] | `/exam/:examId/preview` | none | own | pages, attachments, download all, lightbox; `?target=`, `?comment=`, `#<n>`; comments and answer poll |
-| [ ] | `/exam/:examId/trial` | auth | own | locked exam, quote, unlock; unknown exam message |
-| [ ] | `/attempts/:id/review` | auth | own | reopen a finished attempt with chosen answers, reference dialog |
+| [x] | `/` | none | own | guest landing (pick exam, latest exams, extension bar, offers, popup); member subject picker; folder upload and drag-drop; extension import opens the exam; guest trial and trial-ended dialog |
+| [x] | `/exam/:examId` | none | own | same page instance as `/`; non-UUID id ignored; mode dialog, practice and exam mode; `?mode=`, `?session=`, `?t=`, `?next=`; cancel dialog goes back; timer, submit, result; answers, explanation, image zoom, shortcuts; fullscreen guard, leave warning; reload resumes |
+| [x] | `/exam/:examId/preview` | none | own | pages, attachments, download all, lightbox; `?target=`, `?comment=`, `#<n>`; comments and answer poll |
+| [x] | `/exam/:examId/trial` | auth | own | locked exam, quote, unlock; unknown exam message |
+| [x] | `/attempts/:id/review` | auth | own | reopen a finished attempt with chosen answers, reference dialog |
 
 ### Public pages
 
 | Done | Path | Guard | Layout | Click through |
 |---|---|---|---|---|
-| [ ] | `/features` | none | own | feature groups, links |
-| [ ] | `/kho-de` | none | own | subject browser, overview, exam list; guest sent to register; member opens exam |
-| [ ] | `/mon/:code` | none | own | subject info, chapters, frequent questions, exam list; unknown code |
-| [ ] | `/flashcard` | none | own | subject list, search, sorting |
+| [x] | `/features` | none | own | feature groups, links |
+| [x] | `/kho-de` | none | own | subject browser, overview, exam list; guest sent to register; member opens exam |
+| [x] | `/mon/:code` | none | own | subject info, chapters, frequent questions, exam list; unknown code |
+| [x] | `/flashcard` | none | own | subject list, search, sorting |
 | [ ] | `/flashcard/:code` | auth | own | cards, show answer, arrow keys, locked panel |
-| [ ] | `/learn` | none | own | landing, subject list |
-| [ ] | `/learn/:code` | none | own | outline, locked and learned marks, buy pass (guest sent to login) |
-| [ ] | `/learn/lessons/:id` | auth | own | lesson content, figures, next steps |
-| [ ] | `/learn/lessons/:id/practice` | auth | own | part practice, answer, submit, help |
+| [x] | `/learn` | none | own | landing, subject list |
+| [x] | `/learn/:code` | none | own | outline, locked and learned marks, buy pass (guest sent to login) |
+| [x] | `/learn/lessons/:id` | auth | own | lesson content, figures, next steps |
+| [x] | `/learn/lessons/:id/practice` | auth | own | part practice, answer, submit, help |
 | [ ] | `/learn/lessons/:id/chapter-practice` | auth | own | whole chapter practice |
-| [ ] | `/changelog` | none | own | web / extension tabs, `?tab=` |
-| [ ] | `/chinh-sach` | none | own | list of the legal documents |
-| [ ] | `/dieu-khoan` | none | own | document, back link |
-| [ ] | `/bao-mat` | none | own | document, back link |
-| [ ] | `/thanh-toan-hoan-tien` | none | own | document, back link |
-| [ ] | `/pro` | none | own | prices, offers, tickets, upgrade and activate dialogs; `?buy`, `?later`; guest buy goes to login and returns |
-| [ ] | `/deposit/:code` | none | own | public view of a deposit order, QR, status, login link back to the order |
+| [x] | `/changelog` | none | own | web / extension tabs, `?tab=` |
+| [x] | `/chinh-sach` | none | own | list of the legal documents |
+| [x] | `/dieu-khoan` | none | own | document, back link |
+| [x] | `/bao-mat` | none | own | document, back link |
+| [x] | `/thanh-toan-hoan-tien` | none | own | document, back link |
+| [x] | `/pro` | none | own | prices, offers, tickets, upgrade and activate dialogs; `?buy`, `?later`; guest buy goes to login and returns |
+| [x] | `/deposit/:code` | none | own | public view of a deposit order, QR, status, login link back to the order |
 
 ### Auth and email links
 
@@ -51,113 +53,113 @@ Guard rules:
 |---|---|---|---|---|
 | [ ] | `/login` | guest | own | email login, captcha dialog, Google, GitHub, return to previous page |
 | [ ] | `/register` | guest | own | register, `?ref=`, signup gift, social login |
-| [ ] | `/forgot-password` | guest | own | send reset mail |
-| [ ] | `/auth/github/callback` | none | popup | closes and signs in the opener |
-| [ ] | `/reset-password` | none | own | works while signed in; missing token message |
-| [ ] | `/verify-email` | none | own | verify from the mail link |
-| [ ] | `/unsubscribe` | none | own | `?c`, `?t` |
+| [x] | `/forgot-password` | guest | own | send reset mail |
+| [x] | `/auth/github/callback` | none | popup | closes and signs in the opener |
+| [x] | `/reset-password` | none | own | works while signed in; missing token message |
+| [x] | `/verify-email` | none | own | verify from the mail link |
+| [x] | `/unsubscribe` | none | own | `?c`, `?t` |
 
 ### Account (all `auth`, `account` layout, with promo bar, notice bell, bottom nav)
 
 | Done | Path | Click through |
 |---|---|---|
-| [ ] | `/account` | resume list, readiness, streak, recent attempts and transactions, first-run checklist |
-| [ ] | `/account/attempts` | history list, link to reports |
-| [ ] | `/account/attempts/:id` | per-question result, filters, reveal answer |
-| [ ] | `/account/deposit` | create order, suggestions, recent orders |
-| [ ] | `/account/deposit/:code` | QR, status, credit arrives |
-| [ ] | `/account/exams` | my exams and by-subject tabs, `?tab=subject&subject=`, `?tab=chapters`, filters, unlock |
-| [ ] | `/account/frequent` | pick subject, frequent questions, chapter stats, lightbox |
-| [ ] | `/account/materials` (hidden from menu) | upload slide, quota, list |
-| [ ] | `/account/materials/:id` | chapter summaries, missing result message |
-| [ ] | `/account/review` | wrong-question book, progress, topics, remove, open exam |
-| [ ] | `/account/review/practice` | due questions, `?all`, `?subject`, `?topic`; no promo bar, no bottom nav |
-| [ ] | `/account/saved` | saved questions, filter by subject, large image |
-| [ ] | `/account/reports` | my answer reports |
-| [ ] | `/account/contribute` | upload exam photos, my contributions |
-| [ ] | `/account/grades` | FAP grades, schedule, sync card |
-| [ ] | `/account/referral` | code, link, claim, stats |
-| [ ] | `/account/giftcode` | redeem, redeemed codes, expiring credit |
-| [ ] | `/account/transactions` | transaction table |
-| [ ] | `/account/nhan-luot` | claim a free turn, `?t` |
-| [ ] | `/account/coursera` | course lookup, order form, order history |
-| [ ] | `/account/profile` | info, avatar, email, password, marketing mail, reminders, delete account |
-| [ ] | `/account/badges` | badges, progress, pin |
-| [ ] | `/account/notifications` | list, mark read |
+| [x] | `/account` | resume list, readiness, streak, recent attempts and transactions, first-run checklist |
+| [x] | `/account/attempts` | history list, link to reports |
+| [x] | `/account/attempts/:id` | per-question result, filters, reveal answer |
+| [x] | `/account/deposit` | create order, suggestions, recent orders |
+| [x] | `/account/deposit/:code` | QR, status, credit arrives |
+| [x] | `/account/exams` | my exams and by-subject tabs, `?tab=subject&subject=`, `?tab=chapters`, filters, unlock |
+| [x] | `/account/frequent` | pick subject, frequent questions, chapter stats, lightbox |
+| [x] | `/account/materials` (hidden from menu) | upload slide, quota, list |
+| [x] | `/account/materials/:id` | chapter summaries, missing result message |
+| [x] | `/account/review` | wrong-question book, progress, topics, remove, open exam |
+| [x] | `/account/review/practice` | due questions, `?all`, `?subject`, `?topic`; no promo bar, no bottom nav |
+| [x] | `/account/saved` | saved questions, filter by subject, large image |
+| [x] | `/account/reports` | my answer reports |
+| [x] | `/account/contribute` | upload exam photos, my contributions |
+| [x] | `/account/grades` | FAP grades, schedule, sync card |
+| [x] | `/account/referral` | code, link, claim, stats |
+| [x] | `/account/giftcode` | redeem, redeemed codes, expiring credit |
+| [x] | `/account/transactions` | transaction table |
+| [x] | `/account/nhan-luot` | claim a free turn, `?t` |
+| [x] | `/account/coursera` | course lookup, order form, order history |
+| [x] | `/account/profile` | info, avatar, email, password, marketing mail, reminders, delete account |
+| [x] | `/account/badges` | badges, progress, pin |
+| [x] | `/account/notifications` | list, mark read |
 
 ### Admin (all `admin`, `admin` layout, with guide, notice bell and review badges)
 
 | Done | Path | Click through |
 |---|---|---|
-| [ ] | `/admin` | stats, shortcuts, recent deposits |
-| [ ] | `/admin/coursera` | course catalogue, orders |
-| [ ] | `/admin/users` | search, role and status filters |
-| [ ] | `/admin/users/:id` | edit, balance, sessions, password reset, impersonate |
-| [ ] | `/admin/purchases` | explanation purchases and unlocks |
-| [ ] | `/admin/online` | online members and guests |
-| [ ] | `/admin/referrals` | summary, settings, list |
-| [ ] | `/admin/account-settings` | signup gift |
-| [ ] | `/admin/link-rewards` | settings, figures |
-| [ ] | `/admin/notifications` (not in menu) | filter, read, delete read |
-| [ ] | `/admin/system-notices` | send to everyone |
-| [ ] | `/admin/subjects` | filter, edit subject, clear inferred chapters |
-| [ ] | `/admin/promotions` | promo and deposit bonus settings |
-| [ ] | `/admin/marketing` | overview, campaigns, broadcasts, logs, preview |
-| [ ] | `/admin/season` | toggle Christmas theme |
-| [ ] | `/admin/wallet` | balance history, filters |
-| [ ] | `/admin/crawl-jobs` | open price, job history |
-| [ ] | `/admin/attempts` | attempts, filters |
-| [ ] | `/admin/badges` | badge stats |
-| [ ] | `/admin/deposits` | orders, filters |
-| [ ] | `/admin/bank-transactions` | matched / unmatched |
-| [ ] | `/admin/gift-codes` | create, toggle, delete, redemptions |
-| [ ] | `/admin/sepay` | config, sync |
-| [ ] | `/admin/exams` | search, filters, download zip, AI report |
-| [ ] | `/admin/exams/:id` | edit questions, answers, title, attachments, paste, delete |
-| [ ] | `/admin/exam-upload` | single and batch folder upload, job progress |
-| [ ] | `/admin/exam-gaps` | missing images or answers, upload |
-| [ ] | `/admin/reports` | review answer reports |
-| [ ] | `/admin/explanation-feedback` | review feedback |
-| [ ] | `/admin/contributions` | review contributions |
-| [ ] | `/admin/exam-comments` | approve, reject, delete, bulk |
-| [ ] | `/admin/ai` | AI config |
-| [ ] | `/admin/chatbot` | config, key, reindex, clear cache |
-| [ ] | `/admin/funnel` | funnel, prompts, period |
-| [ ] | `/admin/quality` | doubtful questions and exams |
+| [x] | `/admin` | stats, shortcuts, recent deposits |
+| [x] | `/admin/coursera` | course catalogue, orders |
+| [x] | `/admin/users` | search, role and status filters |
+| [x] | `/admin/users/:id` | edit, balance, sessions, password reset, impersonate |
+| [x] | `/admin/purchases` | explanation purchases and unlocks |
+| [x] | `/admin/online` | online members and guests |
+| [x] | `/admin/referrals` | summary, settings, list |
+| [x] | `/admin/account-settings` | signup gift |
+| [x] | `/admin/link-rewards` | settings, figures |
+| [x] | `/admin/notifications` (not in menu) | filter, read, delete read |
+| [x] | `/admin/system-notices` | send to everyone |
+| [x] | `/admin/subjects` | filter, edit subject, clear inferred chapters |
+| [x] | `/admin/promotions` | promo and deposit bonus settings |
+| [x] | `/admin/marketing` | overview, campaigns, broadcasts, logs, preview |
+| [x] | `/admin/season` | toggle Christmas theme |
+| [x] | `/admin/wallet` | balance history, filters |
+| [x] | `/admin/crawl-jobs` | open price, job history |
+| [x] | `/admin/attempts` | attempts, filters |
+| [x] | `/admin/badges` | badge stats |
+| [x] | `/admin/deposits` | orders, filters |
+| [x] | `/admin/bank-transactions` | matched / unmatched |
+| [x] | `/admin/gift-codes` | create, toggle, delete, redemptions |
+| [x] | `/admin/sepay` | config, sync |
+| [x] | `/admin/exams` | search, filters, download zip, AI report |
+| [x] | `/admin/exams/:id` | edit questions, answers, title, attachments, paste, delete |
+| [x] | `/admin/exam-upload` | single and batch folder upload, job progress |
+| [x] | `/admin/exam-gaps` | missing images or answers, upload |
+| [x] | `/admin/reports` | review answer reports |
+| [x] | `/admin/explanation-feedback` | review feedback |
+| [x] | `/admin/contributions` | review contributions |
+| [x] | `/admin/exam-comments` | approve, reject, delete, bulk |
+| [x] | `/admin/ai` | AI config |
+| [x] | `/admin/chatbot` | config, key, reindex, clear cache |
+| [x] | `/admin/funnel` | funnel, prompts, period |
+| [x] | `/admin/quality` | doubtful questions and exams |
 
 ### Redirects, fallback, dev
 
 | Done | From | To |
 |---|---|---|
-| [ ] | `/fetch` (auth) | `/account/exams` |
-| [ ] | `/exam/:examId/view` | `/exam/:examId/preview`, `?q=N` becomes `?target=N`, other query kept |
-| [ ] | `/account/catalog` (auth) | `/account/exams?tab=subject`, keeps `subject` |
-| [ ] | `/account/chapters` (auth) | `/account/exams?tab=chapters` |
-| [ ] | `/account/pe` (auth) | `/` |
-| [ ] | `/admin/settings` (admin) | `/admin/sepay` |
-| [ ] | `/admin/crawler` (admin) | `/admin/crawl-jobs` |
-| [ ] | `/admin/fuo-sources` (admin) | `/admin/exam-upload` |
-| [ ] | any other path | 404 page "Trang bạn tìm không tồn tại." |
-| [ ] | `/dev/m3` (dev server only) | component gallery |
+| [x] | `/fetch` (auth) | `/account/exams` |
+| [x] | `/exam/:examId/view` | `/exam/:examId/preview`, `?q=N` becomes `?target=N`, other query kept |
+| [x] | `/account/catalog` (auth) | `/account/exams?tab=subject`, keeps `subject` |
+| [x] | `/account/chapters` (auth) | `/account/exams?tab=chapters` |
+| [x] | `/account/pe` (auth) | `/` |
+| [x] | `/admin/settings` (admin) | `/admin/sepay` |
+| [x] | `/admin/crawler` (admin) | `/admin/crawl-jobs` |
+| [x] | `/admin/fuo-sources` (admin) | `/admin/exam-upload` |
+| [x] | any other path | 404 page "Trang bạn tìm không tồn tại." |
+| [x] | `/dev/m3` (dev server only) | component gallery |
 
 ## Global widgets and behaviour
 
 | Done | Item | Check |
 |---|---|---|
-| [ ] | Chat widget | hidden on `/admin*`, `/exam/*`, `/pro`, `/features`, and when the server turns it off; conversation kept per tab |
+| [x] | Chat widget | hidden on `/admin*`, `/exam/*`, `/pro`, `/features`, and when the server turns it off; conversation kept per tab |
 | [ ] | Bottom nav (phone width) | on `/`, `/kho-de`, `/flashcard`, `/pro`, `/learn`, `/features`, `/changelog`, `/mon`, `/account`; hidden in review practice, lessons and while doing an exam; guest and member tabs; "Thêm" drawer |
-| [ ] | Notice bell | account and admin bars, site header when signed in; unread count, realtime |
+| [x] | Notice bell | account and admin bars, site header when signed in; unread count, realtime |
 | [ ] | Daily check-in popup | opens once a day for verified users, not on `/exam/*`; reopen from the user menu |
 | [ ] | Free-turn notice | daily toast for expiring or expired free turns |
 | [ ] | Season layer | Christmas theme from the server flag, cached; decor can be turned off |
-| [ ] | Theme | saved light/dark applied before first paint |
+| [x] | Theme | saved light/dark applied before first paint |
 | [ ] | Google Tag Manager | production domain only; `route_change` on every navigation |
 | [ ] | Presence reporter | page reported on navigation with ids stripped |
 | [ ] | Guest sync | guest exams and last attempt claimed after login |
 | [ ] | Grade bridge | extension sync, `?sync=on\|off` confirmation |
-| [ ] | Global search | Ctrl/Cmd+K, arrows, Enter |
-| [ ] | Impersonation banner | shows while impersonating, "Thoát" signs out of it |
-| [ ] | Page meta | title, description, canonical, robots follow the route |
+| [x] | Global search | Ctrl/Cmd+K, arrows, Enter |
+| [x] | Impersonation banner | shows while impersonating, "Thoát" signs out of it |
+| [x] | Page meta | title, description, canonical, robots follow the route |
 | [ ] | Scroll to top | on path change only, not on query or `#` changes |
 | [ ] | Error boundary | resets on navigation |
 | [ ] | Lazy page preloading | no blank gap when switching pages |
@@ -331,3 +333,23 @@ Fixed: login, register and forgot-password loaded their form as a second chunk o
 |---|---|---|---|
 | `/login/` | 4.7 s | 8.9 s | 6.1 s |
 | `/register/` | 5.3 s | 8.2 s | 5.7 s |
+
+## Owner to verify by hand
+
+Not covered by the e2e run (no real accounts, keys, network or devices). Tick when done on the production domain after deploy.
+
+- [ ] Google login and GitHub popup login with the real providers; the captcha dialog on login; register with `?ref=` and signup gift.
+- [ ] Mail links: verify email, reset password, unsubscribe (with a real token), and the mails themselves.
+- [ ] Payments: deposit with real bank matching, SePay sync, Pro purchase, lesson pass purchase, buying an exam, gift code success, referral reward, Coursera order.
+- [ ] Everything that calls AI: explanations, chat messages, material upload, exam upload and AI solve.
+- [ ] Uploads: avatar, contribution photos, attachments, comment files.
+- [ ] Admin actions that write: save, delete, approve, broadcast, gift code create, exam edit and delete.
+- [ ] Exam timeout auto-submit, fullscreen violation counting and leave warning.
+- [ ] Flashcard card flip and arrow keys on a subject that has cards, and the locked panel.
+- [ ] Daily check-in claim, free-turn toast, Christmas toggle, grade bridge `?sync=`.
+- [ ] A real phone (bottom nav, drawer, keyboard) and a second browser (Safari, Firefox).
+- [ ] PWA: install on a real phone, upgrade from the currently installed old worker, offline reopen (known issue: the worker answers other addresses with the home page).
+- [ ] Chrome extension: exam import and FAP grade sync against the new web.
+- [ ] Google Tag Manager events and Search Console on the production domain; `llms.txt`, Google verification file and icons served.
+- [ ] Linux standalone start: `node server.js` from `release/web` on the VPS (the e2e ran `next start`, which warns it does not match `output: standalone`).
+- [ ] After deploy, crawl the sitemap once: no 5xx or 429 on `/mon/` pages (see `deploy/README.md`, section "Thứ tự deploy").
