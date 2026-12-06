@@ -8,6 +8,7 @@ test("pageMetadata", async () => {
   const home = pageMetadata("/");
   assert.equal(home.alternates?.canonical, "https://example.test/");
   assert.deepEqual(home.robots, { index: true, follow: true });
+  assert.equal((home.openGraph as { siteName?: string }).siteName, "FEPass");
 
   const priv = pageMetadata("/account/exams/");
   assert.equal(priv.alternates?.canonical, "https://example.test/account/exams/");

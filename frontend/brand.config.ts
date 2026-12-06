@@ -5,6 +5,7 @@
 export interface Brand {
   company: string; // tên công ty, hiện ở logo, footer, tiêu đề tab
   product: string; // tên sản phẩm
+  siteName: string; // tên website ngắn, dùng cho og:site_name và WebSite JSON-LD
   tagline: string; // khẩu hiệu công ty
   slogan: string; // khẩu hiệu của sản phẩm, hiện ở tiêu đề trang chủ
   description: string; // mô tả cho SEO và khi chia sẻ link
@@ -25,6 +26,7 @@ type Env = Record<string, string | undefined>;
 const DEFAULTS = {
   company: "MST Software",
   product: "Luyện thi FE FPTU",
+  siteName: "FEPass",
   tagline: "MMO Solution",
   slogan: "Hành trình đi đến điểm 10.",
   description: "Luyện thi FE FPTU: đề thi theo môn có đáp án AI, giải thích từng câu, chấm điểm thang 10. Cài tiện ích Chrome để đồng bộ điểm FAP. Đăng ký tặng credit.",
@@ -47,6 +49,7 @@ export function loadBrand(env: Env): Brand {
   return {
     company,
     product,
+    siteName: pick("NEXT_PUBLIC_SITE_NAME", DEFAULTS.siteName),
     tagline: pick("NEXT_PUBLIC_APP_TAGLINE", DEFAULTS.tagline),
     slogan: pick("NEXT_PUBLIC_APP_SLOGAN", DEFAULTS.slogan),
     description: pick("NEXT_PUBLIC_APP_DESCRIPTION", DEFAULTS.description),
@@ -70,6 +73,7 @@ export function loadBrand(env: Env): Brand {
 export const brand = loadBrand({
   NEXT_PUBLIC_COMPANY_NAME: process.env.NEXT_PUBLIC_COMPANY_NAME,
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
+  NEXT_PUBLIC_SITE_NAME: process.env.NEXT_PUBLIC_SITE_NAME,
   NEXT_PUBLIC_APP_TAGLINE: process.env.NEXT_PUBLIC_APP_TAGLINE,
   NEXT_PUBLIC_APP_SLOGAN: process.env.NEXT_PUBLIC_APP_SLOGAN,
   NEXT_PUBLIC_APP_DESCRIPTION: process.env.NEXT_PUBLIC_APP_DESCRIPTION,

@@ -21,7 +21,7 @@ export function SiteJsonLd() {
         "@context": "https://schema.org",
         "@graph": [
           { "@type": "Organization", name: brand.company, url, logo: `${brand.siteUrl}/icon-512.png`, ...(brand.facebookUrl && { sameAs: [brand.facebookUrl] }), ...(brand.contactEmail && { email: brand.contactEmail }) },
-          { "@type": "WebSite", name: brand.product, alternateName: "FEPass", url, inLanguage: "vi" },
+          { "@type": "WebSite", name: brand.siteName, alternateName: brand.product, url, inLanguage: "vi" },
         ],
       }}
     />
