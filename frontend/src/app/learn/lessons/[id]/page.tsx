@@ -17,7 +17,7 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 // Bài học thử (khách đọc được) thì server dựng sẵn nội dung; bài khác trả null và trang đòi đăng nhập như cũ.
 // Đối chiếu mã với danh sách bài công khai (đã cache) TRƯỚC khi gọi API theo mã: mã bịa không tạo thêm cache hay tải.
 async function load(params: Props["params"]) {
-  const { id } = await params;
+  const id = (await params).id.toLowerCase(); // UUID viết hoa vẫn mở được; địa chỉ chuẩn dùng chữ thường
   await connection();
   if (!ID.test(id)) notFound();
   const { subjects } = await serverGet<LessonSubjects>("/lessons/subjects");

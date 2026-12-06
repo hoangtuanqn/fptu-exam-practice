@@ -11,7 +11,7 @@ import { LessonContent } from "./LessonContent";
 
 // /learn/lessons/:id: phần đọc của bài; làm câu ở trang luyện đề. initial: bản khách do server dựng (bài học thử).
 export default function LessonPage({ initial }: { initial?: Lesson }) {
-  const { id = "" } = useParams();
+  const id = (useParams().id ?? "").toLowerCase(); // khớp địa chỉ chuẩn chữ thường của server
   const q = useViewerApi(() => lessonApi.lesson(id), [id], initial);
 
   return (
