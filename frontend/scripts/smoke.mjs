@@ -75,14 +75,23 @@ for (const path of ["/mon/khong-co/", "/mon/zzz999/", "/learn/zzz999/"]) {
   const { status } = await get(path);
   check(path, status === 404, `status ${status}, want 404`);
 }
+const visible = (html) => html.replace(/<script.*?<\/script>/gs, "");
 const home = await get("/");
+// Mọi môn có đề trong sitemap đều có liên kết thật trong HTML của /kho-de/ (trang chủ liên kết tới đó): cách ra trang môn trong 2 lượt bấm, không cần JS
+const sitemap = (await get("/sitemap.xml")).html;
+const monUrls = [...sitemap.matchAll(/<loc>[^<]*?(\/mon\/[^<]+)<\/loc>/g)].map((m) => m[1]);
+const khoDe = visible((await get("/kho-de/")).html);
+check("/sitemap.xml", monUrls.length > 0, "no /mon/ URLs");
+check("/kho-de/", monUrls.every((u) => khoDe.includes(`href="${u}"`)), `subjects in sitemap without a link on /kho-de/: ${monUrls.filter((u) => !khoDe.includes(`href="${u}"`)).slice(0, 5).join(", ")}`);
+check("/", /href="\/kho-de\/"/.test(home.html), "home has no link to /kho-de/");
+check("/", /property="og:site_name" content="FEPass"/.test(home.html), "og:site_name is not FEPass");
+check("/", /"@type":"WebSite","name":"FEPass"/.test(home.html), "WebSite JSON-LD name is not FEPass");
 check("/", (home.html.match(/<main[ >]/g) ?? []).length === 1, "need exactly one <main>");
 const account = await get("/account/");
 check("/account/", /<meta name="robots" content="noindex/.test(account.html), "noindex missing");
 
 // Bài học thử: chữ của bài nằm trong HTML, đi tiếp bằng liên kết thật tới bài khoá đầu tiên; bài khoá không lộ nội dung
 const LESSON = /href="(\/learn\/lessons\/[0-9a-f-]{36}\/)"/;
-const visible = (html) => html.replace(/<script.*?<\/script>/gs, "");
 let next = LESSON.exec((await get("/learn/osg202/")).html)?.[1];
 check("/learn/osg202/", next, "no link to a free lesson");
 let free = 0;

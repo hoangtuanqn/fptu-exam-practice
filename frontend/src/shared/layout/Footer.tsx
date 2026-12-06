@@ -11,6 +11,7 @@ import { Logo } from "@/shared/brand/Logo";
 const linkClass = "md-motion hover:text-primary hover:underline";
 const PRODUCT_LINKS = [
   { to: "/kho-de", label: "Kho đề" },
+  { to: "/kho-de#danh-sach-mon", label: "Tất cả môn" },
   { to: "/features", label: "Tính năng" },
   { to: "/learn", label: "Bí Kíp FE" },
   { to: "/pro", label: "Gói Pro" },

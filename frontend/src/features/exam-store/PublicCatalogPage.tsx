@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "@/shared/router";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -21,7 +21,7 @@ import { SubjectBrowser } from "./SubjectBrowser";
 
 // Kho đề công khai (/kho-de): khách xem toàn bộ môn và đề trước khi đăng ký. Con số là số thật đếm từ danh mục, không phóng đại.
 // Chưa chọn môn: tiêu đề, số liệu, ô tìm và lưới mọi môn. Đã chọn môn (?subject=PRO192): danh sách đề của môn đó.
-export default function PublicCatalogPage({ initial }: { initial: { subjects: CatalogSubject[]; overview: LibraryOverview; exams?: CatalogPage } }) {
+export default function PublicCatalogPage({ initial, index }: { initial: { subjects: CatalogSubject[]; overview: LibraryOverview; exams?: CatalogPage }; index?: ReactNode }) {
   const { user } = useAuth();
   const [url, setUrl] = useUrlState({ subject: "" });
   const code = url.subject.toUpperCase();
@@ -84,7 +84,10 @@ export default function PublicCatalogPage({ initial }: { initial: { subjects: Ca
               </div>
             )
           ) : (
-            <CatalogOverview subjects={subjects} overview={overview} onPick={(c) => setUrl({ subject: c })} />
+            <>
+              <CatalogOverview subjects={subjects} overview={overview} onPick={(c) => setUrl({ subject: c })} />
+              {index}
+            </>
           )}
         </div>
       </main>

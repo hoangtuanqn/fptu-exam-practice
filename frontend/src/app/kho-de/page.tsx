@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { CatalogPage, CatalogSubject, LibraryOverview } from "@/features/exam-store/catalog.api";
 import PublicCatalogPage from "@/features/exam-store/PublicCatalogPage";
+import { SubjectIndex } from "@/features/exam-store/SubjectIndex";
 import { loadExamPage, type ListQuery } from "@/features/exam-store/publicPage";
 import { serverGet } from "@/shared/api/server";
 import { Breadcrumbs } from "@/shared/seo/JsonLd";
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: Props) {
     <>
       {/* Danh sách của một môn đã canonical về /mon/<mã> nên không mang breadcrumb của kho đề */}
       {!subject && <Breadcrumbs items={[["Trang chủ", "/"], ["Kho đề", "/kho-de"]]} />}
-      <PublicCatalogPage initial={{ subjects, overview, exams: list?.exams }} />
+      <PublicCatalogPage initial={{ subjects, overview, exams: list?.exams }} index={<SubjectIndex subjects={subjects} />} />
     </>
   );
 }
