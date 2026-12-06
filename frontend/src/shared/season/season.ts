@@ -24,7 +24,6 @@ export function isLiteMotion(): boolean {
   );
 }
 
-const FLAG_KEY = "fepass.season.xmas"; // giá trị cờ máy chủ lần trước, dùng ngay lúc mở trang để không nháy
 const DECOR_KEY = "fepass.xmasDecor"; // "off" = người dùng đã tắt trang trí (tuyết + đồ trang trí)
 
 const get = (key: string) => {
@@ -42,8 +41,12 @@ const set = (key: string, value: string) => {
   }
 };
 
-export const readCachedFlag = () => get(FLAG_KEY) === "1";
-export const writeCachedFlag = (on: boolean) => set(FLAG_KEY, on ? "1" : "0");
 export const readDecor = () => get(DECOR_KEY) !== "off";
 export const writeDecor = (on: boolean) => set(DECOR_KEY, on ? "on" : "off");
 
+
+/**
+ * Chạy trong <head> trước lần vẽ đầu (chỉ chèn khi server đang mùa): server luôn vẽ bản "bật trang trí",
+ * script này chỉ GỠ data-xmas-decor khi người dùng đã tắt và THÊM data-xmas-lite cho máy yếu. Giữ khớp với readDecor / isLiteMotion ở trên.
+ */
+export const seasonHeadScript = `try{var h=document.documentElement,n=navigator;if(localStorage.getItem("${DECOR_KEY}")==="off")h.removeAttribute("data-xmas-decor");else if(matchMedia("(prefers-reduced-motion: reduce)").matches||(n.connection&&n.connection.saveData)||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4||innerWidth<640)h.setAttribute("data-xmas-lite","")}catch(e){}`;
