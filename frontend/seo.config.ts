@@ -15,7 +15,7 @@ export interface PageSeo {
 export const PUBLIC_PAGES: Record<string, PageSeo> = {
   "/": {
     title: "FEPass: Luyện thi FE FPTU có đáp án và giải thích AI",
-    description: "Đề thi FE theo môn kèm đáp án AI, giải thích từng câu, chấm điểm thang 10. Cài tiện ích Chrome, đăng ký tặng credit.",
+    description: "Luyện đề thi FE FPTU theo môn có đáp án AI, giải thích từng câu, chấm điểm thang 10. Đăng ký miễn phí, nhận credit để làm thử ngay.",
     index: true,
   },
   "/features": {
@@ -29,43 +29,43 @@ export const PUBLIC_PAGES: Record<string, PageSeo> = {
     index: true,
   },
   "/learn": {
-    title: "Bí Kíp FE: học thuộc một cách thông minh",
-    description: "Bài học soạn theo đề thi FE: đề hỏi gì học cái đó, học xong luyện ngay. Học thử chương 1 miễn phí.",
+    title: "Bí Kíp FE: bài học ôn thi FE FPTU theo đề thật",
+    description: "Bài học soạn bám sát đề thi FE FPTU: đề hỏi gì học cái đó, học xong luyện ngay với câu hỏi thật. Học thử chương 1 miễn phí.",
     index: true,
   },
   "/pro": {
-    title: "Gói Pro trọn kỳ, không giới hạn lượt",
-    description: "Trả một lần dùng cả kỳ. Không giới hạn lượt lấy đề và giải thích AI.",
+    title: "Gói Pro luyện thi FE FPTU, dùng trọn kỳ",
+    description: "Trả một lần dùng cả kỳ: không giới hạn lượt lấy đề và giải thích AI khi luyện đề thi FE FPTU. Xem quyền lợi và nâng cấp gói Pro.",
     index: true,
   },
   "/flashcard": {
     title: "Flashcard ôn thi FE theo từng môn FPTU",
-    description: "Flashcard từng môn FPTU: xem lần lượt từng câu hỏi, bấm hiện đáp án để tự kiểm tra trước kỳ thi FE.",
+    description: "Flashcard từng môn FPTU: xem lần lượt từng câu hỏi, bấm hiện đáp án để tự kiểm tra trước kỳ thi FE. Chọn môn và ôn ngay.",
     index: true,
   },
   "/changelog": {
     title: "Có gì mới: lịch sử cập nhật web và tiện ích",
-    description: "Danh sách tính năng mới, cải tiến và sửa lỗi theo từng phiên bản của Luyện thi FE FPTU và tiện ích Chrome.",
+    description: "Danh sách tính năng mới, cải tiến và sửa lỗi theo từng phiên bản của Luyện thi FE FPTU và tiện ích Chrome, cập nhật liên tục.",
     index: true,
   },
   "/chinh-sach": {
     title: "Chính sách của FEPass",
-    description: "Điều khoản sử dụng, chính sách bảo mật và quy định thanh toán, hoàn tiền của FEPass.",
+    description: "Điều khoản sử dụng, chính sách bảo mật, quy định thanh toán và hoàn tiền của FEPass, nền tảng luyện thi FE FPTU. Đọc trước khi dùng dịch vụ.",
     index: true,
   },
   "/dieu-khoan": {
     title: "Điều khoản sử dụng",
-    description: "Quy định khi tạo tài khoản và dùng FEPass: tài khoản, nội dung, credit, bản quyền và xử lý vi phạm.",
+    description: "Quy định khi tạo tài khoản và dùng FEPass: tài khoản, nội dung, credit, bản quyền và cách xử lý vi phạm. Áp dụng cho mọi thành viên.",
     index: true,
   },
   "/bao-mat": {
     title: "Chính sách bảo mật",
-    description: "FEPass thu thập dữ liệu nào, dùng vào việc gì, chia sẻ với ai và bạn có những quyền gì với dữ liệu của mình.",
+    description: "FEPass thu thập dữ liệu nào, dùng vào việc gì, chia sẻ với ai và bạn có những quyền gì với dữ liệu cá nhân của mình khi dùng nền tảng.",
     index: true,
   },
   "/thanh-toan-hoan-tien": {
     title: "Thanh toán và hoàn tiền",
-    description: "Cách nạp credit, mua gói Pro, hạn dùng credit và các trường hợp được hoàn tiền tại FEPass.",
+    description: "Cách nạp credit, mua gói Pro, hạn dùng credit và các trường hợp được hoàn tiền tại FEPass. Xem chi tiết trước khi thanh toán.",
     index: true,
   },
   "/register": {
@@ -75,7 +75,7 @@ export const PUBLIC_PAGES: Record<string, PageSeo> = {
   },
   "/login": {
     title: "Đăng nhập Luyện thi FE FPTU",
-    description: "Đăng nhập bằng email, Google hoặc GitHub để vào kho đề của bạn, xem lịch sử làm bài và số dư credit.",
+    description: "Đăng nhập Luyện thi FE FPTU bằng email, Google hoặc GitHub để vào kho đề của bạn, xem lịch sử làm bài và số dư credit.",
     index: true,
   },
 };
@@ -175,11 +175,26 @@ const subjectByPath = new Map(SUBJECTS.map((s) => [`/mon/${s.code.toLowerCase()}
 
 export const subjectPath = (code: string) => `/mon/${code.toLowerCase()}`;
 
+// Giới hạn hiển thị trên Google: tiêu đề kèm hậu tố " | FEPass" khoảng 60 ký tự, mô tả khoảng 160 ký tự
+const TITLE_MAX = 60 - 9; // 9 = độ dài hậu tố " | FEPass"
+const DESC_MAX = 160;
+
+/** Cắt chuỗi dài hơn `max` ở ranh giới từ và thêm "…", để tên môn dài không làm tiêu đề/mô tả bị Google cắt giữa chừng */
+export function fit(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, Math.max(1, max - 1));
+  const word = cut.replace(/\s+\S*$/, "").replace(/[\s,:;(\-–&]+$/, "");
+  return word.replace(/\s+(và|and|of|the|for|to|in|với|của)$/i, "") + "…"; // không kết thúc bằng từ nối
+}
+
 // Mỗi môn một tiêu đề và mô tả riêng (có mã môn và tên môn), nên không trùng nhau giữa 300+ trang
 export function subjectSeo(s: { code: string; name: string }): PageSeo {
+  const head = `Đề thi FE ${s.code}: `;
+  const body = (name: string) => `Luyện đề thi FE môn ${s.code} (${name}) tại FEPass: đề có đáp án AI, giải thích từng câu, câu hay ra qua các kỳ thi, chấm điểm thang 10.`;
+  const nameRoom = DESC_MAX - body("").length;
   return {
-    title: `Đề thi FE ${s.code}: ${s.name}`,
-    description: `Luyện đề thi FE môn ${s.code} (${s.name}) tại FEPass: đề có đáp án AI, giải thích từng câu, câu hay ra qua các kỳ thi, chấm điểm thang 10.`,
+    title: head + fit(s.name, TITLE_MAX - head.length),
+    description: body(fit(s.name, nameRoom)),
     index: true,
   };
 }
@@ -188,9 +203,12 @@ export function subjectSeo(s: { code: string; name: string }): PageSeo {
 const subjectByCode = new Map(SUBJECTS.map((s) => [s.code.toLowerCase(), s]));
 
 export function learnSeo(s: { code: string; name: string }): PageSeo {
+  const head = `Bí Kíp FE ${s.code}: `;
+  const body = (name: string) => `Bài học môn ${s.code} (${name}) soạn theo đề thi FE FPTU: đề hỏi gì học cái đó, học xong luyện ngay với câu hỏi thật. Học thử miễn phí.`;
+  const nameRoom = DESC_MAX - body("").length;
   return {
-    title: `Bí Kíp FE ${s.code}: ${s.name}`,
-    description: `Bài học môn ${s.code} (${s.name}) soạn theo đề thi FE: đề hỏi gì học cái đó, học xong luyện ngay.`,
+    title: head + fit(s.name, TITLE_MAX - head.length),
+    description: body(fit(s.name, nameRoom)),
     index: true,
   };
 }
