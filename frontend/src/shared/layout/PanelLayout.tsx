@@ -24,6 +24,7 @@ import { Fab, IconButton } from "@/shared/ui/Button";
 import { ThemeToggle } from "@/shared/theme/ThemeToggle";
 import { VerifyEmailNotice } from "@/features/verify-email/VerifyEmailNotice";
 import { XmasGarland } from "@/shared/season/XmasArt";
+import { XmasCountdown } from "@/shared/season/XmasCountdown";
 
 export interface NavItem {
   to: string;
@@ -405,6 +406,7 @@ export function PanelLayout({
           </div>
           <XmasGarland />
         </header>
+        <XmasCountdown />
 
         <VerifyEmailNotice />
         {notice}

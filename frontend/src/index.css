@@ -836,3 +836,11 @@ html {
   .popup-climber .climb-hand-l { animation: climb-reach 0.9s ease-in-out infinite; }
   .popup-climber .climb-hand-r { animation: climb-reach 0.9s ease-in-out -0.45s infinite; }
 }
+
+/* Dải đếm ngược Giáng sinh (shared/season/XmasCountdown): màu cố định để chữ trắng đủ tương phản ở cả hai giao diện */
+.xmas-cd {
+  background: radial-gradient(ellipse 60% 120% at 50% 0, #b3282d, transparent 70%), linear-gradient(90deg, #7a1519, #9c2227 50%, #7a1519);
+}
+[data-theme="dark"] .xmas-cd {
+  background: radial-gradient(ellipse 60% 120% at 50% 0, #8f2025, transparent 70%), linear-gradient(90deg, #4e0e11, #6e171b 50%, #4e0e11);
+}

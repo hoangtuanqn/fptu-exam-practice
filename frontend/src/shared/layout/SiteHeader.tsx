@@ -9,10 +9,12 @@ import { UserNoticeBell } from "@/features/notifications/UserNoticeBell";
 // Ô tìm kiếm trên header: nằm trong feature search (ngoại lệ đã biết như UserNoticeBell)
 import { SearchTrigger } from "@/features/search/GlobalSearch";
 import { XmasGarland } from "@/shared/season/XmasArt";
+import { XmasCountdown } from "@/shared/season/XmasCountdown";
 
 // Header của các trang công khai ngoài trang chủ (/features, /pro): giống header trang chủ (logo, tên, điều hướng, giao diện, tài khoản)
 export function SiteHeader() {
   return (
+    <>
     <header className="site-header">
       <div className="site-header-brand">
         <Link to="/" className="shrink-0" title={brand.company}>
@@ -32,5 +34,7 @@ export function SiteHeader() {
       </div>
       <XmasGarland />
     </header>
+    <XmasCountdown />
+    </>
   );
 }
