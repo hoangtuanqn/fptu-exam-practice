@@ -47,6 +47,3 @@ export const writeCachedFlag = (on: boolean) => set(FLAG_KEY, on ? "1" : "0");
 export const readDecor = () => get(DECOR_KEY) !== "off";
 export const writeDecor = (on: boolean) => set(DECOR_KEY, on ? "on" : "off");
 
-const cdKey = (year: number) => `fepass.xmasCountdown.${year}`; // "x" = người dùng đã đóng dải đếm ngược của năm đó
-export const readCountdownClosed = (year: number) => get(cdKey(year)) === "x";
-export const writeCountdownClosed = (year: number) => set(cdKey(year), "x");

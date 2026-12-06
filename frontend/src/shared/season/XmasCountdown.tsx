@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "@/shared/router";
 import { XmasGift, XmasTree } from "./XmasArt";
 import { useSeason } from "./SeasonContext";
 import { countdownParts } from "./countdown";
-import { readCountdownClosed, writeCountdownClosed } from "./season";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -34,18 +32,15 @@ function Tile({ value, label }: { value: number; label: string }) {
 
 /**
  * Dải đếm ngược Giáng sinh ngay dưới header (đặt một dòng sau mỗi header). Chỉ để trang trí: nằm trong luồng với chiều cao cố định
- * (không xô bố cục), chỉ hiện khi đang mùa + còn bật trang trí + chưa tới 0h 25/12 + chưa đóng trong năm nay.
+ * (không xô bố cục), chỉ hiện khi đang mùa + còn bật trang trí + chưa tới 0h 25/12. Người dùng không đóng riêng dải này được (tắt cả trang trí thì dải cũng ẩn).
  * Server không vẽ dải này (cờ mùa đọc ở trình duyệt trước lần vẽ đầu). Một interval 1 giây, tạm dừng khi tab ẩn. Không có animation.
  */
 export function XmasCountdown() {
   const { showDecor } = useSeason();
   const { pathname } = useLocation();
-  const [closed, setClosed] = useState<boolean | null>(null); // null = chưa đọc bộ nhớ
   const [now, setNow] = useState(() => new Date());
 
-  useLayoutEffect(() => setClosed(readCountdownClosed(new Date().getFullYear())), []);
-
-  const active = showDecor && closed === false;
+  const active = showDecor;
   useEffect(() => {
     if (!active) return;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -109,17 +104,6 @@ export function XmasCountdown() {
 
       <p className="sr-only">{spoken}</p>
       <div aria-hidden className="xmas-snowhill pointer-events-none absolute inset-x-0 bottom-0 h-3 sm:h-5" />
-      <button
-        type="button"
-        aria-label="Đóng"
-        onClick={() => {
-          writeCountdownClosed(new Date().getFullYear());
-          setClosed(true);
-        }}
-        className="absolute right-1 top-1 z-[1] flex h-10 w-10 items-center justify-center rounded-full text-white/85 hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-      >
-        <X size={18} />
-      </button>
     </section>
   );
 }
