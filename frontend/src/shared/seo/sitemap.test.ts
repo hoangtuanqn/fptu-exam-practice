@@ -14,12 +14,13 @@ test("sitemap lists public, subject and lesson pages, and survives a dead API", 
       if (!new Headers(init?.headers).get("X-Guest-Id")) return new Response(null, { status: 401 });
       return Response.json({ data: { subjects: [{ code: "OSG202" }, { code: "NOPE999" }] } });
     }
+    if (String(input).endsWith("/lessons/subjects/NOPE999")) return Response.json({ data: { chapters: [{ lessons: [{ id: "free-2", locked: false }] }] } });
     if (String(input).endsWith("/lessons/subjects/OSG202")) return Response.json({ data: { chapters: [{ lessons: [{ id: "free-1", locked: false }, { id: "paid-1", locked: true }] }] } });
     if (String(input).endsWith("/catalog/subjects")) return Response.json({ data: [{ code: "NEW101", total: 2 }, { code: "ONLY201", total: 1 }, { code: "EMPTY101", total: 0 }] });
     return Response.json({ data: [{ code: "OSG202" }, { code: "NEW101" }, { code: "NONE101" }] });
   };
   const up = await urls();
-  for (const p of ["/", "/register/", "/login/", "/learn/", "/mon/osg202/", "/mon/new101/", "/mon/only201/", "/learn/osg202/", "/learn/lessons/free-1/"]) assert.ok(up.includes(`https://example.test${p}`), p);
+  for (const p of ["/", "/register/", "/login/", "/learn/", "/mon/osg202/", "/mon/new101/", "/mon/only201/", "/learn/osg202/", "/learn/lessons/free-1/", "/learn/lessons/free-2/"]) assert.ok(up.includes(`https://example.test${p}`), p);
   assert.ok(!up.includes("https://example.test/learn/nope999/"));
   for (const p of ["/mon/pro192/", "/mon/empty101/", "/mon/none101/", "/learn/lessons/paid-1/"]) assert.ok(!up.includes(`https://example.test${p}`), p);
 

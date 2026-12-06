@@ -38,12 +38,12 @@ async function dataPaths(): Promise<string[]> {
     // API chỉ trả bài đã xuất bản cho khách
     apiGet<{ subjects: { code: string }[] }>("/lessons/subjects").then((d) => valid(d.subjects), () => []),
   ]);
-  // Trang /learn/<mã> chỉ mở với mã có trong hai danh sách môn (findSubject)
+  // Trang /learn/<mã> chỉ mở với mã có trong hai danh sách môn (findSubject); trang bài học thì chỉ cần API bài học
   const known = new Set(valid([...rows, ...catalog]));
   const learn = lessons.filter((code) => known.has(code));
   const withExams = catalog.length ? valid(catalog.filter((s) => s.total > 0)) : valid(SUBJECTS);
   const free = await Promise.all(
-    learn.map((code) =>
+    lessons.map((code) =>
       apiGet<LessonOutline>(`/lessons/subjects/${code}`).then(
         (o) => o.chapters.flatMap((c) => c.lessons.filter((l) => !l.locked).map((l) => `/learn/lessons/${l.id}`)),
         () => [],
