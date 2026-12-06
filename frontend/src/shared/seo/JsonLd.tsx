@@ -20,8 +20,8 @@ export function SiteJsonLd() {
       data={{
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "Organization", name: brand.company, url, logo: `${brand.siteUrl}/icon-512.png` },
-          { "@type": "WebSite", name: brand.product, url },
+          { "@type": "Organization", name: brand.company, url, logo: `${brand.siteUrl}/icon-512.png`, ...(brand.facebookUrl && { sameAs: [brand.facebookUrl] }), ...(brand.contactEmail && { email: brand.contactEmail }) },
+          { "@type": "WebSite", name: brand.product, alternateName: "FEPass", url, inLanguage: "vi" },
         ],
       }}
     />
