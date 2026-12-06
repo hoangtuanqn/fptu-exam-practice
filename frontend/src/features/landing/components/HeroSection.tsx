@@ -20,7 +20,7 @@ interface Props {
 }
 
 // Phần đầu trang: tiêu đề, ô chọn môn (việc chính, nằm ngay dưới tiêu đề), rồi mới tới số liệu kho đề, lời giới thiệu và ưu đãi.
-// Đã chọn môn (?subject=) thì ẩn hết phần còn lại để danh sách đề lên đầu màn hình.
+// Đã chọn môn (?subject=) thì ẩn hết phần còn lại để danh sách đề lên đầu màn hình; cảnh Giáng sinh chỉ có ở trang chủ chưa chọn môn.
 // Phong cách học thuật: nền giấy ấm, màu navy, một điểm nhấn vàng đồng, không chữ chuyển sắc hay hiệu ứng phát sáng.
 export function HeroSection({ onImported, userName }: Props) {
   const isGuest = !userName;
@@ -43,9 +43,9 @@ export function HeroSection({ onImported, userName }: Props) {
       </div>
       {/* "Sân khấu" mùa Giáng sinh: bọc tiêu đề + ô chọn môn để cảnh nền (XmasScene) cao đúng bằng phần này. Ngoài mùa chỉ là khối thường, không đổi giao diện */}
       <div className="relative">
-        {showDecor && <XmasScene />}
+        {showDecor && !picked && <XmasScene />}
         {showDecor && !picked && <XmasGreeting guest={isGuest} />}
-        <div className={`xmas-pick mx-auto w-full max-w-3xl px-5 text-center ${showDecor ? "pb-8 sm:pb-10" : ""} ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : showDecor ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+        <div className={`${showDecor && !picked ? "xmas-pick " : ""}mx-auto w-full max-w-3xl px-5 text-center ${showDecor && !picked ? "pb-8 sm:pb-10" : ""} ${picked ? "pt-4" : isGuest ? "pt-5 sm:pt-7" : showDecor ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
         {picked ? (
           <h1 className="sr-only">Chọn đề</h1>
         ) : (
