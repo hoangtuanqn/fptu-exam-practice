@@ -62,12 +62,14 @@ export function ImageLightbox({ items, index, onIndex, onClose, discussion }: { 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (ownsKeys(e.target, root.current)) return;
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") go(index - 1);
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation(); // chỉ đóng lớp trên cùng: hộp thoại nằm dưới ảnh không được đóng theo
+        onClose();
+      } else if (e.key === "ArrowLeft") go(index - 1);
       else if (e.key === "ArrowRight") go(index + 1);
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true); // pha bắt: chạy trước các hộp thoại lắng nghe ở document
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose, go, index]);
 
   // Tự chạy: hết ảnh cuối thì dừng
