@@ -64,6 +64,11 @@ const components: Components = {
 // Bài học: ảnh là hình trong giáo trình, chú thích lấy từ alt (span vì ảnh markdown nằm trong <p>)
 const withFigures: Components = {
   ...components,
+  // Thứ bậc đúng cho SEO (h1 của trang > h2 > h3), cùng class với bản trong khung giải thích
+  h1: ({ children }) => <h2 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h2>,
+  h2: ({ children }) => <h2 className="mb-2 mt-4 text-base font-semibold text-slate-900 first:mt-0">{children}</h2>,
+  h3: ({ children }) => <h3 className="mb-1.5 mt-3 text-sm font-semibold uppercase tracking-wide text-slate-500 first:mt-0">{children}</h3>,
+  h4: ({ children }) => <h4 className="mb-1 mt-3 font-semibold text-slate-900 first:mt-0">{children}</h4>,
   img: ({ src, alt }) => (
     <span className="my-4 block text-center">
       <img src={src} alt={alt ?? ""} loading="lazy" className="mx-auto h-auto max-h-96 w-auto max-w-full rounded border border-slate-200 bg-white p-2" />
