@@ -1,10 +1,13 @@
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Download, ExternalLink, Eye, File, FileArchive, FileText, Film, Music, type LucideIcon } from "lucide-react";
 import type { ExamAttachment } from "@/features/exam/types";
-import { ImageLightbox } from "@/features/exam-preview/ImageLightbox";
 import { buttonClass } from "@/shared/ui/Button";
 import { ProtectedImg } from "@/shared/ui/ProtectedImg";
 import { formatBytes } from "@/shared/utils/formatters";
+
+// Chỉ mở khi bấm vào ảnh; kéo theo khung thảo luận và trình dựng markdown nên không nạp cùng màn hình đề
+const ImageLightbox = dynamic(() => import("@/features/exam-preview/ImageLightbox").then((m) => m.ImageLightbox));
 
 export const ICONS: Record<ExamAttachment["kind"], LucideIcon> = {
   pdf: FileText,
