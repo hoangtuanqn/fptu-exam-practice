@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMascotSvg } from "./useMascotSvg";
 
-// Tuần lộc kéo xe trượt chở Cóc Pass bay ngang màn hình, thỉnh thoảng mới một lần (lần đầu sau ~12s, các lần sau cách 50-100s).
-// Chỉ animate transform bằng CSS (.reindeer-*), không nhận thao tác; người bật "giảm chuyển động" không thấy gì.
+// Tuần lộc kéo xe trượt chở Cóc Pass bay ngang màn hình, hiếm khi mới một lần (lần đầu sau ~45s, các lần sau cách 3-5 phút; máy yếu không mount, xem SeasonDecor).
+// Chỉ một animation transform bằng CSS (.reindeer-fly); chân và thân đứng yên, không nhận thao tác; người bật "giảm chuyển động" không thấy gì.
 
 const OUT = "#5f3a0d";
 const FUR = "#b87333";
@@ -37,7 +37,7 @@ const SLEIGH_SVG =
   `<path d="M2 36H76C86 36 90 30 86 26" fill="none" stroke="#e0a000" stroke-width="3" stroke-linecap="round"/>` +
   `<path d="M22 31V36M58 31V36" stroke="#e0a000" stroke-width="2.4"/></svg>`;
 
-const randomDelay = (first: boolean) => (first ? 12_000 : 50_000 + Math.random() * 50_000);
+const randomDelay = (first: boolean) => (first ? 45_000 : 180_000 + Math.random() * 120_000);
 
 export default function ReindeerFlyby() {
   const toad = useMascotSvg();

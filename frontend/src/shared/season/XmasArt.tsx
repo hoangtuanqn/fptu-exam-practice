@@ -34,16 +34,15 @@ export function XmasGift({ className = "", tone = "red" }: { className?: string;
   );
 }
 
-// Bóng đèn trong một chu kỳ 128px: dây võng đều giữa các móc, bóng treo ở điểm thấp nhất.
-// Mỗi màu một lớp lặp; ba nhóm nhấp nháy lệch pha (a: đỏ + xanh dương, b: xanh lá, c: vàng)
+// Bóng đèn trong một chu kỳ 128px: dây võng đều giữa các móc, bóng treo ở điểm thấp nhất. Mỗi màu một lớp lặp.
 const BULBS = [
-  { x: 16, tone: "red", group: "a" },
-  { x: 48, tone: "green", group: "b" },
-  { x: 80, tone: "gold", group: "c" },
-  { x: 112, tone: "blue", group: "a" },
+  { x: 16, tone: "red" },
+  { x: 48, tone: "green" },
+  { x: 80, tone: "gold" },
+  { x: 112, tone: "blue" },
 ] as const;
 
-/** Chuỗi đèn lặp ngang, cao 13px (dây bắt đầu ở mép trên y=0, bóng ~7x7px). Nhấp nháy bằng opacity (CSS .xmas-twinkle; màn làm đề đứng yên) */
+/** Chuỗi đèn lặp ngang, cao 13px (dây bắt đầu ở mép trên y=0, bóng ~7x7px). Đứng yên (không nhấp nháy, không phát sáng) cho nhẹ máy */
 export function XmasLights({ className = "" }: { className?: string }) {
   return (
     <svg width="100%" height="13" aria-hidden className={`block overflow-visible ${className}`}>
@@ -61,7 +60,7 @@ export function XmasLights({ className = "" }: { className?: string }) {
       </defs>
       <rect width="100%" height="13" fill="url(#xmas-wire)" />
       {BULBS.map((b) => (
-        <rect key={b.tone} width="100%" height="13" fill={`url(#xmas-bulb-${b.tone})`} className={`xmas-glow-${b.tone} xmas-twinkle xmas-twinkle-${b.group}`} />
+        <rect key={b.tone} width="100%" height="13" fill={`url(#xmas-bulb-${b.tone})`} />
       ))}
     </svg>
   );
@@ -70,7 +69,7 @@ export function XmasLights({ className = "" }: { className?: string }) {
 /**
  * Dây đèn treo NGAY DƯỚI mép dưới thanh trên cùng (top: 100% trong header có position): không bao giờ đè logo, menu, ô tìm kiếm
  * hay nút trong header; bóng rủ ~12px xuống dải bên dưới, không nhận thao tác, nằm dưới menu/popup của header.
- * Màn làm đề: nhỏ hơn, đứng yên, nhạt. Không hiện ở quản trị.
+ * Màn làm đề: nhỏ hơn, nhạt. Không hiện ở quản trị.
  */
 export function XmasGarland() {
   const { showDecor } = useSeason();

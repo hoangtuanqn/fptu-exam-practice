@@ -10,6 +10,20 @@ export function isXmas(serverFlag: boolean, now: Date, force?: string): boolean 
   return serverFlag && now < XMAS_END;
 }
 
+type LiteNavigator = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+
+/** Máy yếu / người dùng muốn nhẹ: giảm chuyển động, tiết kiệm dữ liệu, <= 4 nhân, <= 4GB RAM hoặc màn nhỏ (< 640px). Lúc đó mùa chỉ còn trang trí đứng yên */
+export function isLiteMotion(): boolean {
+  const n = navigator as LiteNavigator;
+  return (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    !!n.connection?.saveData ||
+    (n.hardwareConcurrency ?? 8) <= 4 ||
+    (n.deviceMemory ?? 8) <= 4 ||
+    window.innerWidth < 640
+  );
+}
+
 const FLAG_KEY = "fepass.season.xmas"; // giá trị cờ máy chủ lần trước, dùng ngay lúc mở trang để không nháy
 const DECOR_KEY = "fepass.xmasDecor"; // "off" = người dùng đã tắt trang trí (tuyết + đồ trang trí)
 
