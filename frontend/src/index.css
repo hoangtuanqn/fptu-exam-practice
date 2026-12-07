@@ -835,6 +835,10 @@ html[data-searching] .xmas-twinkle {
   background: linear-gradient(90deg, transparent, var(--xmas-gold) 12%, var(--xs-edge-2, #cf4d44) 55%, var(--xmas-gold) 88%, transparent);
   opacity: 0.9;
 }
+/* Người đã đăng nhập thấy HTML của khách trước (server vẽ "môn nào?" kèm gạch): React giữ nguyên class lúc hydrate nên gạch còn dính vào lời chào. Script ở <head> đã gắn data-authed trước lần vẽ đầu, nên ẩn gạch ở đây */
+html[data-authed] .xmas-accent::after {
+  display: none;
+}
 [data-season="xmas"] .xmas-pick input[data-search] {
   border: 1.5px solid transparent;
   background: linear-gradient(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container-lowest)) padding-box, linear-gradient(90deg, var(--xs-edge, #e0a100), var(--xs-edge-2, #cf4d44), var(--xs-edge, #e0a100)) border-box;
