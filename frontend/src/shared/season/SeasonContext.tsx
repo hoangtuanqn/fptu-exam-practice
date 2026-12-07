@@ -1,6 +1,5 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { http } from "@/shared/api/client";
-import { isLiteMotion, isXmas, readCachedFlag, readDecor, writeCachedFlag, writeDecor } from "./season";
+import { isLiteMotion, isXmas, readDecor, writeDecor } from "./season";
 
 interface SeasonApi {
   xmas: boolean;
@@ -16,16 +15,12 @@ const SeasonContext = createContext<SeasonApi>({ xmas: false, decor: false, setD
 
 const FORCE = process.env.NEXT_PUBLIC_SEASON;
 
-export function SeasonProvider({ children }: { children: ReactNode }) {
-  // Dùng cờ đã lưu lần trước làm giá trị đầu: không nháy; lỗi mạng giữ nguyên; chưa có gì lưu = tắt
-  // Lần vẽ đầu giống server (tắt cờ, bật trang trí), giá trị đã lưu đọc trong layout effect trước khi trình duyệt vẽ
-  const [flag, setFlag] = useState(false);
+export function SeasonProvider({ children, initialFlag }: { children: ReactNode; initialFlag: boolean }) {
+  // Cờ mùa do server quyết định (layout đã gắn data-season vào HTML): lần vẽ đầu ở trình duyệt giống hệt server.
+  // Lựa chọn "tắt trang trí" nằm ở localStorage: đọc trong layout effect, còn script ở <head> đã ẩn dải trước lần vẽ đầu
   const [decor, setDecorState] = useState(true);
-  useLayoutEffect(() => {
-    setFlag(readCachedFlag());
-    setDecorState(readDecor());
-  }, []);
-  const xmas = isXmas(flag, new Date(), FORCE);
+  useLayoutEffect(() => setDecorState(readDecor()), []);
+  const xmas = isXmas(initialFlag, new Date(), FORCE);
 
   // Gắn lên <html> như ThemeContext gắn data-theme; layout effect để có trước lần vẽ đầu
   // data-xmas-decor: người dùng còn bật trang trí (CSS đổi nền tối sang xanh thông chỉ khi có thuộc tính này)
@@ -40,22 +35,6 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     if (showDecor && isLiteMotion()) root.setAttribute("data-xmas-lite", "");
     else root.removeAttribute("data-xmas-lite");
   }, [xmas, showDecor]);
-
-  useEffect(() => {
-    if (FORCE === "xmas" || FORCE === "off") return;
-    let alive = true;
-    http
-      .get<{ xmas?: unknown }>("/public/season")
-      .then((r) => {
-        if (!alive || typeof r?.xmas !== "boolean") return; // máy chủ cũ chưa có cờ: giữ giá trị đã lưu
-        setFlag(r.xmas);
-        writeCachedFlag(r.xmas);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const setDecor = useCallback((on: boolean) => {
     writeDecor(on);

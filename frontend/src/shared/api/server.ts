@@ -12,8 +12,9 @@ const ORIGIN = (process.env.API_INTERNAL_URL || "http://localhost:8000").replace
 const GUEST = { "X-Guest-Id": "web-server-render-guest" };
 
 /** 404 thành trang 404; lỗi khác ném ra để không cache trang rỗng. Dữ liệu cũ vẫn được dùng khi làm mới thất bại. */
-export async function serverGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${ORIGIN}/api/v1${path}`, { headers: GUEST, next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) });
+export async function serverGet<T>(path: string, opts: { revalidate?: number; timeoutMs?: number } = {}): Promise<T> {
+  const { revalidate = 300, timeoutMs = 8000 } = opts;
+  const res = await fetch(`${ORIGIN}/api/v1${path}`, { headers: GUEST, next: { revalidate }, signal: AbortSignal.timeout(timeoutMs) });
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`API ${res.status} ${path}`);
   return ((await res.json()) as { data: T }).data;
