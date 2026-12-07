@@ -34,7 +34,7 @@ export function SubjectTile({ subject, onPick, link }: { subject: PickableSubjec
       onPointerMove={track}
       onPointerLeave={reset}
       title={name}
-      className="md-state group relative flex h-full w-full flex-col overflow-hidden rounded-m3-md border border-outline-variant/70 bg-gradient-to-b from-surface-container-lowest to-surface-container-low px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_22px_-14px_rgba(70,45,0,0.35)] transition duration-200 [transform:perspective(700px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] hover:-translate-y-0.5 hover:border-[#e0a100]/70 hover:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_16px_28px_-14px_rgba(160,100,0,0.5)] active:scale-[0.97] motion-reduce:transform-none"
+      className="subject-tile md-state group relative flex h-full w-full flex-col overflow-hidden rounded-m3-md border border-outline-variant/70 bg-gradient-to-b from-surface-container-lowest to-surface-container-low px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_22px_-14px_rgba(70,45,0,0.35)] transition duration-200 [transform:perspective(700px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] hover:-translate-y-0.5 hover:border-[#e0a100]/70 hover:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_16px_28px_-14px_rgba(160,100,0,0.5)] active:scale-[0.97] motion-reduce:transform-none"
     >
       {/* Đèn vàng lan theo vị trí con trỏ */}
       <span

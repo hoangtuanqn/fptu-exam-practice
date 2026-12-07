@@ -41,15 +41,21 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: brand.themeColor };
 
+// Script chạy sớm trong <head>. Server vẽ thẻ script thường (chạy trước khi vẽ trang). Khi React vẽ lại ở trình duyệt (bản dev phát lại layout)
+// thì đánh dấu là dữ liệu để khỏi bị cảnh báo "script tag while rendering": script đã chạy từ HTML rồi, vẽ lại không cần chạy nữa.
+function InitScript({ code }: { code: string }) {
+  return <script type={typeof window === "undefined" ? undefined : "application/json"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: code }} />;
+}
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const xmas = await getSeasonFlag();
   return (
     // suppressHydrationWarning: script ở <head> thêm data-theme, data-authed trước khi React chạy
     <html lang="vi" className={inter.className} data-season={xmas ? "xmas" : undefined} data-xmas-decor={xmas ? "" : undefined} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script dangerouslySetInnerHTML={{ __html: authedScript }} />
-        {xmas && <script dangerouslySetInnerHTML={{ __html: seasonHeadScript }} />}
+        <InitScript code={themeScript} />
+        <InitScript code={authedScript} />
+        {xmas && <InitScript code={seasonHeadScript} />}
       </head>
       <body>
         <Providers xmas={xmas}>

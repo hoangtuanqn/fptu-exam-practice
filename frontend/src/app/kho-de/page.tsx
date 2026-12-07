@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { CatalogPage, CatalogSubject, LibraryOverview } from "@/features/exam-store/catalog.api";
 import PublicCatalogPage from "@/features/exam-store/PublicCatalogPage";
+import { FaqJsonLd } from "@/features/landing/FaqJsonLd";
 import { FaqSection } from "@/features/landing/FaqSection";
 import { featuredSubjects } from "@/features/exam-store/featuredSubjects";
 import { SubjectIndex } from "@/features/exam-store/SubjectIndex";
@@ -39,6 +40,7 @@ export default async function Page({ searchParams }: Props) {
       <PublicCatalogPage initial={{ subjects, overview, exams: list?.exams }} index={
           <>
             <SubjectIndex subjects={subjects} />
+            <FaqJsonLd />
             <FaqSection links={featuredSubjects(subjects, 6).map((code) => ({ code }))} />
           </>
         } />

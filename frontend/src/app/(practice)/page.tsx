@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { CatalogPage } from "@/features/exam-store/catalog.api";
 import { findSubject, serverGet } from "@/shared/api/server";
+import { FaqJsonLd } from "@/features/landing/FaqJsonLd";
 import { SiteJsonLd } from "@/shared/seo/JsonLd";
 import { pageMetadata } from "@/shared/seo/metadata";
 import { subjectPath, subjectSeo } from "../../../seo.config";
@@ -33,6 +34,7 @@ export default async function Page(props: Props) {
   return (
     <>
       <SiteJsonLd />
+      <FaqJsonLd />
       {subject && (
         <section className="sr-only" aria-label={`Đề thi FE môn ${subject.code}`}>
           <h2>
