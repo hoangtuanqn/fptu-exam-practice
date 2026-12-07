@@ -68,7 +68,7 @@ export function Modal({ children, onClose, wide = false, blur = false, maxWidth,
     <div
       // Bấm vào vùng nền (scrim) bên ngoài hộp thoại thì đóng (chỉ khi bấm đúng nền, không phải khi bấm trong hộp)
       onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}
-      className={`md-scrim-in fixed inset-0 z-[60] flex ${top ? "items-start pt-[10vh]" : "items-center"} justify-center overflow-y-auto ${blur ? "bg-scrim/50 backdrop-blur-xl" : "bg-scrim/32"} p-4`}
+      className={`md-scrim-in fixed inset-0 z-[60] flex ${top ? "items-start pt-[10vh]" : "items-center"} justify-center overflow-y-auto ${blur ? "bg-scrim/60" : "bg-scrim/32"} p-4`}
     >
       <div className={corner ? `relative ${top ? "" : "my-auto"} max-h-full w-full ${maxWidth ?? (wide ? "max-w-4xl" : "max-w-md")}` : "contents"}>
         <div

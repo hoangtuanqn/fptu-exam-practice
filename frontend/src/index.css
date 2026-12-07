@@ -268,10 +268,9 @@ h3 {
   @apply bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 bg-clip-text text-transparent;
 }
 
-/* Kính mờ cho thanh header dính trên cùng */
+/* Nền gần đặc cho thanh header dính trên cùng (không làm mờ: máy yếu phải vẽ lại ở mỗi lần cuộn) */
 .glass {
-  background: color-mix(in srgb, var(--md-sys-color-surface) 80%, transparent);
-  @apply backdrop-blur-xl;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 96%, transparent);
 }
 
 /* Nhãn nhỏ in hoa dùng cho tiêu đề mục trong panel (vẫn là Inter) */
