@@ -1,14 +1,12 @@
 import { ChevronDown } from "lucide-react";
 import { Link } from "@/shared/router";
-import { JsonLd } from "@/shared/seo/JsonLd";
 import { FAQ_ITEMS } from "./faq";
 
 // Khối "Câu hỏi thường gặp" dựng ở máy chủ: chữ nằm sẵn trong HTML (thẻ details chỉ gập lại, không ẩn khỏi trình thu thập).
-// Dữ liệu có cấu trúc lấy từ cùng danh sách nên luôn khớp chữ hiển thị. Kèm vài liên kết nội bộ tới các phần khác của web.
+// Dữ liệu có cấu trúc (FaqJsonLd) lấy từ cùng danh sách nên luôn khớp chữ hiển thị; trang SERVER đặt nó, vì thẻ script không được vẽ trong component chạy ở trình duyệt. Kèm vài liên kết nội bộ tới các phần khác của web.
 export function FaqSection({ links }: { links?: { code: string }[] }) {
   return (
     <section aria-labelledby="faq-title" className="mx-auto w-full max-w-3xl px-5 py-10">
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ_ITEMS.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
       <h2 id="faq-title" className="md-headline-small text-center text-on-surface">
         Câu hỏi thường gặp
       </h2>
