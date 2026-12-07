@@ -18,6 +18,8 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 echo "== Lấy danh sách đề đã có trên VPS"
 run 'mysql -N -e "SELECT thread_id FROM exam_practice.exams"' > "$tmp/ids.txt"
 echo "VPS có $(wc -l < "$tmp/ids.txt") đề"
+# EXCLUDE=<tệp>: thêm các threadId (mỗi dòng một mã) không muốn đẩy
+[ -z "${EXCLUDE:-}" ] || cat "$EXCLUDE" >> "$tmp/ids.txt"
 
 echo "== Xuất các đề chỉ có ở local"
 npm run -s sync:exams -- export "$tmp/bundle" --exclude "$tmp/ids.txt" | grep -v '^\[db\]'
