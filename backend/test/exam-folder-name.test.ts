@@ -6,6 +6,9 @@ test("folder names become the standard exam title", () => {
   const cases: [string, string][] = [
     ["AIG202c - FA25 - FE", "AIG202c - FA25 - FE"],
     ["CEA201 - FA22 - FE - 01", "CEA201 - FA22 - 01 - FE"],
+    ["JPD113 - SP24 - LFE2", "JPD113 - SP24 - L - 2 - FE"],
+    ["JPD113 - SP25 - FEC1", "JPD113 - SP25 - C1 - FE"],
+    ["ENT203 - SP25 - H1 - GVFE", "ENT203 - SP25 - H1 - GV - FE"],
     ["SWR302 - 2ndFE - SUM23", "SWR302 - SU23 - RE"],
     ["SWT301 - FE - SUM23", "SWT301 - SU23 - FE"],
     ["HOD401 - RE - SU23362111", "HOD401 - SU23 - 362111 - RE"],
