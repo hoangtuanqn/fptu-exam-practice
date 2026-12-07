@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { brand } from "../../brand.config";
-import { IMP_KEY, TOKEN_KEY } from "@/shared/api/client";
+import { API_ORIGIN, IMP_KEY, TOKEN_KEY } from "@/shared/api/client";
 import { ogBase, ogImage } from "@/shared/seo/metadata";
 import { seasonHeadScript } from "@/shared/season/season";
 import { getSeasonFlag } from "@/shared/season/season.server";
@@ -53,6 +53,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // suppressHydrationWarning: script ở <head> thêm data-theme, data-authed trước khi React chạy
     <html lang="vi" className={inter.className} data-season={xmas ? "xmas" : undefined} data-xmas-decor={xmas ? "" : undefined} suppressHydrationWarning>
       <head>
+        {/* Mở kết nối tới API ngay khi đọc HTML, không đợi tải xong mã trang mới bắt đầu */}
+        {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />}
         <InitScript code={themeScript} />
         <InitScript code={authedScript} />
         {xmas && <InitScript code={seasonHeadScript} />}
