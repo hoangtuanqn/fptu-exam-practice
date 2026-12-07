@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { brand } from "../../brand.config";
 import { IMP_KEY, TOKEN_KEY } from "@/shared/api/client";
@@ -46,12 +47,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     // suppressHydrationWarning: script ở <head> thêm data-theme, data-authed trước khi React chạy
     <html lang="vi" className={inter.className} data-season={xmas ? "xmas" : undefined} data-xmas-decor={xmas ? "" : undefined} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script dangerouslySetInnerHTML={{ __html: authedScript }} />
-        {xmas && <script dangerouslySetInnerHTML={{ __html: seasonHeadScript }} />}
-      </head>
       <body>
+        {/* beforeInteractive: Next chép các script này vào <head> của HTML, chạy trước khi vẽ (thẻ <script> thường trong layout làm React 19 báo lỗi ở bản dev) */}
+        <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <Script id="authed-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: authedScript }} />
+        {xmas && <Script id="season-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: seasonHeadScript }} />}
         <Providers xmas={xmas}>
           <AppShell>{children}</AppShell>
         </Providers>
