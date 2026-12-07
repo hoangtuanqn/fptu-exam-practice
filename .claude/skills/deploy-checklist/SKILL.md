@@ -47,7 +47,7 @@ If `deploy/nginx-api.conf` changed (e.g. the `/api/v1/exam-contributions` or adm
 ## Frontend
 
 1. The web is a Next.js server (PM2 `fepass-web`). Build on Linux or CI with `npm run release` in `frontend/` (output `release/web`); `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SITE_URL` must be set. `release.cmd` on Windows builds the same folder but it may not run on the server.
-2. Upload, switch, roll back and purge Cloudflare as in `deploy/README.md` section 6. `API_INTERNAL_URL` on the server must be a loopback origin. The user does the upload and purge unless they ask.
+2. Upload, switch and roll back as in `deploy/README.md` section 6. `API_INTERNAL_URL` on the server must be a loopback origin. The user does the upload unless they ask. Cloudflare is DNS-only (section 7), so there is no cache to purge.
 3. If `seo.subjects.json` should include new subjects, run `npm run export:subjects` in `backend` against a DB that has them, commit the file, then build.
 
 ## Data imports (FLM syllabus)
@@ -56,4 +56,4 @@ Follow `tools/HUONG-DAN.md`. Always `--dry-run` first, back up the DB before the
 
 ## After
 
-Report: what was deployed, migrations applied, anything the user still has to do (upload the web build, purge cache, run imports), and what was not verified.
+Report: what was deployed, migrations applied, anything the user still has to do (upload the web build, run imports), and what was not verified.
