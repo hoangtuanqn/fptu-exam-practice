@@ -73,6 +73,14 @@ sudo certbot --nginx -d api.fepass.top --redirect -m <email của bạn> --agree
 
 Certbot tự gia hạn. Kiểm tra: `curl https://api.fepass.top/api/v1/auth/google/config`.
 
+Người dùng đi thẳng tới VPS (xem mục 7) nên phải bật HTTP/2 ở Nginx, certbot không tự bật. Làm lại sau mỗi lần certbot ghi lại cấu hình (kể cả ở 6.3):
+
+```bash
+sudo cp -L /etc/nginx/sites-enabled/fepass-{api,web} ~/
+sudo sed -i --follow-symlinks -E 's/(listen[^;#]*443 ssl)( ipv6only=on)?;/ http2;/' /etc/nginx/sites-enabled/fepass-{api,web}
+sudo nginx -t && sudo systemctl reload nginx
+```
+
 ## 6. Web (Next.js)
 
 Web chạy bản `standalone` của Next bằng PM2 (`fepass-web`, chỉ nghe `127.0.0.1:3000`), Nginx phục vụ `fepass.top`. PM2 chỉ khai báo `fepass-web` khi có `~/app/release/web/server.js`; chưa có thì `deploy.sh` chỉ deploy API như cũ.
@@ -118,8 +126,6 @@ cd ~/app/release && [ -f web.old/server.js ] && rm -rf web.bad && mv web web.bad
 pm2 startOrReload ~/app/backend/ecosystem.config.cjs --only fepass-web --update-env && pm2 save
 ```
 
-Sau mỗi lần đưa bản mới lên: Cloudflare → Caching → Purge Everything.
-
 ### 6.3 Nginx và HTTPS (làm trước khi đổi DNS)
 
 ```bash
@@ -141,8 +147,8 @@ File `nginx-web.conf` không tự cập nhật. Copy đè sẽ mất phần HTTP
 ### 6.4 Đổi DNS
 
 1. **Ghi lại** loại và giá trị hiện tại của bản ghi `fepass.top` và `www` (để quay lại).
-2. Cloudflare → DNS: trỏ `fepass.top` (A) và `www` về IP VPS, giữ proxy (đám mây cam). Nếu bản ghi cũ có AAAA mà VPS không dùng IPv6 thì xoá.
-3. Purge Everything.
+2. Cloudflare → DNS: trỏ `fepass.top` (A) và `www` về IP VPS, DNS only (xem mục 7). Nếu bản ghi cũ có AAAA mà VPS không dùng IPv6 thì xoá.
+3. Bật HTTP/2 (xem mục 5).
 4. Kiểm tra: trang chủ, một trang môn, đăng nhập, `www` chuyển về `fepass.top`, `/sw.js`, file xác minh Google, `llms.txt`.
 5. Chuyển chứng chỉ sang kiểu tự gia hạn được (bản `--manual` ở trên **không** tự gia hạn):
 
@@ -153,7 +159,7 @@ sudo certbot renew --dry-run
 
 ### 6.5 Quay lại hosting tĩnh cũ
 
-Giữ nguyên hosting cũ (không xoá file) cho tới khi bản mới chạy ổn. Chứng chỉ HTTPS trên hosting cũ phải còn hạn thì quay lại bằng DNS mới được (SSL Full (strict)): kiểm tra hạn trước khi đổi DNS và giữ nó được gia hạn. Khi cần quay lại: đặt bản ghi `fepass.top` và `www` về giá trị đã ghi ở 6.4, rồi Purge Everything. Không cần đụng tới API. Muốn dừng web trên VPS: `pm2 delete fepass-web && mv ~/app/release/web ~/app/release/web.off && pm2 save` (đổi tên để `deploy.sh` không bật lại).
+Giữ nguyên hosting cũ (không xoá file) cho tới khi bản mới chạy ổn. Chứng chỉ HTTPS trên hosting cũ phải còn hạn thì quay lại bằng DNS mới được (SSL Full (strict)): kiểm tra hạn trước khi đổi DNS và giữ nó được gia hạn. Khi cần quay lại: đặt bản ghi `fepass.top` và `www` về giá trị đã ghi ở 6.4. Không cần đụng tới API. Muốn dừng web trên VPS: `pm2 delete fepass-web && mv ~/app/release/web ~/app/release/web.off && pm2 save` (đổi tên để `deploy.sh` không bật lại).
 
 Việc cần làm ở dịch vụ ngoài khi lên domain:
 - **Google OAuth:** thêm `https://fepass.top` vào *Authorized JavaScript origins*.
@@ -166,11 +172,10 @@ Việc cần làm ở dịch vụ ngoài khi lên domain:
 3. **Backend chạy ở chế độ production** (`NODE_ENV=production` trong `backend/.env`). Chỉ khi đó cuộc gọi loopback của web (không có `X-Forwarded-For`) mới được miễn giới hạn tốc độ. Nếu không, crawler và web bị 429/500 (lần thử không ở chế độ production: 356 trong 386 trang `/mon/` trả 500).
 4. **Nginx luôn đặt `X-Forwarded-For`** ở mọi `location` có `proxy_pass` tới API (`deploy/nginx-api.conf`, `deploy/nginx-web.conf`). Thiếu thì khách bên ngoài bị coi là cuộc gọi nội bộ và không bị giới hạn. Kiểm tra bằng lệnh ở 6.2.
 5. **Build lại trên Linux, không đưa `.next` build ở máy cá nhân lên.** Chạy `npm run release` ở máy Linux hoặc CI với biến `NEXT_PUBLIC_*` production, rồi đưa `release/web` lên theo 6.2.
-6. **Purge cache CDN** (Cloudflare, Caching, Purge Everything) ngay sau khi bật bản mới.
-7. **Tab cũ:** người đang mở tab từ bản trước có thể gặp thẻ "Trang gặp sự cố" khi chuyển trang (file cũ đã mất). Nút "Tải lại trang" là đủ, không cần xử lý thêm.
+6. **Tab cũ:** người đang mở tab từ bản trước có thể gặp thẻ "Trang gặp sự cố" khi chuyển trang (file cũ đã mất). Nút "Tải lại trang" là đủ, không cần xử lý thêm.
 
 Quay lại khi bản mới lỗi:
-- Web: các lệnh quay lại ở 6.2 (`web.old` thành `web`), rồi Purge Everything.
+- Web: các lệnh quay lại ở 6.2 (`web.old` thành `web`).
 - Backend: `deploy.sh` luôn chạy lại nhánh `main` mới nhất, nên quay lại bằng cách tạo commit revert trên `main` rồi chạy lại `bash ~/app/deploy/deploy.sh`. Migration đã chạy không tự quay lại.
 - Nếu cần dừng hẳn web mới: xem 6.5.
 
@@ -192,22 +197,19 @@ pm2 status && pm2 logs fepass-web --lines 50 --nostream | grep -iE "error| 429 |
 
 Rồi mở bằng tay: một trang môn, một bài học miễn phí khi chưa đăng nhập, đăng nhập, `www` chuyển về `fepass.top`. Duyệt sitemap một lượt: không có trang `/mon/` nào trả 5xx hoặc 429. Danh sách việc kiểm tay còn lại nằm ở cuối `docs/superpowers/plans/nextjs-checklist.md`.
 
-## 7. Cloudflare (chống DDoS)
+## 7. Cloudflare: chỉ làm DNS (đám mây xám)
 
-Đã bật proxy (đám mây cam) cho `fepass.top` và `api.fepass.top`, SSL **Full (strict)**. Phía VPS:
+`fepass.top`, `www` và `api` để **DNS only**: người dùng đi thẳng tới VPS, vì đi qua proxy hay bị rớt gói lúc mở kết nối. `ufw` mở 22/80/443 cho mọi người. Đổi lại không có lớp chống DDoS và IP VPS là công khai. Không cần Purge cache.
 
-```bash
-scp deploy/update-cloudflare-ips.sh fepass@<IP VPS>:/tmp/
-ssh fepass@<IP VPS> 'sudo install -m 755 /tmp/update-cloudflare-ips.sh /usr/local/bin/ && sudo /usr/local/bin/update-cloudflare-ips.sh'
-echo '0 4 * * 1 root /usr/local/bin/update-cloudflare-ips.sh >> /var/log/cloudflare-ips.log 2>&1' | sudo tee /etc/cron.d/cloudflare-ips
-```
+**Bật proxy (đám mây cam) khi bị tấn công.** Làm đúng thứ tự, ngược lại là web sập:
 
-Script này (cron chạy mỗi thứ Hai) làm hai việc: Nginx tin header `CF-Connecting-IP` từ các IP Cloudflare để `req.ip` là IP thật của người dùng (giữ `TRUST_PROXY=1`), và `ufw` chỉ cho Cloudflare vào cổng 80/443. Sau khi chạy lần đầu, xoá luật mở 80/443 cho mọi người: `sudo ufw delete allow 80/tcp; sudo ufw delete allow 443/tcp`. Giữ nguyên cổng 22.
+1. Cloudflare → DNS: bật proxy cho cả ba tên, SSL **Full (strict)**. Đợi vài phút.
+2. Trên VPS, nếu chưa cài: `sudo install -m 755 ~/app/deploy/update-cloudflare-ips.sh /usr/local/bin/ && sudo /usr/local/bin/update-cloudflare-ips.sh` (Nginx lấy đúng IP người dùng, `ufw` cho Cloudflare vào).
+3. `sudo ufw delete allow 80/tcp; sudo ufw delete allow 443/tcp`. Giữ nguyên cổng 22.
 
-Lưu ý:
-- Tên `api.fepass.top` giờ trỏ về Cloudflare nên **SSH phải dùng IP gốc của VPS**, không dùng tên miền (Cloudflare không proxy cổng 22).
-- Đừng bật *I'm Under Attack Mode* cho cả site: các lời gọi API của frontend không vượt được trang kiểm tra nên web hỏng. Chỉ bật tạm khi đang bị tấn công thật.
-- Sau mỗi lần đưa bản web mới lên, vào Cloudflare → Caching → Purge Everything.
+**Tắt proxy:** mở cổng **trước** (`sudo ufw allow 80/tcp; sudo ufw allow 443/tcp`), kiểm tra bằng `curl --resolve fepass.top:443:<IP VPS> https://fepass.top/`, rồi mới chuyển sang đám mây xám.
+
+Lưu ý: SSH luôn dùng IP gốc của VPS. Đừng bật *I'm Under Attack Mode* cho cả site: lời gọi API của frontend không vượt được trang kiểm tra.
 
 ## Vận hành
 
