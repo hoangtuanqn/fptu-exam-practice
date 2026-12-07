@@ -306,9 +306,9 @@ h3 {
   92% { rotate: 6deg; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .promo-float { animation: promo-float 4s ease-in-out infinite; }
-  .promo-twinkle { animation: promo-twinkle 2.4s ease-in-out infinite; }
-  .promo-wiggle { animation: promo-wiggle 3s ease-in-out infinite; transform-origin: 50% 85%; }
+  .promo-float { animation: promo-float 4s ease-in-out 2; }
+  .promo-twinkle { animation: promo-twinkle 2.4s ease-in-out 3; }
+  .promo-wiggle { animation: promo-wiggle 3s ease-in-out 2; transform-origin: 50% 85%; }
   .promo-shine { position: relative; overflow: hidden; }
   .promo-shine::after {
     content: "";
@@ -316,7 +316,7 @@ h3 {
     inset: 0;
     pointer-events: none;
     background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
-    animation: promo-shine 3.4s ease-in-out infinite;
+    animation: promo-shine 3.4s ease-in-out 2;
   }
 }
 
@@ -369,7 +369,7 @@ h3 {
 @keyframes mascot-tip-in { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 1; transform: none; } }
 .mascot-chat-tip { animation: mascot-tip-in 0.35s ease-out both; }
 @media (prefers-reduced-motion: no-preference) {
-  .mascot-chat .mascot-chat-body { animation: mascot-bob 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  .mascot-chat .mascot-chat-body { animation: mascot-bob 1.8s ease-in-out 3; transform-origin: 50% 100%; }
   .mascot-chat:hover .mascot-chat-body { animation-duration: 0.7s; }
 }
 @media (max-width: 640px) { .mascot-chat { --mw: 68px; } }
@@ -403,7 +403,7 @@ html[data-searching] .pro-cta::after {
 @media (prefers-reduced-motion: no-preference) {
   .bundle-card { animation: bundle-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
   .bundle-pill { animation: bundle-in 0.35s ease-out both; }
-  .bundle-orb { animation: bundle-orb 9s ease-in-out infinite; will-change: transform; }
+  .bundle-orb { animation: bundle-orb 9s ease-in-out 1; }
   .confetti-piece { animation: confetti-burst 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
   .unlock-pop { animation: unlock-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 }
@@ -444,7 +444,7 @@ html[data-searching] .pro-cta::after {
 @keyframes ci-bounce { 0% { transform: scale(1); } 30% { transform: translateY(-16px) scale(1.07); } 55% { transform: translateY(0) scale(0.97); } 75% { transform: translateY(-5px); } 100% { transform: none; } }
 @keyframes ci-pop { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.18); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes ci-burst { 0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.6); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); } }
-.ci-float { animation: ci-float 3.4s ease-in-out infinite; }
+.ci-float { animation: ci-float 3.4s ease-in-out 2; }
 .ci-bounce { animation: ci-bounce 0.85s ease-out both; }
 .ci-pop { animation: ci-pop 0.5s ease-out both; }
 .ci-confetti { position: absolute; left: 50%; top: 50%; width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px; animation: ci-burst 1.15s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
@@ -464,9 +464,9 @@ html[data-searching] .pro-cta::after {
 @keyframes pro-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes pro-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .pro-cta::after { animation: pro-sheen 3.2s ease-in-out infinite; }
-  .pro-glow { animation: pro-glow 4s ease-in-out infinite; }
-  .pro-float { animation: pro-float 5s ease-in-out infinite; }
+  .pro-cta::after { animation: pro-sheen 3.2s ease-in-out 2; }
+  .pro-glow { animation: pro-glow 4s ease-in-out 1; }
+  .pro-float { animation: pro-float 5s ease-in-out 1; }
   .pro-bar { animation: pro-bar 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: 0.25s; }
   .pro-rise { animation: pro-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
@@ -494,7 +494,7 @@ html[data-searching] .pro-cta::after {
 @media (prefers-reduced-motion: no-preference) {
   .toad-fly { animation: toad-fly-x 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
   .toad-fall { animation: toad-fall 1.15s both; }
-  .toad-idle { animation-delay: 1.2s; animation-iteration-count: infinite; animation-fill-mode: backwards; transform-origin: 50% 90%; }
+  .toad-idle { animation-delay: 1.2s; animation-iteration-count: 3; animation-fill-mode: backwards; transform-origin: 50% 90%; }
   .toad-idle-cry { animation-name: toad-sway; animation-duration: 0.9s; animation-timing-function: ease-in-out; }
   .toad-idle-worry { animation-name: toad-sway; animation-duration: 1.8s; animation-timing-function: ease-in-out; }
   .toad-idle-ok { animation-name: toad-bob; animation-duration: 2.2s; animation-timing-function: ease-in-out; }
@@ -510,7 +510,7 @@ html[data-searching] .pro-cta::after {
   .toad-spark { transform-box: fill-box; transform-origin: center; animation: promo-twinkle 1.4s ease-in-out infinite 1.1s; }
   .toad-spark-b { animation-delay: 1.5s; }
   .toad-spark-c { animation-delay: 1.9s; }
-  .toad-confetti span { animation: toad-confetti var(--dur) ease-in var(--delay) infinite; }
+  .toad-confetti span { animation: toad-confetti var(--dur) ease-in var(--delay) 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toad-confetti { display: none; }
@@ -658,7 +658,6 @@ html {
   z-index: 45;
   overflow: hidden;
   pointer-events: none;
-  will-change: transform;
 }
 [data-season="xmas"] .xmas-snow i {
   position: absolute;
@@ -669,7 +668,7 @@ html {
   border-radius: 50%;
   background: var(--xmas-flake);
   opacity: 0;
-  animation: xmas-fall var(--d) linear var(--t) infinite;
+  animation: xmas-fall var(--d) linear var(--t) 1;
 }
 [data-season="xmas"] .xmas-snow.is-paused i {
   animation-play-state: paused;
@@ -812,7 +811,7 @@ html {
   50% { opacity: 1; transform: scale(1.1); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-season="xmas"] .xmas-twinkle { animation: xmas-twinkle 5s ease-in-out infinite; }
+  [data-season="xmas"] .xmas-twinkle { animation: xmas-twinkle 5s ease-in-out 2; }
 }
 [data-xmas-lite] .xmas-twinkle,
 html[data-searching] .xmas-twinkle {
@@ -887,10 +886,10 @@ html[data-searching] .xmas-twinkle {
 @keyframes climb-reach { 0%, 100% { transform: translate(-4px, 0); } 35% { transform: translate(4px, -6px); } 55% { transform: translate(4px, 0); } }
 @keyframes climb-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: no-preference) {
-  .popup-climber { animation: popup-orbit 24s linear infinite; }
-  .popup-climber .climb-body { animation: climb-sway 0.9s ease-in-out infinite; }
-  .popup-climber .climb-hand-l { animation: climb-reach 0.9s ease-in-out infinite; }
-  .popup-climber .climb-hand-r { animation: climb-reach 0.9s ease-in-out -0.45s infinite; }
+  .popup-climber { animation: popup-orbit 24s linear 1; }
+  .popup-climber .climb-body { animation: climb-sway 0.9s ease-in-out 27; }
+  .popup-climber .climb-hand-l { animation: climb-reach 0.9s ease-in-out 27; }
+  .popup-climber .climb-hand-r { animation: climb-reach 0.9s ease-in-out -0.45s 27; }
 }
 
 /* Dải đếm ngược Giáng sinh (shared/season/XmasCountdown): màu cố định để chữ trắng đủ tương phản ở cả hai giao diện */
