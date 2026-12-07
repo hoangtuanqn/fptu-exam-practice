@@ -17,12 +17,15 @@ import { adminExamUploadService } from "../src/services/admin.exam-upload.servic
 import { hammingWithin, hashQuestionImage, toWords } from "../src/utils/question-hash";
 import { examTitleOf, isSkippedExam } from "./lib/exam-folder-name";
 import { fillGaps } from "./lib/exam-gaps";
+import { inParallel } from "./lib/in-parallel";
 
 const md5 = (data: Buffer) => createHash("md5").update(data).digest("hex");
 const keyOf = (title: string) => title.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const dirsOf = async (dir: string) => (await fs.readdir(dir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
 // Pictures already in the system under another title: same exam, do not import twice
 const SAME_EXAM_RATIO = 0.9;
+// Fewer pictures than this is a broken download, not an exam (the shortest real papers have 10)
+const MIN_PICTURES = 10;
 
 // Picture fingerprints this close may be the same question: never put one in an exam twice (wide on purpose)
 const SAME_QUESTION_BITS = 160;
@@ -87,6 +90,10 @@ async function main() {
         titles.add(keyOf(title));
         const dir = path.join(root, subject, folder, "images");
         const files = (await fs.readdir(dir)).filter((f) => /\.webp$/i.test(f)).map((f) => path.join(dir, f));
+        if (files.length < MIN_PICTURES) {
+          skipped.push(`${folder}: only ${files.length} pictures`);
+          continue;
+        }
         const hashes = await Promise.all(files.map(async (f) => md5(await fs.readFile(f))));
         todo.push({ folder, title, code, files, hashes });
       }
@@ -96,15 +103,16 @@ async function main() {
   const wanted = new Set(todo.flatMap((t) => t.hashes));
   const owners = new Map<string, Set<string>>(); // picture md5 -> titles that show it
   const rows = await prisma.examQuestion.findMany({
-    where: { exam: { subjectCode: { in: [...new Set(todo.map((t) => t.code))] } } },
+    // Sibling codes share papers (PRJ301 / PRJ302), so compare within the letter prefix, not the exact code
+    where: { OR: [...new Set(todo.map((t) => t.code.slice(0, 3)))].map((p) => ({ exam: { subjectCode: { startsWith: p } } })) },
     select: { imagePath: true, sourceImage: true, exam: { select: { title: true } } },
   });
-  for (const row of rows) {
+  await inParallel(rows, async (row) => {
     for (const key of new Set([row.imagePath, row.sourceImage].filter(Boolean) as string[])) {
       const hash = await storage.read(key).then(md5, () => null);
       if (hash && wanted.has(hash)) owners.set(hash, (owners.get(hash) ?? new Set()).add(row.exam.title));
     }
-  }
+  });
   const fresh = todo.filter((t) => {
     const shared = new Map<string, number>();
     for (const h of t.hashes) for (const title of owners.get(h) ?? []) shared.set(title, (shared.get(title) ?? 0) + 1);
