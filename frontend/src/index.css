@@ -838,10 +838,10 @@ html[data-searching] .xmas-twinkle {
 [data-season="xmas"] .xmas-pick input[data-search] {
   border: 1.5px solid transparent;
   background: linear-gradient(var(--md-sys-color-surface-container-lowest), var(--md-sys-color-surface-container-lowest)) padding-box, linear-gradient(90deg, var(--xs-edge, #e0a100), var(--xs-edge-2, #cf4d44), var(--xs-edge, #e0a100)) border-box;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 28px -14px rgba(160, 50, 40, 0.5);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 10px 22px -14px rgba(0, 0, 0, 0.22);
 }
 [data-season="xmas"] .xmas-pick input[data-search]:focus {
-  box-shadow: 0 0 0 4px rgba(255, 198, 31, 0.25), 0 14px 28px -14px rgba(160, 50, 40, 0.5);
+  box-shadow: 0 0 0 4px rgba(255, 198, 31, 0.25), 0 10px 22px -14px rgba(0, 0, 0, 0.22);
 }
 /* Ô môn: dải đỏ-vàng-xanh 3px ở mép trên (ô đã overflow-hidden + bo góc) */
 [data-season="xmas"] .xmas-pick .subject-tile::before {
