@@ -15,8 +15,6 @@ export interface Brand {
   contactEmail: string; // email liên hệ, hiện ở các trang chính sách
   founder: string; // người sáng lập, hiện ở footer
   coFounders: string[]; // đồng sáng lập (NEXT_PUBLIC_CO_FOUNDERS, cách nhau bằng dấu phẩy)
-  partnerName: string; // đối tác cung cấp kho đề
-  partnerUrl: string;
   themeColor: string; // màu thanh trình duyệt trên điện thoại
   title: string; // tiêu đề tab, ghép từ product + company
 }
@@ -36,8 +34,6 @@ const DEFAULTS = {
   contactEmail: "info@mstsoftware.vn",
   founder: "Phạm Hoàng Tuấn",
   coFounders: "Vũ Việt Quang, Mai Trung Hậu",
-  partnerName: "FuOverflow",
-  partnerUrl: "https://fuoverflow.com",
   themeColor: "#3f2606",
 };
 
@@ -62,8 +58,6 @@ export function loadBrand(env: Env): Brand {
       .split(",")
       .map((n) => n.trim())
       .filter(Boolean),
-    partnerName: pick("NEXT_PUBLIC_PARTNER_NAME", DEFAULTS.partnerName),
-    partnerUrl: pick("NEXT_PUBLIC_PARTNER_URL", DEFAULTS.partnerUrl),
     themeColor: pick("NEXT_PUBLIC_THEME_COLOR", DEFAULTS.themeColor),
     title: `${product} | ${company}`,
   };
