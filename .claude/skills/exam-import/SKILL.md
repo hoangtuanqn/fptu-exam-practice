@@ -10,7 +10,10 @@ description: Import normalized exam folders (tool-normalize-practice-fepass/fufl
 - Import FE, RE and TE exams. **Never import quiz exams.** PE exams are not imported by this job either.
 - Titles must match the existing ones: `<CODE> - <TERM> - [variant] - FE|RE|TE<n>`, term `SP|SU|FA` + 2 digits (`SUM23` -> `SU23`, `2ndFE` -> `RE`), subject code spelled as existing titles spell it.
 - Source: `../tool-normalize-practice-fepass/fufluex_output/<subject>/<exam>/images/Q<n>.webp`.
-- A missing `Q<n>` is filled with a bank question of the same subject (copy of the bank picture, no link, no answer); only when the bank has too few is the rest renumbered. The script does both; report every `FILLED` and `RENUMBERED` line.
+- A folder with 50 or more pictures is full: number gaps are only renumbered (the normalizer pads after the last number), never filled. Renumber the source folders too: in `tool-normalize-practice-fepass/paper`, `python -I tools/renumber.py <folder list> --apply`.
+- A folder with fewer than 50: a missing `Q<n>` is filled with a bank question of the same subject (copy of the bank picture, no link, no answer), never beyond 50; the rest is renumbered. Report how many `FILLED` and `RENUMBERED`.
+- A folder with fewer than 10 pictures is a broken download: skipped.
+- Repeated work over many folders is done by a script, never by hand.
 - Local database only. Production only when the owner asks in that message (`push:exams`).
 - Importing never joins the question bank (see `bank-merge`).
 
@@ -31,6 +34,8 @@ Run in `backend/`, MySQL already started by the owner.
 - Listing the quiz exam among the exams to import.
 - Reporting a count before checking names against the standard format.
 - `_Done` in a subject folder name does not mean the exams are in the database.
+- Filling every gap of a full exam made a 50-question paper into 60 (`MAD101 - SP22 - FE`).
+- Real FE/RE folders with the type glued to the skill or sitting (`RFE`, `LRE`, `FEC1`) were skipped as "name not understood": check that list for them.
 
 ## Known limits
 
