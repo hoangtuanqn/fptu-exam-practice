@@ -134,20 +134,21 @@ async function main() {
   const admin = await prisma.user.findFirst({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
   if (!admin) throw new Error("No admin account in this database");
   let done = 0;
-  for (const t of fresh) {
+  // Every new exam gets its own thread id, so uploads never conflict; the low limit bounds memory and DB connections
+  await inParallel(fresh, async (t) => {
     try {
       const body = uploadExamBody.parse({ title: t.title, subjectCode: t.code, kind: "FE" });
       const own = await Promise.all(t.files.map(async (f) => ({ originalname: path.basename(f), buffer: await fs.readFile(f) })));
       const { files, filled, renumbered } = await fillGaps(own, (n) => bankFillers(body.subjectCode, t.title, own.map((f) => f.buffer), n));
       if (filled.length) console.log(`FILLED ${t.title}: ${filled.map((f) => `Q${f.number}=bank ${f.id}`).join(", ")}`);
-      if (renumbered) console.log(`RENUMBERED ${t.title}: not enough bank questions, now ${files.length} q`);
+      if (renumbered) console.log(`RENUMBERED ${t.title}: number gaps closed, now ${files.length} q`);
       await adminExamUploadService.create(admin.id, body, files);
       done++;
     } catch (err) {
       console.error(`FAILED ${t.title}: ${err instanceof Error ? err.message : err}`);
       process.exitCode = 1;
     }
-  }
+  }, 8);
   console.log(`\nImported ${done}/${fresh.length}.`);
 }
 
