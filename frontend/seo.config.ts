@@ -14,23 +14,23 @@ export interface PageSeo {
 // Trang công khai, cho phép lên Google. Khoá là đường dẫn.
 export const PUBLIC_PAGES: Record<string, PageSeo> = {
   "/": {
-    title: "FEPass: Luyện thi FE FPTU có đáp án và giải thích AI",
-    description: "Luyện đề thi FE FPTU theo môn có đáp án AI, giải thích từng câu, chấm điểm thang 10. Đăng ký miễn phí, nhận credit để làm thử ngay.",
+    title: "Đề thi FE FPTU có đáp án, luyện đề online | FEPass",
+    description: "Luyện đề thi FE FPTU online theo môn: đề có đáp án AI, giải thích từng câu, thi thử tính giờ, chấm điểm thang 10. Đăng ký miễn phí để làm thử.",
     index: true,
   },
   "/features": {
-    title: "Tính năng nổi bật của Luyện thi FE FPTU",
-    description: "Kho đề theo môn, AI giải đáp án cả đề, giải thích từng câu, tiện ích Chrome, nạp credit tự động. Xem toàn bộ tính năng tại đây.",
+    title: "Luyện đề FE: đáp án AI, thi thử tính giờ",
+    description: "Đáp án AI cho cả đề, giải thích từng câu, luyện tập và thi thử tính giờ, chấm điểm thang 10, tiện ích Chrome đồng bộ điểm FAP, gói Pro.",
     index: true,
   },
   "/kho-de": {
-    title: "Kho đề thi FE của mọi môn, có đáp án AI",
-    description: "Xem danh sách đề thi FE của từng môn FPTU theo kỳ. Đăng ký miễn phí rồi mở đề ra luyện, có đáp án AI và chấm điểm thang 10.",
+    title: "Ngân hàng đề thi FE FPTU theo môn, theo kỳ",
+    description: "Kho đề thi FE FPTU theo môn và theo kỳ, có đáp án AI. Chọn đề để luyện tập hoặc thi thử tính giờ, chấm điểm thang 10. Đăng ký miễn phí.",
     index: true,
   },
   "/learn": {
-    title: "Bí Kíp FE: bài học ôn thi FE FPTU theo đề thật",
-    description: "Bài học soạn bám sát đề thi FE FPTU: đề hỏi gì học cái đó, học xong luyện ngay với câu hỏi thật. Học thử chương 1 miễn phí.",
+    title: "Ôn thi FE FPTU theo bài học và đề thật",
+    description: "Bí Kíp FE giúp ôn thi FE theo từng chương: đề hỏi gì học cái đó, học xong luyện đề ngay với câu hỏi thật. Học thử chương 1 miễn phí.",
     index: true,
   },
   "/pro": {
@@ -39,8 +39,8 @@ export const PUBLIC_PAGES: Record<string, PageSeo> = {
     index: true,
   },
   "/flashcard": {
-    title: "Flashcard ôn thi FE theo từng môn FPTU",
-    description: "Flashcard từng môn FPTU: xem lần lượt từng câu hỏi, bấm hiện đáp án để tự kiểm tra trước kỳ thi FE. Chọn môn và ôn ngay.",
+    title: "Flashcard ôn thi FE FPTU theo từng môn",
+    description: "Flashcard ôn thi FE từng môn FPTU: xem lần lượt từng câu hỏi, bấm hiện đáp án để tự kiểm tra trước khi luyện đề. Chọn môn và ôn ngay.",
     index: true,
   },
   "/changelog": {
@@ -189,8 +189,8 @@ export function fit(text: string, max: number): string {
 
 // Mỗi môn một tiêu đề và mô tả riêng (có mã môn và tên môn), nên không trùng nhau giữa 300+ trang
 export function subjectSeo(s: { code: string; name: string }): PageSeo {
-  const head = `Đề thi FE ${s.code}: `;
-  const body = (name: string) => `Luyện đề thi FE môn ${s.code} (${name}) tại FEPass: đề có đáp án AI, giải thích từng câu, câu hay ra qua các kỳ thi, chấm điểm thang 10.`;
+  const head = `Đề thi FE ${s.code} có đáp án: `;
+  const body = (name: string) => `Đề thi FE ${s.code} (${name}) có đáp án AI, giải thích từng câu. Luyện đề ${s.code} online, thi thử tính giờ, xem câu hay ra, chấm điểm thang 10.`;
   const nameRoom = DESC_MAX - body("").length;
   return {
     title: head + fit(s.name, TITLE_MAX - head.length),
@@ -204,7 +204,7 @@ const subjectByCode = new Map(SUBJECTS.map((s) => [s.code.toLowerCase(), s]));
 
 export function learnSeo(s: { code: string; name: string }): PageSeo {
   const head = `Bí Kíp FE ${s.code}: `;
-  const body = (name: string) => `Bài học môn ${s.code} (${name}) soạn theo đề thi FE FPTU: đề hỏi gì học cái đó, học xong luyện ngay với câu hỏi thật. Học thử miễn phí.`;
+  const body = (name: string) => `Ôn thi FE ${s.code} (${name}) theo bài học soạn từ đề thi FE FPTU: đề hỏi gì học cái đó, rồi luyện ngay với câu hỏi thật. Học thử miễn phí.`;
   const nameRoom = DESC_MAX - body("").length;
   return {
     title: head + fit(s.name, TITLE_MAX - head.length),

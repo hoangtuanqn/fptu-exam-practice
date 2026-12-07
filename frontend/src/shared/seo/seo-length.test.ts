@@ -37,3 +37,16 @@ test("fit does not end on a connecting word", () => {
   assert.equal(fit("Những vấn đề cơ bản về ngữ âm và từ vựng", 36), "Những vấn đề cơ bản về ngữ âm…");
   assert.ok(!/(\s&|\svà|\sand)…$/.test(fit("Japanese business language & culture", 31)));
 });
+
+// Tên các trang khác được ghép từ mảnh để chính file này cũng không chứa chúng
+const OTHER_SITES = [["fbox", "edu"], ["4ex", "am"], ["4us", "er"], ["fu", "flex"], ["fu", "rush"], ["mentor", "quiz"], ["ft", "es.vn"]].map((p) => p.join(""));
+
+test("page copy has no other site's name and carries the phrases students search", () => {
+  const all = JSON.stringify([PUBLIC_PAGES, SUBJECTS.map(subjectSeo), SUBJECTS.map(learnSeo)]).toLowerCase();
+  for (const name of OTHER_SITES) assert.ok(!all.includes(name), name);
+  assert.match(PUBLIC_PAGES["/"]!.title, /đề thi FE FPTU có đáp án/i);
+  assert.match(PUBLIC_PAGES["/kho-de"]!.title, /Ngân hàng đề/);
+  const sub = subjectSeo({ code: "PRJ301", name: "Java Web" });
+  assert.match(sub.title, /Đề thi FE PRJ301 có đáp án/);
+  assert.match(sub.description, /Luyện đề PRJ301 online/);
+});
