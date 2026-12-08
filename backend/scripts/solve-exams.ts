@@ -115,7 +115,7 @@ async function main() {
         const answer = q.isReference ? q.answer : (known.get(q.hash) ?? s?.answer);
         if (answer === undefined) open++;
         else answers[q.number - 1] = answer;
-        const unsure = second[ids[q.hash] ?? ""]?.reason?.startsWith("UNSURE");
+        const unsure = /^(UNSURE|BROKEN)/.test(s?.reason ?? ""); // BROKEN: the picture lacks a figure or formula
         if (unsure && !known.has(q.hash)) doubts.push(`${exam.title} | Q${q.number} | ${s!.answer} | ${s!.reason}`);
       }
       // answers[i] must be question i + 1
