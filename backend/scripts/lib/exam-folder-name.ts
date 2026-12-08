@@ -6,11 +6,17 @@ const TYPE = /^(FE|RE|2ndFE|TE\d+)$/i;
 // Skill or sitting glued to the type: "RFE", "LRE2", "GVFE", then "FEC1", "FEH1", "FE2"
 const GLUED = /^(L|R\d?|VG|GV)(FE|RE)(\d?)$|^()(FE|RE)([CH]?\d)$/i;
 
+// Odd one-off names, term confirmed by the owner
+const ALIASES: Record<string, string> = {
+  "TRS601 - F26H2 - T1AM - V": "TRS601 - FA26 - H2 - T1AM - V",
+  "KOR321 - ELSP24": "KOR321 - SP24 - L",
+};
+
 /** Quiz and PE exams are never imported (owner's rule). */
 export const isSkippedExam = (name: string) => /quiz|(?<![a-z0-9])PE(?![a-z0-9])/i.test(name);
 
 export function examTitleOf(folder: string): { title: string; code: string } | null {
-  const [code, ...parts] = folder.replace(/\s*_\s*/g, " - ").split(/\s+-\s+/).map((p) => p.trim());
+  const [code, ...parts] = (ALIASES[folder] ?? folder).replace(/\s*_\s*/g, " - ").split(/\s+-\s+/).map((p) => p.trim());
   let term = "";
   let type = "";
   const variants: string[] = [];
