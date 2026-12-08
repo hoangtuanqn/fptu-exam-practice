@@ -89,4 +89,6 @@ For exams that still have no answers and are not linked to the bank. Local datab
 3. `python -I -X utf8 sample.py <CODE>`, Sonnet agents (`INSTRUCTIONS_OPUS.md`), `cmp.py <CODE>`. More than 1 sample in 40 differing: `rest.py <CODE>` and review everything.
 4. `solve:exams -- apply <dir> <CODE>` (`--dry-run` first), then `report.py`. Apply each subject once: a second run empties its `doubts.txt`.
 
+5. Production, only when the owner asks: `scripts/sync-answers.ts export` for the thread ids still unanswered there, copy the script and the file to the server, `import --dry-run`, back up, `import`, remove both. A skipped "questions differ" exam: look at the pictures on both sides before mapping them.
+
 Lessons: Haiku was wrong in 3 of 40 on MAD101 (full Sonnet review needed), at most 1 of 40 on the other six subjects. Sonnet can be wrong too (hash collision question in CSD203): read the picture when a sample answer differs. Many math pictures lack the graph, matrix or formula the question needs; those are tagged `BROKEN` and go to the owner.
