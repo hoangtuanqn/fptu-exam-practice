@@ -79,3 +79,14 @@ The 27 solved subjects got a ready explanation for every bank question (7,389 of
 - Haiku (not Fable/Opus), 20 agents at once is the cap, 3 batches per agent; a 5-hour limit kills agents with HTTP 429: relaunch only batches without an `eout` file. Agents sometimes write one batch into another file or leave bad JSON: the checker reports those.
 - Checker false positives found: money `$12`, the word "hệ thống", "cần lưu ý", and code (`<iostream>`, `\n`) are fine; only text outside code is checked for LaTeX or HTML.
 - "All of the above" answers: only the answer letter is `Đúng`, the other true options are `Sai` as "only part of the answer"; some agents marked them all `Đúng`, those are redone.
+
+## Exams outside the bank (first run 2026-12-08)
+
+For exams that still have no answers and are not linked to the bank. Local database only.
+
+1. Copy `templates/exams/*` to `tools/normalize/work/resolve-exams/` and replace `<WORKSPACE>` with the real folder.
+2. In `backend/`: `npm run solve:exams -- export <dir> <CODE...>`, then one Haiku agent per 2-4 batches (`INSTRUCTIONS.md`).
+3. `python -I -X utf8 sample.py <CODE>`, Sonnet agents (`INSTRUCTIONS_OPUS.md`), `cmp.py <CODE>`. More than 1 sample in 40 differing: `rest.py <CODE>` and review everything.
+4. `solve:exams -- apply <dir> <CODE>` (`--dry-run` first), then `report.py`. Apply each subject once: a second run empties its `doubts.txt`.
+
+Lessons: Haiku was wrong in 3 of 40 on MAD101 (full Sonnet review needed), at most 1 of 40 on the other six subjects. Sonnet can be wrong too (hash collision question in CSD203): read the picture when a sample answer differs. Many math pictures lack the graph, matrix or formula the question needs; those are tagged `BROKEN` and go to the owner.
