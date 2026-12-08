@@ -17,3 +17,11 @@ test("without enough bank questions the rest is renumbered", async () => {
   assert.deepEqual(shown(r), ["Q1.webp:own1", "Q2.webp:bank0", "Q3.webp:own4"]);
   assert.equal(r.renumbered, true);
 });
+
+test("a full exam is only renumbered, a nearly full one is filled up to 50", async () => {
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => pic(i + 1));
+  const full = await fillGaps([...upTo(49), pic(60)], bank(20));
+  assert.deepEqual([full.files.length, full.filled.length, full.renumbered], [50, 0, true]);
+  const short = await fillGaps([...upTo(48), pic(60)], bank(20));
+  assert.deepEqual([short.files.length, short.filled.length, short.renumbered], [50, 1, true]);
+});
