@@ -92,3 +92,7 @@ For exams that still have no answers and are not linked to the bank. Local datab
 5. Production, only when the owner asks: `scripts/sync-answers.ts export` for the thread ids still unanswered there, copy the script and the file to the server, `import --dry-run`, back up, `import`, remove both. A skipped "questions differ" exam: look at the pictures on both sides before mapping them.
 
 Lessons: Haiku was wrong in 3 of 40 on MAD101 (full Sonnet review needed), at most 1 of 40 on the other six subjects. Sonnet can be wrong too (hash collision question in CSD203): read the picture when a sample answer differs. Many math pictures lack the graph, matrix or formula the question needs; those are tagged `BROKEN` and go to the owner.
+
+Misplaced answers (2026-12-08): Haiku writes answers under the neighbouring id (swaps and shifted runs), confident and with a slide quoted, so the 40-item sample misses them. Before `apply`: `align.py` lists reasons that fit another picture of the batch; have Sonnet answer those blind, plus every other item of a batch with a confirmed shift, one picture at a time with a few quoted words in each reason, and judge each disagreement from the picture. This found about 50 wrong answers, many already on production.
+
+After `apply`, correct answers or pictures with `npm run fix:questions -- <manifest> <undo> [--dry-run]` (keyed by picture md5, so the same manifest serves another database). Converter frame numbers can differ from the original screen numbers: find the original by its text, not only by number.
