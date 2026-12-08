@@ -21,6 +21,7 @@
     "import:exam-folders": "tsx scripts/import-exam-folders.ts",
     "sync:exams": "tsx scripts/sync-exams.ts",
     "bank": "tsx scripts/question-bank.ts",
+    "solve:exams": "tsx scripts/solve-exams.ts",
     "lessons": "tsx scripts/lessons.ts",
     "import:texts": "tsx scripts/import-question-texts.ts",
     "extract:figures": "tsx scripts/extract-figures.ts",
