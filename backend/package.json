@@ -22,6 +22,7 @@
     "sync:exams": "tsx scripts/sync-exams.ts",
     "bank": "tsx scripts/question-bank.ts",
     "solve:exams": "tsx scripts/solve-exams.ts",
+    "fix:questions": "tsx scripts/fix-questions.ts",
     "lessons": "tsx scripts/lessons.ts",
     "import:texts": "tsx scripts/import-question-texts.ts",
     "extract:figures": "tsx scripts/extract-figures.ts",
