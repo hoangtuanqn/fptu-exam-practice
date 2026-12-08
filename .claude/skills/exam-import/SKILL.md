@@ -9,6 +9,7 @@ description: Import normalized exam folders (tool-normalize-practice-fepass/fufl
 
 - Import FE, RE and TE exams. **Never import quiz exams.** PE exams are not imported by this job either.
 - Titles must match the existing ones: `<CODE> - <TERM> - [variant] - FE|RE|TE<n>`, term `SP|SU|FA` + 2 digits (`SUM23` -> `SU23`, `2ndFE` -> `RE`), subject code spelled as existing titles spell it.
+- A folder name with a term but no type (`CSD201 - SP25 - B5 - 1`) is an FE: `FE` goes at the end of the title. `ME` folders are midterms: not imported.
 - Source: `../tool-normalize-practice-fepass/fufluex_output/<subject>/<exam>/images/Q<n>.webp`.
 - A folder with 50 or more pictures is full: number gaps are only renumbered (the normalizer pads after the last number), never filled. Renumber the source folders too: in `tool-normalize-practice-fepass/paper`, `python -I tools/renumber.py <folder list> --apply`.
 - A folder with fewer than 50: a missing `Q<n>` is filled with a bank question of the same subject (copy of the bank picture, no link, no answer), never beyond 50; the rest is renumbered. Report how many `FILLED` and `RENUMBERED`.
