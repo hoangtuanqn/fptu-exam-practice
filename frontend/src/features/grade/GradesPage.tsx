@@ -61,7 +61,8 @@ function Detail({ c }: { c: GradeCourse }) {
     <details className="mt-2 text-sm">
       <summary className="cursor-pointer text-primary">Cách ra điểm dự kiến</summary>
       <div className="mt-2 space-y-2">
-        <div className="overflow-x-auto">
+        {a.projected !== null && (
+          <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr className="md-label-medium text-on-surface-variant">
@@ -91,8 +92,10 @@ function Detail({ c }: { c: GradeCourse }) {
               </tr>
             </tbody>
           </table>
-        </div>
+          </div>
+        )}
         <p className="text-on-surface-variant">Dấu ~ là điểm dự đoán cho phần chưa có điểm. Điểm môn = tổng (trọng số × điểm) ÷ 100.</p>
+        {a.rough && <p className="text-on-surface-variant">Chưa có điểm nào trên FAP nên đây chỉ là ước tính thô từ các bài thi thử.</p>}
         {fp && (
           <div className="rounded-m3-md bg-surface-container px-3 py-2 text-on-surface-variant">
             <p className="font-medium text-on-surface">
@@ -128,6 +131,19 @@ function Detail({ c }: { c: GradeCourse }) {
   );
 }
 
+// Kết quả thi thử FePass ngay trên thẻ môn, đặt cạnh mức điểm cần đạt
+function MockLine({ c }: { c: GradeCourse }) {
+  const { mock, neededFinal, final } = c.advice;
+  if (!mock) return <p className="md-body-small mt-1 text-on-surface-variant">Chưa có bài thi thử nào trên FePass nên chưa dự đoán điểm {final?.group ?? "thi"}.</p>;
+  const cmp = neededFinal !== null && c.advice.state === "need" ? (mock.average >= neededFinal ? ", đang cao hơn mức cần" : ", đang thấp hơn mức cần") : "";
+  return (
+    <p className="md-body-small mt-1 text-on-surface-variant">
+      Thi thử FePass: {mock.n} bài, trung bình {fmt(mock.average)}
+      {cmp}.
+    </p>
+  );
+}
+
 function CourseCard({ c, latest, exams }: { c: GradeCourse; latest: boolean; exams: ExamSlot[] }) {
   const h = latest ? headline(c) : { text: "", tone: "muted" as const };
   const examLines = latest ? examLinesFor(exams, c.subjectCode, c.advice.state === "resit") : [];
@@ -135,7 +151,7 @@ function CourseCard({ c, latest, exams }: { c: GradeCourse; latest: boolean; exa
   const practise = latest && (c.advice.state === "need" || c.advice.state === "resit");
   const result = studying
     ? c.projected !== null
-      ? { label: "Dự kiến", value: fmt(c.projected), tone: (c.projectedPass ? "info" : "danger") as Tone }
+      ? { label: c.advice.rough ? "Ước tính thô" : "Dự kiến", value: fmt(c.projected), tone: (c.projectedPass ? "info" : "danger") as Tone }
       : null
     : c.average !== null
       ? { label: c.status === "passed" ? "Đã qua" : "Chưa qua", value: fmt(c.average), tone: (c.status === "passed" ? "success" : "danger") as Tone }
@@ -166,6 +182,7 @@ function CourseCard({ c, latest, exams }: { c: GradeCourse; latest: boolean; exa
         )}
       </div>
       {h.text && <p className={`md-title-small mt-2 ${TONE_TEXT[h.tone]}`}>{h.text}</p>}
+      {latest && studying && <MockLine c={c} />}
       {examLines.map((l) => (
         <p key={l} className="md-body-small mt-1 text-on-surface-variant">
           {l}
@@ -214,7 +231,7 @@ function Formula({ term }: { term: GradeTerm }) {
     if (c.note === "excluded") return { c, credits: 0, value: null as number | null, label: "Không tính điểm TB" };
     if (!c.creditsKnown) return { c, credits: 0, value: null, label: "Chưa có số tín chỉ nên chưa tính" };
     if (c.status === "studying") {
-      if (c.projected === null) return { c, credits: 0, value: null, label: "Chưa có điểm nào nên chưa tính" };
+      if (c.projected === null) return { c, credits: 0, value: null, label: "Chưa đủ dữ liệu để dự đoán nên chưa tính" };
       return c.projectedPass ? { c, credits: c.credits, value: c.projected, label: "Dự kiến" } : { c, credits: c.credits, value: 0, label: "Dự đoán chưa qua nên tính 0" };
     }
     if (c.status === "failed") return { c, credits: c.credits, value: 0, label: "Trượt, tính 0" };
@@ -284,7 +301,7 @@ function LatestSummary({ data }: { data: GradeOverview }) {
             : done
               ? "Tính từ các môn đã tổng kết."
               : "Tính từ điểm đã có; phần chưa thi lấy theo mức hiện tại (FE không dưới 4, PE không dưới 1). Số này đổi khi có thêm điểm."}
-          {cur.unpredictedCredits > 0 ? ` ${cur.unpredictedCredits} tín chỉ chưa có điểm nào nên chưa tính.` : ""}
+          {cur.unpredictedCredits > 0 ? ` ${cur.unpredictedCredits} tín chỉ chưa đủ dữ liệu để dự đoán nên chưa tính.` : ""}
         </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">

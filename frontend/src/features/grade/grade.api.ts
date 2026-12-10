@@ -48,6 +48,8 @@ export interface GradeAdvice {
   projectedLow: number | null;
   projectedHigh: number | null;
   finalPrediction: FinalPrediction | null;
+  mock: MockStats | null; // thi thử gần nhất trên FePass
+  rough: boolean; // chưa có điểm nào trên FAP, chỉ ước tính thô từ thi thử
   breakdown: BreakdownRow[];
   state: AdviceState;
 }
