@@ -128,7 +128,30 @@ export interface ExtensionGrades {
   exams?: unknown[];
 }
 
+export interface Syllabus {
+  code: string;
+  name: string;
+  credits: number | null;
+  minPassMark: number | null;
+  assessments: { category: string; weight: number | null; minScore: number | null }[];
+}
+
+export interface CalcInputCourse {
+  subjectCode: string;
+  credits: number;
+  components: { group: string; name: string; weight: number; score: number | null }[];
+}
+
+export interface CalcResult {
+  courses: { subjectCode: string; complete: boolean; passed: boolean | null; advice: GradeAdvice; counted: boolean }[];
+  term: { gpa: number | null; projectedGpa: number | null; credits: number; registeredCredits: number; failedCount: number; studyingCredits: number; tier: string | null; projectedTier: string | null };
+  tiers: { key: string; label: string; min: number }[];
+  minTermCredits: number;
+}
+
 export const gradeApi = {
+  syllabus: (code: string) => http.get<Syllabus>(`/grades/syllabus/${encodeURIComponent(code)}`),
+  calc: (courses: CalcInputCourse[]) => http.post<CalcResult>("/grades/calc", { courses }),
   overview: () => http.get<GradeOverview>("/grades/me"),
   setting: () => http.get<{ enabled: boolean; syncedAt: string | null }>("/grades/setting"),
   setEnabled: (enabled: boolean) => http.put<{ enabled: boolean; syncedAt: string | null }>("/grades/setting", { enabled }),

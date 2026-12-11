@@ -8,6 +8,8 @@ import { Empty } from "@/shared/ui/Feedback";
 import { QueryBoundary } from "@/shared/ui/QueryBoundary";
 import { gradeApi, type ExamSlot, type GradeCourse, type GradeOverview, type GradeTerm } from "./grade.api";
 import { ExamSchedule, examLinesFor } from "./ExamSchedule";
+import { Segmented } from "@/shared/ui/Segmented";
+import { GradeCalculator } from "./GradeCalculator";
 import { GradeSyncCard } from "./GradeSyncCard";
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
@@ -397,10 +399,22 @@ function Body({ data, reload }: { data: GradeOverview; reload: () => void }) {
 
 export default function GradesPage() {
   const query = useApi(() => gradeApi.overview(), []);
+  const [tab, setTab] = useState<"synced" | "calc">("synced");
   return (
     <div>
-      <PageHeader title="Điểm FAP" description="Chọn học kỳ để xem điểm trung bình, danh hiệu và điểm cần đạt ở từng môn." />
-      <QueryBoundary query={query}>{(data) => <Body data={data} reload={query.reload} />}</QueryBoundary>
+      <PageHeader title="Điểm FAP" description="Chọn học kỳ để xem điểm trung bình, danh hiệu và điểm cần đạt ở từng môn, hoặc tự nhập điểm để tính." />
+      <div className="mb-4">
+        <Segmented
+          label="Chế độ xem"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "synced", label: "Điểm đã đồng bộ" },
+            { value: "calc", label: "Tự tính điểm" },
+          ]}
+        />
+      </div>
+      {tab === "calc" ? <GradeCalculator /> : <QueryBoundary query={query}>{(data) => <Body data={data} reload={query.reload} />}</QueryBoundary>}
     </div>
   );
 }
