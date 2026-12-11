@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../configs/prisma";
 import { AppError } from "../rules/error";
-import type { GradeSyncBody } from "../rules/requests/grade.request";
+import type { GradeCalcBody, GradeSyncBody } from "../rules/requests/grade.request";
 import { adviseGrade, type GradeComponent, type MockStats, type SyllabusAssessment } from "../utils/grade-advice";
 import { buildGpaReport, GPA_TIERS, MIN_TERM_CREDITS, requiredAverage, termOrder } from "../utils/gpa";
 
@@ -95,6 +95,43 @@ export const gradeService = {
       prisma.userGradeSetting.update({ where: { userId }, data: { syncedAt: now } }),
     ]);
     return { synced: body.courses.length, exams: slots?.length ?? 0 };
+  },
+
+  /** Khung điểm của một môn theo syllabus, để sinh viên tự điền điểm vào máy tính điểm */
+  async syllabus(code: string) {
+    const s = await prisma.subject.findUnique({ where: { code: code.toUpperCase() }, select: { code: true, name: true, credits: true, minPassMark: true, assessments: true } });
+    if (!s) throw AppError.notFound("Chưa có syllabus của môn này");
+    return { code: s.code, name: s.name, credits: s.credits, minPassMark: num(s.minPassMark), assessments: (s.assessments ?? []) as unknown as SyllabusAssessment[] };
+  },
+
+  /** Tính điểm từng môn và điểm TB kỳ từ điểm sinh viên tự nhập. Không đọc hay ghi điểm đã lưu của ai. */
+  async calc(body: GradeCalcBody) {
+    const codes = [...new Set(body.courses.map((c) => c.subjectCode.toUpperCase()))];
+    const subjects = new Map((await prisma.subject.findMany({ where: { code: { in: codes } }, select: { code: true, minPassMark: true, assessments: true } })).map((s) => [s.code, s]));
+    const courses = body.courses.map((c) => {
+      const subject = subjects.get(c.subjectCode.toUpperCase());
+      const advice = adviseGrade(c.components, { minPass: num(subject?.minPassMark ?? null), assessments: (subject?.assessments ?? null) as SyllabusAssessment[] | null, fapStatus: "studying" });
+      const complete = c.components.every((x) => x.score !== null); // đủ mọi cột điểm = đã có kết quả cuối
+      return { c, advice, complete };
+    });
+    const report = buildGpaReport(
+      courses.map(({ c, advice, complete }, i) => ({
+        courseId: String(i),
+        subjectCode: c.subjectCode.toUpperCase(),
+        termName: "Manual",
+        status: !complete ? "studying" : advice.projectedPass ? "passed" : "failed",
+        average: complete ? advice.projected : null,
+        credits: c.credits,
+        projected: !complete && advice.projected !== null ? { score: advice.projected, pass: advice.projectedPass } : null,
+      })),
+    );
+    const term = report.terms[0]!;
+    return {
+      courses: courses.map(({ c, advice, complete }, i) => ({ subjectCode: c.subjectCode.toUpperCase(), complete, passed: complete ? advice.projectedPass : null, advice, counted: report.courses.get(String(i))!.note !== "excluded" })),
+      term: { gpa: term.gpa, projectedGpa: term.projectedGpa, credits: term.credits, registeredCredits: term.registeredCredits, failedCount: term.failedCount, studyingCredits: term.studyingCredits, tier: term.tier, projectedTier: term.projectedTier },
+      tiers: GPA_TIERS,
+      minTermCredits: MIN_TERM_CREDITS,
+    };
   },
 
   /** Các môn đã đồng bộ kèm gợi ý điểm cần đạt (môn đang học hoặc chưa qua trước) */
