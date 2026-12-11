@@ -149,7 +149,7 @@ function MockLine({ c }: { c: GradeCourse }) {
 // Các cột điểm đúng như bảng điểm trên FAP. Cột FAP chưa có điểm thì gõ thử được để xem điểm môn và điểm TB kỳ.
 function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<number, string> | undefined; onEdit: (index: number, value: string) => void }) {
   return (
-    <details open className="mt-2 text-sm">
+    <details className="mt-2 text-sm">
       <summary className="cursor-pointer text-primary">Bảng điểm trên FAP</summary>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-left">
@@ -163,28 +163,22 @@ function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<numbe
           </thead>
           <tbody>
             {c.components.map((r, i) => {
-              const text = values?.[i] ?? "";
-              // Môn đang học: cột đã có điểm trên FAP chỉ xem; môn đã có kết quả: sửa được mọi cột để tính lại điểm TB
-              const real = r.score !== null && !r.entered && c.status === "studying";
-              const synced = c.status !== "studying" && !r.entered && r.score !== null ? fmt(r.score) : "–";
+              // Mặc định là điểm đang có; sửa lại để xem điểm môn và điểm TB kỳ đổi theo
+              const text = values?.[i] ?? (r.score !== null && !r.entered ? String(r.score) : "");
               return (
                 <tr key={i} className="border-t border-outline-variant">
                   <td className="py-1 pr-3 text-on-surface-variant">{i > 0 && c.components[i - 1]!.group === r.group ? "" : r.group}</td>
                   <td className="py-1 pr-3 text-on-surface">{r.name}</td>
                   <td className="py-1 pr-3">{fmt(r.weight)}%</td>
                   <td className="py-1">
-                    {real ? (
-                      fmt(r.score as number)
-                    ) : (
-                      <input
-                        inputMode="decimal"
-                        aria-label={`Điểm thử ${r.name}`}
-                        placeholder={synced}
-                        value={text}
-                        onChange={(e) => onEdit(i, e.target.value)}
-                        className={`w-16 rounded-m3-xs border bg-transparent px-2 py-1 text-on-surface ${text.trim() !== "" && parseScore(text) === null ? "border-error" : "border-outline"}`}
-                      />
-                    )}
+                    <input
+                      inputMode="decimal"
+                      aria-label={`Điểm ${r.name}`}
+                      placeholder="–"
+                      value={text}
+                      onChange={(e) => onEdit(i, e.target.value)}
+                      className={`w-16 rounded-m3-xs border bg-transparent px-2 py-1 text-on-surface ${text.trim() !== "" && parseScore(text) === null ? "border-error" : "border-outline"}`}
+                    />
                   </td>
                 </tr>
               );
@@ -192,9 +186,7 @@ function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<numbe
           </tbody>
         </table>
       </div>
-      <p className="mt-1 text-on-surface-variant">
-        {c.status === "studying" ? "Ô để trống là cột FAP chưa có điểm: gõ thử (thang 10) để xem điểm môn và điểm trung bình kỳ thay đổi." : "Môn đã có kết quả vẫn sửa được từng cột (thang 10) để tính thử điểm môn và điểm trung bình kỳ. Điểm thật trên FAP không đổi."}
-      </p>
+      <p className="mt-1 text-on-surface-variant">Điểm ở đây là điểm trên FAP. Muốn thử thì sửa lại (thang 10) để xem điểm môn và điểm trung bình kỳ đổi theo; điểm thật không đổi.</p>
     </details>
   );
 }

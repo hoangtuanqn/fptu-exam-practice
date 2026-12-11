@@ -120,11 +120,11 @@ export const gradeService = {
       resultDate: e.resultDate ? e.resultDate.toISOString().slice(0, 10) : null,
       note: e.note,
     }));
-    // Môn đang học chỉ nhập được cột chưa có điểm; môn đã có kết quả sửa được mọi cột để tính lại điểm TB
+    // Sinh viên sửa được mọi cột; môn đã có kết quả thì tính lại điểm TB theo điểm mới
     const rows = stored.map((r) => {
       const t = tryScores[r.courseId];
       const finished = r.status !== "studying";
-      return t ? { ...r, finished, components: (r.components as unknown as GradeComponent[]).map((c, i) => (t[i] !== undefined && (finished || c.score === null) ? { ...c, score: t[i]! } : c)) } : { ...r, finished };
+      return t ? { ...r, finished, components: (r.components as unknown as GradeComponent[]).map((c, i) => (t[i] !== undefined ? { ...c, score: t[i]! } : c)) } : { ...r, finished };
     });
     const edited = new Set(rows.filter((r) => r.finished && tryScores[r.courseId]).map((r) => r.courseId));
     const subjects = await prisma.subject.findMany({ where: { code: { in: [...new Set(rows.map((r) => r.subjectCode))] } }, select: { code: true, minPassMark: true, assessments: true, credits: true } });
