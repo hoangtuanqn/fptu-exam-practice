@@ -1,19 +1,33 @@
 {
   "web": [
     {
-      "version": "1.18.0",
+      "version": "1.19.0",
       "date": "2026-12-11",
-      "title": "Điểm FAP: dự đoán thật hơn và tự tính điểm",
+      "title": "Điểm FAP: gõ thử điểm ngay trên từng môn",
       "highlights": [
-        "Thêm tab Tự tính điểm: gõ điểm từng cột để xem điểm môn và điểm TB kỳ",
-        "Điểm thi thử trên FePass hiện ngay trên từng môn",
-        "Không còn tự cho là qua môn khi chưa có dữ liệu"
+        "Bảng điểm từng môn hiện đủ các cột như trên FAP",
+        "Gõ thử điểm vào cột chưa có để xem điểm môn và điểm TB kỳ đổi theo"
       ],
       "changes": [
         {
           "type": "new",
-          "text": "Tự tính điểm: chọn môn, gõ điểm các cột, xem điểm môn, điểm TB kỳ và danh hiệu; điểm gõ chỉ lưu trên trình duyệt của bạn"
+          "text": "Môn đang học hiện đủ các cột điểm như trên FAP; cột chưa có điểm gõ thử được"
         },
+        {
+          "type": "new",
+          "text": "Điểm TB kỳ và danh hiệu tính lại theo điểm gõ thử; điểm gõ thử chỉ để xem, không lưu lại"
+        }
+      ]
+    },
+    {
+      "version": "1.18.0",
+      "date": "2026-12-11",
+      "title": "Điểm FAP: dự đoán thật hơn",
+      "highlights": [
+        "Điểm thi thử trên FePass hiện ngay trên từng môn",
+        "Không còn tự cho là qua môn khi chưa có dữ liệu"
+      ],
+      "changes": [
         {
           "type": "improved",
           "text": "Thẻ môn ở trang Điểm FAP hiện kết quả thi thử FePass, so với mức điểm cần đạt"
