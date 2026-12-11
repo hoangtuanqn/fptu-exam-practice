@@ -3,7 +3,8 @@ import type { Request, Response } from "express";
 import { authenticate } from "../middlewares/auth.middlewares";
 import { makeLimiter } from "../middlewares/rateLimit.middlewares";
 import { getValidated, validate } from "../middlewares/validate.middlewares";
-import { gradeSettingBody, gradeSyncBody, type GradeSettingBody, type GradeSyncBody } from "../rules/requests/grade.request";
+import { gradeCalcBody, gradeSettingBody, gradeSyncBody, type GradeCalcBody, type GradeSettingBody, type GradeSyncBody } from "../rules/requests/grade.request";
+import { subjectCodeParam, type SubjectCodeParam } from "../rules/requests/subject.request";
 import { ResponseClient } from "../rules/response";
 import { gradeService } from "../services/grade.service";
 
@@ -23,6 +24,13 @@ gradeRouter.put("/setting", validate(gradeSettingBody), async (req: Request, res
 });
 gradeRouter.post("/sync", validate(gradeSyncBody), async (req: Request, res: Response) => {
   res.json(new ResponseClient({ data: await gradeService.sync(req.user!.id, getValidated<GradeSyncBody>(res)) }));
+});
+// Máy tính điểm tự nhập: khung điểm của môn theo syllabus, và tính điểm từ các số sinh viên gõ (không lưu gì)
+gradeRouter.get("/syllabus/:code", validate(subjectCodeParam, "params"), async (_req: Request, res: Response) => {
+  res.json(new ResponseClient({ data: await gradeService.syllabus(getValidated<SubjectCodeParam>(res, "params").code) }));
+});
+gradeRouter.post("/calc", validate(gradeCalcBody), async (_req: Request, res: Response) => {
+  res.json(new ResponseClient({ data: await gradeService.calc(getValidated<GradeCalcBody>(res)) }));
 });
 gradeRouter.delete("/me", async (req: Request, res: Response) => {
   res.json(new ResponseClient({ data: await gradeService.clear(req.user!.id) }));
