@@ -120,10 +120,13 @@ export const gradeService = {
       resultDate: e.resultDate ? e.resultDate.toISOString().slice(0, 10) : null,
       note: e.note,
     }));
+    // Môn đang học chỉ nhập được cột chưa có điểm; môn đã có kết quả sửa được mọi cột để tính lại điểm TB
     const rows = stored.map((r) => {
-      const t = r.status === "studying" ? tryScores[r.courseId] : undefined;
-      return t ? { ...r, components: (r.components as unknown as GradeComponent[]).map((c, i) => (c.score === null && t[i] !== undefined ? { ...c, score: t[i]! } : c)) } : r;
+      const t = tryScores[r.courseId];
+      const finished = r.status !== "studying";
+      return t ? { ...r, finished, components: (r.components as unknown as GradeComponent[]).map((c, i) => (t[i] !== undefined && (finished || c.score === null) ? { ...c, score: t[i]! } : c)) } : { ...r, finished };
     });
+    const edited = new Set(rows.filter((r) => r.finished && tryScores[r.courseId]).map((r) => r.courseId));
     const subjects = await prisma.subject.findMany({ where: { code: { in: [...new Set(rows.map((r) => r.subjectCode))] } }, select: { code: true, minPassMark: true, assessments: true, credits: true } });
     const byCode = new Map(subjects.map((s) => [s.code, s]));
     const mocks = await mockStatsFor(userId, [...new Set(rows.filter((r) => r.status === "studying").map((r) => r.subjectCode))]);
@@ -135,12 +138,17 @@ export const gradeService = {
           adviseGrade(r.components as unknown as GradeComponent[], {
             minPass: num(subject?.minPassMark ?? null),
             assessments: (subject?.assessments ?? null) as SyllabusAssessment[] | null,
-            fapStatus: r.status,
+            fapStatus: edited.has(r.courseId) ? undefined : r.status, // đã sửa điểm thì tự xét qua/trượt theo điểm mới
             mock: r.status === "studying" ? (mocks.get(r.subjectCode) ?? null) : null,
           }),
         ] as const;
       }),
     );
+    // Môn đã có kết quả bị sửa điểm: điểm TB và qua/trượt lấy theo điểm mới (chỉ trong bộ nhớ)
+    const shown = (r: (typeof rows)[number]) => {
+      const a = advices.get(r.courseId)!;
+      return edited.has(r.courseId) && a.projected !== null ? { status: a.projectedPass ? "passed" : "failed", average: a.projected } : { status: r.status, average: num(r.average) };
+    };
     const report = buildGpaReport(
       rows.map((r) => {
         const a = advices.get(r.courseId)!;
@@ -148,8 +156,7 @@ export const gradeService = {
           courseId: r.courseId,
           subjectCode: r.subjectCode,
           termName: r.termName,
-          status: r.status,
-          average: num(r.average),
+          ...shown(r),
           credits: byCode.get(r.subjectCode)?.credits ?? null,
           projected: r.status === "studying" && a.projected !== null ? { score: a.projected, pass: a.projectedPass, low: a.projectedLow, high: a.projectedHigh } : null,
         };
@@ -165,11 +172,10 @@ export const gradeService = {
         subjectName: r.subjectName,
         termName: r.termName,
         classCode: r.classCode,
-        status: r.status,
-        average: num(r.average),
+        ...shown(r),
         syllabusKnown: !!subject?.minPassMark,
-        // Các cột điểm như trên FAP; entered = điểm do sinh viên nhập thử (chưa có trên FAP)
-        components: (r.components as unknown as GradeComponent[]).map((c, i) => ({ ...c, entered: (stored.find((x) => x.courseId === r.courseId)!.components as unknown as GradeComponent[])[i]?.score === null && c.score !== null })),
+        // Các cột điểm như trên FAP; entered = điểm do sinh viên nhập thử (khác điểm đã đồng bộ từ FAP)
+        components: (r.components as unknown as GradeComponent[]).map((c, i) => ({ ...c, entered: (stored.find((x) => x.courseId === r.courseId)!.components as unknown as GradeComponent[])[i]?.score !== c.score })),
         advice,
         projected: r.status === "studying" ? advice.projected : null,
         projectedPass: advice.projectedPass,
