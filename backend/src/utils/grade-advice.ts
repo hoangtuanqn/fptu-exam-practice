@@ -92,6 +92,10 @@ export interface GradeAdvice {
   projectedLow: number | null;
   projectedHigh: number | null;
   finalPrediction: FinalPrediction | null;
+  /** Thi thử gần nhất trên FePass (đưa lên mặt thẻ môn) */
+  mock: MockStats | null;
+  /** Chưa có cột điểm FAP nào, chỉ ước tính thô từ các bài thi thử */
+  rough: boolean;
   breakdown: BreakdownRow[];
   state: AdviceState;
 }
@@ -152,7 +156,9 @@ export function adviseGrade(
   const othersGradedW = othersGraded.reduce((n, i) => n + i.weight, 0);
   const assumedOthers = othersGradedW > 0 ? round2((othersGraded.reduce((n, i) => n + i.weight * (i.score as number), 0) / othersGradedW)) : null;
   const othersPendingW = others.filter((i) => i.score === null).reduce((n, i) => n + i.weight, 0);
-  const assumed = assumedOthers ?? minPass;
+  const mock = opts.mock && opts.mock.n > 0 ? opts.mock : null;
+  const rough = othersGraded.length === 0 && graded.length === 0 && !!mock && mock.n >= 2; // chưa có điểm nào trên FAP: ước tính thô từ thi thử
+  const assumed = assumedOthers ?? (rough ? mock!.average : minPass);
   // Phần chưa có điểm lấy mức trung bình hiện tại, nhưng bài thực hành không thể dưới điểm tối thiểu
   const pendingValue = (i: { group: string }) => (PRACTICAL.test(i.group) ? Math.max(assumed, practical?.minScore ?? 0) : assumed);
   const othersProjected =
@@ -169,23 +175,24 @@ export function adviseGrade(
   const belowPractical = !!practical && practical.score !== null && practical.minScore !== null && practical.score < practical.minScore;
 
   // Dự đoán FE chưa thi: trộn mức trung bình các phần đã có với kết quả thi thử (độ tin w tăng theo số bài), không dưới điểm liệt
-  const mock = opts.mock && opts.mock.n > 0 ? opts.mock : null;
   const mockWeight = mock ? Math.min(mock.n / (mock.n + MOCK_K), MOCK_MAX_WEIGHT) : 0;
   const feFloor = final?.minScore ?? 0;
   const feAt = (m: number) => Math.min(10, Math.max((1 - mockWeight) * assumed + mockWeight * m, feFloor));
-  const finalValue = final ? (final.score ?? feAt(mock ? mock.average : assumed)) : null;
+  // Chưa thi FE và chưa có bài thi thử nào thì không có cơ sở để dự đoán FE: không tự cho là qua môn
+  const finalValue = final ? (final.score ?? (mock ? feAt(mock.average) : null)) : null;
   const showRange = !!final && final.score === null && !!mock && mock.n >= 2;
   const rangeAt = (v: number) => othersProjected + (finalW * v) / 100;
-  const predicted = gradedWeight > 0 ? othersProjected + (final && finalValue !== null ? (finalW * finalValue) / 100 : 0) : null;
-  const projectedLow = showRange && gradedWeight > 0 ? round2(rangeAt(feAt(mock!.average - mock!.spread))) : null;
-  const projectedHigh = showRange && gradedWeight > 0 ? round2(rangeAt(feAt(mock!.average + mock!.spread))) : null;
+  const predictable = !final || finalValue !== null;
+  const predicted = (gradedWeight > 0 || rough) && predictable ? othersProjected + (final && finalValue !== null ? (finalW * finalValue) / 100 : 0) : null;
+  const projectedLow = showRange && predicted !== null ? round2(rangeAt(feAt(mock!.average - mock!.spread))) : null;
+  const projectedHigh = showRange && predicted !== null ? round2(rangeAt(feAt(mock!.average + mock!.spread))) : null;
   const finalPrediction: FinalPrediction | null = final && final.score === null && finalValue !== null ? { base: round2(assumed), mock, mockWeight: round2(mockWeight), floor: feFloor, value: round2(finalValue) } : null;
   const breakdown: BreakdownRow[] = effective.map((i) => ({
     group: i.group,
     name: i.name,
     weight: i.weight,
     score: i.score,
-    value: round2(i.score ?? (isFinal(i.group) ? (finalValue ?? assumed) : pendingValue(i))),
+    value: round2(i.score ?? (isFinal(i.group) ? (finalValue ?? assumed) : pendingValue(i))), // bảng chỉ hiện khi có dự đoán nên giá trị này không bị hiểu là dự đoán FE
     predicted: i.score === null,
   }));
   const projectedPass = predicted !== null && predicted + 1e-9 >= minPass && (!final || finalValue === null || final.minScore === null || finalValue + 1e-9 >= final.minScore) && !belowPractical;
@@ -201,7 +208,7 @@ export function adviseGrade(
     else state = neededFinal !== null && neededFinal > 10 ? "impossible" : "resit";
   } else state = "waiting";
 
-  return { minPass, earned: round2(earned), gradedWeight: round2(gradedWeight), final, practical, neededFinal, assumedOthers, pendingWeight: round2(othersPendingW), projected: predicted === null ? null : round2(predicted), projectedPass, projectedLow, projectedHigh, finalPrediction, breakdown, state };
+  return { minPass, earned: round2(earned), gradedWeight: round2(gradedWeight), final, practical, neededFinal, assumedOthers, pendingWeight: round2(othersPendingW), projected: predicted === null ? null : round2(predicted), projectedPass, projectedLow, projectedHigh, finalPrediction, mock, rough, breakdown, state };
 }
 
 /** Điều kiện hoàn thành trong syllabus (">=4", "> 0", "4") -> điểm tối thiểu; không có thì null */
