@@ -1,20 +1,26 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { errorMessage } from "@/shared/api/errors";
 import { Link } from "@/shared/router";
 import { useApi } from "@/shared/hooks/useApi";
 import { Badge, type Tone } from "@/shared/ui/Badge";
-import { buttonClass } from "@/shared/ui/Button";
+import { Button, buttonClass } from "@/shared/ui/Button";
 import { Card, PageHeader } from "@/shared/ui/Card";
 import { Empty } from "@/shared/ui/Feedback";
 import { QueryBoundary } from "@/shared/ui/QueryBoundary";
 import { gradeApi, type ExamSlot, type GradeCourse, type GradeOverview, type GradeTerm } from "./grade.api";
 import { ExamSchedule, examLinesFor } from "./ExamSchedule";
-import { Segmented } from "@/shared/ui/Segmented";
-import { GradeCalculator } from "./GradeCalculator";
 import { GradeSyncCard } from "./GradeSyncCard";
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 const TIER_LABEL: Record<string, string> = { excellent: "Sinh viên Xuất sắc", good: "Sinh viên Giỏi" };
 const MIN_CREDITS = 12;
+
+// Điểm nhập thử: courseId -> số cột -> chữ đang gõ. Chỉ nằm trong trang này, không lưu ở đâu cả.
+type Tries = Record<string, Record<number, string>>;
+const parseScore = (s: string) => {
+  const n = Number(s.trim().replace(",", "."));
+  return s.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 10 ? n : null;
+};
 
 // "Fall2026" -> số để so sánh học kỳ
 const termRank = (t: string) => {
@@ -140,7 +146,56 @@ function MockLine({ c }: { c: GradeCourse }) {
   );
 }
 
-function CourseCard({ c, latest, exams }: { c: GradeCourse; latest: boolean; exams: ExamSlot[] }) {
+// Các cột điểm đúng như bảng điểm trên FAP. Cột FAP chưa có điểm thì gõ thử được để xem điểm môn và điểm TB kỳ.
+function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<number, string> | undefined; onEdit: (index: number, value: string) => void }) {
+  return (
+    <details open className="mt-2 text-sm">
+      <summary className="cursor-pointer text-primary">Bảng điểm trên FAP</summary>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="md-label-medium text-on-surface-variant">
+              <th className="py-1 pr-3 font-medium">Nhóm</th>
+              <th className="py-1 pr-3 font-medium">Cột điểm</th>
+              <th className="py-1 pr-3 font-medium">Trọng số</th>
+              <th className="py-1 font-medium">Điểm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.components.map((r, i) => {
+              const text = values?.[i] ?? "";
+              const real = r.score !== null && !r.entered;
+              return (
+                <tr key={i} className="border-t border-outline-variant">
+                  <td className="py-1 pr-3 text-on-surface-variant">{i > 0 && c.components[i - 1]!.group === r.group ? "" : r.group}</td>
+                  <td className="py-1 pr-3 text-on-surface">{r.name}</td>
+                  <td className="py-1 pr-3">{fmt(r.weight)}%</td>
+                  <td className="py-1">
+                    {real ? (
+                      fmt(r.score as number)
+                    ) : (
+                      <input
+                        inputMode="decimal"
+                        aria-label={`Điểm thử ${r.name}`}
+                        placeholder="–"
+                        value={text}
+                        onChange={(e) => onEdit(i, e.target.value)}
+                        className={`w-16 rounded-m3-xs border bg-transparent px-2 py-1 text-on-surface ${text.trim() !== "" && parseScore(text) === null ? "border-error" : "border-outline"}`}
+                      />
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1 text-on-surface-variant">Ô để trống là cột FAP chưa có điểm: gõ thử (thang 10) để xem điểm môn và điểm trung bình kỳ thay đổi.</p>
+    </details>
+  );
+}
+
+function CourseCard({ c, latest, exams, tries, onTry }: { c: GradeCourse; latest: boolean; exams: ExamSlot[]; tries: Record<number, string> | undefined; onTry: (index: number, value: string) => void }) {
   const h = latest ? headline(c) : { text: "", tone: "muted" as const };
   const examLines = latest ? examLinesFor(exams, c.subjectCode, c.advice.state === "resit") : [];
   const studying = c.status === "studying";
@@ -184,6 +239,7 @@ function CourseCard({ c, latest, exams }: { c: GradeCourse; latest: boolean; exa
           {l}
         </p>
       ))}
+      {latest && studying && <MarkSheet c={c} values={tries} onEdit={onTry} />}
       {latest && studying && <Detail c={c} />}
       {practise && (
         <Link to={`/account/exams?tab=subject&subject=${encodeURIComponent(c.subjectCode)}`} className={`${buttonClass({ variant: "primary", size: "sm" })} mt-3`}>
@@ -339,8 +395,33 @@ function PastSummary({ term }: { term: GradeTerm }) {
   );
 }
 
-function Body({ data, reload }: { data: GradeOverview; reload: () => void }) {
+function Body({ data: base, reload }: { data: GradeOverview; reload: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [tries, setTries] = useState<Tries>({});
+  const [tried, setTried] = useState<GradeOverview | null>(null);
+  const [tryError, setTryError] = useState<string | null>(null);
+  useEffect(() => setTries({}), [base.syncedAt]); // vừa đồng bộ lại: điểm FAP là điểm thật, bỏ điểm nhập thử
+  const edits = useMemo(
+    () =>
+      JSON.stringify(
+        Object.entries(tries)
+          .map(([courseId, m]) => ({ courseId, scores: Object.fromEntries(Object.entries(m).flatMap(([i, v]) => (parseScore(v) === null ? [] : [[i, parseScore(v)]]))) }))
+          .filter((e) => Object.keys(e.scores).length > 0),
+      ),
+    [tries],
+  );
+  useEffect(() => {
+    if (edits === "[]") return setTried(null);
+    const t = setTimeout(() => {
+      gradeApi
+        .tryScores(JSON.parse(edits))
+        .then((r) => (setTried(r), setTryError(null)))
+        .catch((e) => setTryError(errorMessage(e, "Chưa tính được điểm nhập thử")));
+    }, 400); // chờ gõ xong rồi mới tính
+    return () => clearTimeout(t);
+  }, [edits]);
+  const data = tried ?? base;
+  const trying = edits !== "[]";
   const selected = data.terms.find((t) => t.termName === picked) ?? data.terms[0];
   const isLatest = !!selected && selected === data.terms[0];
   // Môn có lần học sau thì lần học này không cần gợi ý nữa
@@ -348,7 +429,16 @@ function Body({ data, reload }: { data: GradeOverview; reload: () => void }) {
 
   return (
     <div className="space-y-4">
-      <GradeSyncCard overview={data} onChange={reload} />
+      <GradeSyncCard overview={base} onChange={reload} />
+      {data.enabled && trying && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-m3-lg bg-warning-container px-4 py-3 text-on-warning-container">
+          <p className="md-body-medium">Đang xem điểm nhập thử, chưa phải điểm thật. Điểm này chỉ hiện trên trang này, không lưu lại.</p>
+          <Button variant="outlined" size="sm" onClick={() => setTries({})}>
+            Xoá điểm nhập thử
+          </Button>
+        </div>
+      )}
+      {tryError && <p className="rounded-m3-md bg-error-container px-4 py-3 text-sm text-on-error-container">{tryError}</p>}
       {data.enabled && <ExamSchedule exams={data.exams} />}
       {data.enabled &&
         (!selected ? (
@@ -379,7 +469,7 @@ function Body({ data, reload }: { data: GradeOverview; reload: () => void }) {
                   <h2 className="md-title-medium text-on-surface">Các môn kỳ {selected!.termName}</h2>
                   <div className="grid gap-3 md:grid-cols-2">
                     {selected!.courses.map((c) => (
-                      <CourseCard key={c.courseId} c={c} latest={!laterOf(c)} exams={data.exams} />
+                      <CourseCard key={c.courseId} c={c} latest={!laterOf(c)} exams={data.exams} tries={tries[c.courseId]} onTry={(i, v) => setTries((t) => ({ ...t, [c.courseId]: { ...t[c.courseId], [i]: v } }))} />
                     ))}
                   </div>
                 </div>
@@ -393,22 +483,10 @@ function Body({ data, reload }: { data: GradeOverview; reload: () => void }) {
 
 export default function GradesPage() {
   const query = useApi(() => gradeApi.overview(), []);
-  const [tab, setTab] = useState<"synced" | "calc">("synced");
   return (
     <div>
-      <PageHeader title="Điểm FAP" description="Chọn học kỳ để xem điểm trung bình, danh hiệu và điểm cần đạt ở từng môn, hoặc tự nhập điểm để tính." />
-      <div className="mb-4">
-        <Segmented
-          label="Chế độ xem"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "synced", label: "Điểm đã đồng bộ" },
-            { value: "calc", label: "Tự tính điểm" },
-          ]}
-        />
-      </div>
-      {tab === "calc" ? <GradeCalculator /> : <QueryBoundary query={query}>{(data) => <Body data={data} reload={query.reload} />}</QueryBoundary>}
+      <PageHeader title="Điểm FAP" description="Chọn học kỳ để xem điểm trung bình, danh hiệu và điểm cần đạt ở từng môn. Cột nào FAP chưa có điểm thì gõ thử để xem điểm kỳ thay đổi." />
+      <QueryBoundary query={query}>{(data) => <Body data={data} reload={query.reload} />}</QueryBoundary>
     </div>
   );
 }

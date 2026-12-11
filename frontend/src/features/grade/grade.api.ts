@@ -63,6 +63,7 @@ export interface GradeCourse {
   status: GradeStatus;
   average: number | null;
   syllabusKnown: boolean;
+  components: GradeComponentRow[]; // các cột điểm như trên FAP
   advice: GradeAdvice;
   projected: number | null; // điểm dự đoán của môn đang học
   projectedPass: boolean;
@@ -128,30 +129,17 @@ export interface ExtensionGrades {
   exams?: unknown[];
 }
 
-export interface Syllabus {
-  code: string;
+export interface GradeComponentRow {
+  group: string;
   name: string;
-  credits: number | null;
-  minPassMark: number | null;
-  assessments: { category: string; weight: number | null; minScore: number | null }[];
-}
-
-export interface CalcInputCourse {
-  subjectCode: string;
-  credits: number;
-  components: { group: string; name: string; weight: number; score: number | null }[];
-}
-
-export interface CalcResult {
-  courses: { subjectCode: string; complete: boolean; passed: boolean | null; advice: GradeAdvice; counted: boolean }[];
-  term: { gpa: number | null; projectedGpa: number | null; credits: number; registeredCredits: number; failedCount: number; studyingCredits: number; tier: string | null; projectedTier: string | null };
-  tiers: { key: string; label: string; min: number }[];
-  minTermCredits: number;
+  weight: number;
+  score: number | null;
+  entered: boolean; // điểm do bạn nhập thử, chưa có trên FAP
 }
 
 export const gradeApi = {
-  syllabus: (code: string) => http.get<Syllabus>(`/grades/syllabus/${encodeURIComponent(code)}`),
-  calc: (courses: CalcInputCourse[]) => http.post<CalcResult>("/grades/calc", { courses }),
+  /** Xem trước khi nhập thử điểm vào các cột chưa có điểm (courseId -> số cột -> điểm). Không lưu gì. */
+  tryScores: (edits: { courseId: string; scores: Record<number, number> }[]) => http.post<GradeOverview>("/grades/me/try", { edits }),
   overview: () => http.get<GradeOverview>("/grades/me"),
   setting: () => http.get<{ enabled: boolean; syncedAt: string | null }>("/grades/setting"),
   setEnabled: (enabled: boolean) => http.put<{ enabled: boolean; syncedAt: string | null }>("/grades/setting", { enabled }),
