@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../configs/prisma";
 import { AppError } from "../rules/error";
-import type { GradeCalcBody, GradeSyncBody } from "../rules/requests/grade.request";
+import type { GradeSyncBody } from "../rules/requests/grade.request";
 import { adviseGrade, type GradeComponent, type MockStats, type SyllabusAssessment } from "../utils/grade-advice";
 import { buildGpaReport, GPA_TIERS, MIN_TERM_CREDITS, requiredAverage, termOrder } from "../utils/gpa";
 
@@ -97,46 +97,13 @@ export const gradeService = {
     return { synced: body.courses.length, exams: slots?.length ?? 0 };
   },
 
-  /** Khung điểm của một môn theo syllabus, để sinh viên tự điền điểm vào máy tính điểm */
-  async syllabus(code: string) {
-    const s = await prisma.subject.findUnique({ where: { code: code.toUpperCase() }, select: { code: true, name: true, credits: true, minPassMark: true, assessments: true } });
-    if (!s) throw AppError.notFound("Chưa có syllabus của môn này");
-    return { code: s.code, name: s.name, credits: s.credits, minPassMark: num(s.minPassMark), assessments: (s.assessments ?? []) as unknown as SyllabusAssessment[] };
-  },
-
-  /** Tính điểm từng môn và điểm TB kỳ từ điểm sinh viên tự nhập. Không đọc hay ghi điểm đã lưu của ai. */
-  async calc(body: GradeCalcBody) {
-    const codes = [...new Set(body.courses.map((c) => c.subjectCode.toUpperCase()))];
-    const subjects = new Map((await prisma.subject.findMany({ where: { code: { in: codes } }, select: { code: true, minPassMark: true, assessments: true } })).map((s) => [s.code, s]));
-    const courses = body.courses.map((c) => {
-      const subject = subjects.get(c.subjectCode.toUpperCase());
-      const advice = adviseGrade(c.components, { minPass: num(subject?.minPassMark ?? null), assessments: (subject?.assessments ?? null) as SyllabusAssessment[] | null, fapStatus: "studying" });
-      const complete = c.components.every((x) => x.score !== null); // đủ mọi cột điểm = đã có kết quả cuối
-      return { c, advice, complete };
-    });
-    const report = buildGpaReport(
-      courses.map(({ c, advice, complete }, i) => ({
-        courseId: String(i),
-        subjectCode: c.subjectCode.toUpperCase(),
-        termName: "Manual",
-        status: !complete ? "studying" : advice.projectedPass ? "passed" : "failed",
-        average: complete ? advice.projected : null,
-        credits: c.credits,
-        projected: !complete && advice.projected !== null ? { score: advice.projected, pass: advice.projectedPass } : null,
-      })),
-    );
-    const term = report.terms[0]!;
-    return {
-      courses: courses.map(({ c, advice, complete }, i) => ({ subjectCode: c.subjectCode.toUpperCase(), complete, passed: complete ? advice.projectedPass : null, advice, counted: report.courses.get(String(i))!.note !== "excluded" })),
-      term: { gpa: term.gpa, projectedGpa: term.projectedGpa, credits: term.credits, registeredCredits: term.registeredCredits, failedCount: term.failedCount, studyingCredits: term.studyingCredits, tier: term.tier, projectedTier: term.projectedTier },
-      tiers: GPA_TIERS,
-      minTermCredits: MIN_TERM_CREDITS,
-    };
-  },
-
-  /** Các môn đã đồng bộ kèm gợi ý điểm cần đạt (môn đang học hoặc chưa qua trước) */
-  async overview(userId: string) {
-    const [setting, rows, slotRows] = await Promise.all([
+  /**
+   * Các môn đã đồng bộ kèm gợi ý điểm cần đạt (môn đang học hoặc chưa qua trước).
+   * `tryScores` (courseId -> số cột -> điểm): điểm sinh viên nhập thử vào các cột chưa có điểm của môn đang học.
+   * Chỉ dùng để tính xem trước trong bộ nhớ, không ghi gì.
+   */
+  async overview(userId: string, tryScores: Record<string, Record<number, number>> = {}) {
+    const [setting, stored, slotRows] = await Promise.all([
       this.setting(userId),
       prisma.userGrade.findMany({ where: { userId }, orderBy: [{ syncedAt: "desc" }, { id: "desc" }] }),
       prisma.userExamSlot.findMany({ where: { userId }, orderBy: [{ examDate: "asc" }, { startTime: "asc" }] }),
@@ -153,6 +120,10 @@ export const gradeService = {
       resultDate: e.resultDate ? e.resultDate.toISOString().slice(0, 10) : null,
       note: e.note,
     }));
+    const rows = stored.map((r) => {
+      const t = r.status === "studying" ? tryScores[r.courseId] : undefined;
+      return t ? { ...r, components: (r.components as unknown as GradeComponent[]).map((c, i) => (c.score === null && t[i] !== undefined ? { ...c, score: t[i]! } : c)) } : r;
+    });
     const subjects = await prisma.subject.findMany({ where: { code: { in: [...new Set(rows.map((r) => r.subjectCode))] } }, select: { code: true, minPassMark: true, assessments: true, credits: true } });
     const byCode = new Map(subjects.map((s) => [s.code, s]));
     const mocks = await mockStatsFor(userId, [...new Set(rows.filter((r) => r.status === "studying").map((r) => r.subjectCode))]);
@@ -197,6 +168,8 @@ export const gradeService = {
         status: r.status,
         average: num(r.average),
         syllabusKnown: !!subject?.minPassMark,
+        // Các cột điểm như trên FAP; entered = điểm do sinh viên nhập thử (chưa có trên FAP)
+        components: (r.components as unknown as GradeComponent[]).map((c, i) => ({ ...c, entered: (stored.find((x) => x.courseId === r.courseId)!.components as unknown as GradeComponent[])[i]?.score === null && c.score !== null })),
         advice,
         projected: r.status === "studying" ? advice.projected : null,
         projectedPass: advice.projectedPass,

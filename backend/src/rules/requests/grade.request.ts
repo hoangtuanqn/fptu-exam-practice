@@ -41,15 +41,14 @@ export const examSlotSchema = z.object({
 export const gradeSyncBody = z
   .object({ courses: z.array(gradeCourseSchema).max(60).default([]), exams: z.array(examSlotSchema).max(120).optional() })
   .refine((b) => b.courses.length > 0 || (b.exams?.length ?? 0) > 0, "Không có dữ liệu để đồng bộ");
-// Máy tính điểm tự nhập: chỉ tính, không lưu gì
-export const gradeCalcBody = z.object({
-  courses: z
-    .array(z.object({ subjectCode: subjectCodeSchema, credits: z.number().int().min(0).max(30), components: z.array(gradeComponentSchema).min(1).max(80) }))
-    .min(1)
-    .max(15),
+// Nhập thử điểm vào các cột chưa có điểm của môn đang học (xem trước, không lưu)
+export const gradeTryBody = z.object({
+  edits: z
+    .array(z.object({ courseId: z.string().trim().min(8).max(40), scores: z.record(z.string().regex(/^\d{1,2}$/), z.number().min(0).max(10)) }))
+    .max(60),
 });
 export const gradeSettingBody = z.object({ enabled: z.boolean() });
 
 export type GradeSyncBody = z.infer<typeof gradeSyncBody>;
-export type GradeCalcBody = z.infer<typeof gradeCalcBody>;
+export type GradeTryBody = z.infer<typeof gradeTryBody>;
 export type GradeSettingBody = z.infer<typeof gradeSettingBody>;
