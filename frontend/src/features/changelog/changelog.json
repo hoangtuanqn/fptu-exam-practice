@@ -1,6 +1,18 @@
 {
   "web": [
     {
+      "version": "1.19.1",
+      "date": "2026-12-11",
+      "title": "Điểm FAP: sửa thử điểm cả môn đã qua",
+      "highlights": ["Môn đã có kết quả cũng sửa thử được từng cột để tính lại điểm TB kỳ"],
+      "changes": [
+        {
+          "type": "improved",
+          "text": "Môn đã qua hoặc chưa qua vẫn sửa thử được điểm từng cột; điểm môn, qua/trượt và điểm TB kỳ tính lại theo điểm bạn nhập, điểm thật không đổi"
+        }
+      ]
+    },
+    {
       "version": "1.19.0",
       "date": "2026-12-11",
       "title": "Điểm FAP: gõ thử điểm ngay trên từng môn",

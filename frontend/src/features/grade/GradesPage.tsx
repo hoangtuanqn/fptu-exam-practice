@@ -164,7 +164,9 @@ function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<numbe
           <tbody>
             {c.components.map((r, i) => {
               const text = values?.[i] ?? "";
-              const real = r.score !== null && !r.entered;
+              // Môn đang học: cột đã có điểm trên FAP chỉ xem; môn đã có kết quả: sửa được mọi cột để tính lại điểm TB
+              const real = r.score !== null && !r.entered && c.status === "studying";
+              const synced = c.status !== "studying" && !r.entered && r.score !== null ? fmt(r.score) : "–";
               return (
                 <tr key={i} className="border-t border-outline-variant">
                   <td className="py-1 pr-3 text-on-surface-variant">{i > 0 && c.components[i - 1]!.group === r.group ? "" : r.group}</td>
@@ -177,7 +179,7 @@ function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<numbe
                       <input
                         inputMode="decimal"
                         aria-label={`Điểm thử ${r.name}`}
-                        placeholder="–"
+                        placeholder={synced}
                         value={text}
                         onChange={(e) => onEdit(i, e.target.value)}
                         className={`w-16 rounded-m3-xs border bg-transparent px-2 py-1 text-on-surface ${text.trim() !== "" && parseScore(text) === null ? "border-error" : "border-outline"}`}
@@ -190,7 +192,9 @@ function MarkSheet({ c, values, onEdit }: { c: GradeCourse; values: Record<numbe
           </tbody>
         </table>
       </div>
-      <p className="mt-1 text-on-surface-variant">Ô để trống là cột FAP chưa có điểm: gõ thử (thang 10) để xem điểm môn và điểm trung bình kỳ thay đổi.</p>
+      <p className="mt-1 text-on-surface-variant">
+        {c.status === "studying" ? "Ô để trống là cột FAP chưa có điểm: gõ thử (thang 10) để xem điểm môn và điểm trung bình kỳ thay đổi." : "Môn đã có kết quả vẫn sửa được từng cột (thang 10) để tính thử điểm môn và điểm trung bình kỳ. Điểm thật trên FAP không đổi."}
+      </p>
     </details>
   );
 }
@@ -239,7 +243,7 @@ function CourseCard({ c, latest, exams, tries, onTry }: { c: GradeCourse; latest
           {l}
         </p>
       ))}
-      {latest && studying && <MarkSheet c={c} values={tries} onEdit={onTry} />}
+      {latest && c.components.length > 0 && <MarkSheet c={c} values={tries} onEdit={onTry} />}
       {latest && studying && <Detail c={c} />}
       {practise && (
         <Link to={`/account/exams?tab=subject&subject=${encodeURIComponent(c.subjectCode)}`} className={`${buttonClass({ variant: "primary", size: "sm" })} mt-3`}>
