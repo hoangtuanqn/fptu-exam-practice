@@ -22,6 +22,7 @@ Web app for FPT University students to practise FE exams: exam bank, AI answers/
 11. Question bank code: answers and topics of linked questions are written only through `question-bank-write.service`; bank pictures are never overwritten or deleted, old exam pictures only with the owner's approval; explanation purchases and unlocks count per exam.
 12. An explanation depends on its answer: when you change the answer of a question on request, regenerate its AI explanation in the same task (saving only deletes the old one), read it to check it matches the new answer, and do it in every database you changed.
 13. Importing exam folders: FE, RE and TE only, never quizzes (or PE), titles in the standard format of existing exams, full exams (50+) only renumbered, short ones filled from the bank of the same subject (then renumber) — follow the `exam-import` skill.
+14. When the owner asks to push exams to the VPS, run the whole flow without waiting to be told each step, unless they say a step is not needed: import locally (`exam-import`), solve the missing answers (`bank-resolve`), merge into the question bank (`bank-merge`), push exams, answers, pictures and bank links to production, then check both sides. That request counts as the ask of rules 3 and 10, for the exams being pushed only.
 
 ## Skills in `.claude/skills`
 
