@@ -52,7 +52,7 @@ Defined only in `backend/src/constants/question-bank.ts`: FE multiple-choice exa
 2. Server stopped. Dump the local database with the local `mysqldump` (`--single-transaction --hex-blob --default-character-set=utf8mb4`, gzip) to `WORK/before.sql.gz`; it must end with `Dump completed`.
 3. `npm run bank -- export --new --out=WORK/questions.json`. Rows without `text` are new; rows with `text` are the bank's own copies with their stored text.
 4. `python -I tools/bank_group.py need --questions=WORK/questions.json --out=WORK/need.json`. These pictures must be read. A picture that is byte-for-byte a bank picture is not listed: it joins without reading.
-5. Read the pictures, one subagent per exam (large exams: batches of about 20). Each reads `backend/storage/<imagePath>` and adds keys to two files under `TOOL`, keeping what they already hold (if the key is already there from earlier work, do not read it again):
+5. This reading is a job of the sibling tool, not of this project (rule 15 in `CLAUDE.md`): do it from `TOOL`, keeping every script and output there. Read the pictures, one subagent per exam (large exams: batches of about 20). Each reads `backend/storage/<imagePath>` and adds keys to two files under `TOOL`, keeping what they already hold (if the key is already there from earlier work, do not read it again):
    - `textFile` (`ocr/<thread>.json`): `{"thread": "<thread>", "questions": {"<file>": {"source": "read", "stem": "...", "options": ["...", "..."], "choose": 1}}}`
    - `flagFile` (`work/reads/<thread>.json`): `{"<file>": {"flags": {"figure": false, "table": false, "formula": false, "code": false}}}`
 
