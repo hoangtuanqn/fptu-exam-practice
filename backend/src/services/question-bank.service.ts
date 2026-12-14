@@ -6,6 +6,7 @@ import { questionBankRepository as repo } from "../repositories/question-bank.re
 import type { Db } from "../repositories/wallet.repository";
 import type { AiAnswers, BankGroup, GroupsFile } from "../rules/requests/question-bank.request";
 import { answerKey, COUNTED, letterMapOf, mapAnswer, resolveBankAnswer, type LetterMap } from "../utils/question-bank";
+import { runPool } from "../utils/material-analysis";
 
 /** Một câu trong questions.json: đầu vào của công cụ dò câu trùng. */
 export interface ExportRow {
@@ -85,6 +86,16 @@ export async function fileMd5(imagePath: string) {
   );
 }
 
+// Ảnh nằm trên R2 nên đọc từng ảnh một rất chậm: đọc / chép nhiều ảnh cùng lúc
+export const PICTURE_CONCURRENCY = 16;
+
+/** fileMd5 của nhiều ảnh, mỗi ảnh đọc một lần. */
+async function fileMd5s(imagePaths: string[]) {
+  const found = new Map<string, string | null>();
+  await runPool([...new Set(imagePaths)], PICTURE_CONCURRENCY, async (p) => void found.set(p, await fileMd5(p)));
+  return found;
+}
+
 /** Đáp án viết theo thứ tự phương án `from` đổi sang thứ tự `to`, ghép theo chữ của phương án; không ghép được thì rỗng. */
 function remapByText(answer: string, from: string[], to: string[]) {
   if (from.length !== to.length) return "";
@@ -97,13 +108,20 @@ async function staleLinks() {
   const [linked, logs] = await Promise.all([repo.linkedWithSubjects(), repo.allLogs()]);
   const logOf = new Map(logs.map((l) => [l.examQuestionId, l]));
   const stale: { id: number; why: "picture" | "subject" }[] = [];
+  // Chỉ những dòng chưa chuyển đổi và đường dẫn chưa đổi mới cần so nội dung ảnh
+  const md5s = await fileMd5s(
+    linked.flatMap((q) => {
+      const log = logOf.get(q.id);
+      return log && !log.appliedAt && log.imageMd5 && log.oldImagePath === q.imagePath ? [q.imagePath] : [];
+    }),
+  );
   for (const q of linked) {
     const log = logOf.get(q.id);
     if (q.exam.subjectCode?.toUpperCase() !== q.bankQuestion!.subjectCode) stale.push({ id: q.id, why: "subject" });
     else if (log?.appliedAt) {
       // đã chuyển đổi: dòng phải đang dùng đúng ảnh kho
       if (q.imagePath !== q.bankQuestion!.imagePath) stale.push({ id: q.id, why: "picture" });
-    } else if (log && (log.oldImagePath !== q.imagePath || (log.imageMd5 && (await fileMd5(q.imagePath)) !== log.imageMd5))) stale.push({ id: q.id, why: "picture" });
+    } else if (log && (log.oldImagePath !== q.imagePath || (log.imageMd5 && md5s.get(q.imagePath) !== log.imageMd5))) stale.push({ id: q.id, why: "picture" });
   }
   return { linked, logOf, stale };
 }
@@ -130,13 +148,13 @@ function candidatesOf(group: BankGroup, members: Map<number, Member>) {
 }
 
 /** Ghi một nhóm (hoặc chỉ tính, khi dryRun). `elsewhere` = câu của đề -> khoá nhóm trong cùng tệp, để không cho hai nhóm ghi một câu kho. */
-async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Map<number, string>, stale: Set<number>, dryRun: boolean): Promise<GroupResult> {
+async function applyGroup(db: Db, group: BankGroup, ai: AiAnswers, elsewhere: Map<number, string>, stale: Set<number>, md5s: Map<string, string | null>, dryRun: boolean): Promise<GroupResult> {
   const found = await repo.members(db, group.members.map((m) => m.questionId));
   const members = new Map(found.map((q) => [q.id, stale.has(q.id) ? { ...q, bankQuestionId: null } : q]));
   for (const m of group.members) {
     const row = members.get(m.questionId);
     if (!row) return { skipped: "missing-question" };
-    if (row.imagePath !== m.imagePath || (await fileMd5(row.imagePath)) !== m.imageMd5) return { skipped: "image-changed" };
+    if (row.imagePath !== m.imagePath || md5s.get(m.imagePath) !== m.imageMd5) return { skipped: "image-changed" };
     if (row.exam.subjectCode?.toUpperCase() !== group.subject) return { skipped: "wrong-subject" };
   }
   const n = group.options.length;
@@ -243,8 +261,10 @@ export const questionBankService = {
     const stale = new Set(detached);
     if (!dryRun && detached.length) await prisma.$transaction((tx) => repo.unlink(tx, detached), { timeout: TX_TIMEOUT_MS });
     const elsewhere = new Map(file.groups.flatMap((g) => g.members.map((m) => [m.questionId, g.key] as const)));
+    // Đọc ảnh trước, ngoài transaction: các nhóm vẫn ghi lần lượt
+    const md5s = await fileMd5s(file.groups.flatMap((g) => g.members.map((m) => m.imagePath)));
     for (const group of file.groups) {
-      const r = dryRun ? await applyGroup(prisma, group, ai, elsewhere, stale, true) : await prisma.$transaction((tx) => applyGroup(tx, group, ai, elsewhere, stale, false), { timeout: TX_TIMEOUT_MS });
+      const r = dryRun ? await applyGroup(prisma, group, ai, elsewhere, stale, md5s, true) : await prisma.$transaction((tx) => applyGroup(tx, group, ai, elsewhere, stale, md5s, false), { timeout: TX_TIMEOUT_MS });
       if (r.skipped) {
         report.skipped.push({ key: group.key, why: r.skipped });
         continue;
