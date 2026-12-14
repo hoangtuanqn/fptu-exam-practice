@@ -7,9 +7,10 @@ import { questionBankCutoverRepository as repo } from "../repositories/question-
 import { questionBankRepository } from "../repositories/question-bank.repository";
 import type { Db } from "../repositories/wallet.repository";
 import { bankImagePath, remapAnswersJson, remapAnswerText, remapAttemptDetails, remapCommentBody, reorders } from "../utils/bank-history";
+import { runPool } from "../utils/material-analysis";
 import { translateAnswer, type LetterMap } from "../utils/question-bank";
 import { gradeAttempt, type GradedQuestion } from "./grading.service";
-import { fileMd5, questionBankService } from "./question-bank.service";
+import { fileMd5, PICTURE_CONCURRENCY, questionBankService } from "./question-bank.service";
 
 const TX_TIMEOUT_MS = 120_000;
 const index = (l: string) => l.charCodeAt(0) - 65;
@@ -221,10 +222,10 @@ export const questionBankCutoverService = {
     // 1. Ảnh kho: chép trước, ngoài transaction. Nguồn phải là bản cùng thứ tự phương án và còn đúng nội dung lúc nối.
     const byBank = groupBy(pending, (r) => r.bankQuestionId!);
     const pictures = new Map<number, string>();
-    for (const bank of await repo.banks(prisma, [...byBank.keys()])) {
+    await runPool(await repo.banks(prisma, [...byBank.keys()]), PICTURE_CONCURRENCY, async (bank) => {
       if (bank.imagePath.startsWith("bank/") && (await fileMd5(bank.imagePath))) {
         pictures.set(bank.id, bank.imagePath);
-        continue;
+        return;
       }
       const sameOrder = byBank
         .get(bank.id)!
@@ -241,7 +242,7 @@ export const questionBankCutoverService = {
       }
       if (!source) {
         report.skipped.push({ bankQuestionId: bank.id, why: "picture" });
-        continue;
+        return;
       }
       const target = bankImagePath(bank.subjectCode, bank.id, source.md5);
       if (!opts.dryRun) {
@@ -250,7 +251,7 @@ export const questionBankCutoverService = {
       }
       pictures.set(bank.id, target);
       report.pictures++;
-    }
+    });
 
     // 2. Từng đề một transaction
     const byExam = groupBy(pending.filter((r) => pictures.has(r.bankQuestionId!)), (r) => r.examId);
