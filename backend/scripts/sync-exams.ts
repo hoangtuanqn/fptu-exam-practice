@@ -129,7 +129,7 @@ async function importExams(dir: string, dry: boolean) {
             : { ...log, letterMap: JSON.stringify(map), appliedAt: null };
         await tx.bankMergeLog.upsert({ where: { examQuestionId: id }, create: { ...data, bankQuestionId: bank.id, examQuestionId: id }, update: { ...data, bankQuestionId: bank.id } });
       }
-    });
+    }, { timeout: 60_000 }); // a full exam with bank links outlasts the 5s default on the server
     done++;
   }
   console.log(`\nXong: đã thêm ${done} đề.${unmatched ? ` ${unmatched} câu không nối được vào kho (phương án khác câu đã có).` : ""}`);
