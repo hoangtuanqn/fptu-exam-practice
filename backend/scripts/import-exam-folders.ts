@@ -104,7 +104,8 @@ async function main() {
   const owners = new Map<string, Set<string>>(); // picture md5 -> titles that show it
   const rows = await prisma.examQuestion.findMany({
     // Sibling codes share papers (PRJ301 / PRJ302), so compare within the letter prefix, not the exact code
-    where: { OR: [...new Set(todo.map((t) => t.code.slice(0, 3)))].map((p) => ({ exam: { subjectCode: { startsWith: p } } })) },
+    // One join with OR inside: an OR per relation filter adds a join each and MySQL stops at 61
+    where: { exam: { OR: [...new Set(todo.map((t) => t.code.slice(0, 3)))].map((p) => ({ subjectCode: { startsWith: p } })) } },
     select: { imagePath: true, sourceImage: true, exam: { select: { title: true } } },
   });
   await inParallel(rows, async (row) => {
